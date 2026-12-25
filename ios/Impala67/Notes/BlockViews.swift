@@ -51,9 +51,11 @@ struct BlockRow: View, Equatable {
             .padding(.leading, CGFloat(indent) * 24)
         case .quote:
             BlockText(block: block, editing: editing, model: model)
-                .padding(.leading, 14).padding(.vertical, 2)
-                .overlay(alignment: .leading) { Rectangle().fill(Impala.text).frame(width: 3) }
-                .padding(.leading, 3)
+                // `.blk-quote`: Akzent-Balken links, leicht getönte Fläche, rechts runde Ecken.
+                .padding(.leading, 17).padding(.trailing, 14).padding(.vertical, 6)
+                .background(Impala.text.opacity(0.06))
+                .overlay(alignment: .leading) { Impala.accent.frame(width: 3) }
+                .clipShape(UnevenRoundedRectangle(bottomTrailingRadius: Radius.sm, topTrailingRadius: Radius.sm))
         case .code(let language, let text):
             CodeBlockView(block: block, language: language, text: text, editing: editing, model: model)
         case .math(let text):
@@ -62,7 +64,7 @@ struct BlockRow: View, Equatable {
             if editing {
                 TableEditor(rows: rows) { model.setTable(block.id, $0) }
             } else {
-                TableBlock(rows: rows)
+                TableBlock(rows: rows, note: !model.isReadOnly)
                     .contentShape(Rectangle())
                     .onTapGesture { if !model.isReadOnly { model.activate(block.id, at: nil) } }
             }
@@ -170,7 +172,7 @@ private struct BlockText: View {
             // Formeln wie in der PWA gesetzt (`hydrateInlineMath`), nicht als roher `$…$`-Text.
             RichBlock(kind: .inline(size: font.size, weight: font.weight == .regular ? 400 : 600,
                                     lineHeight: font.size + font.lineSpacing + 3),
-                      source: inlineHTML(block.text))
+                      source: inlineHTML(block.text, accentLinks: model.isReadOnly))
                 .opacity(block.isChecked ? 0.6 : 1)
                 .contentShape(Rectangle())
                 .onTapGesture { if !model.isReadOnly { model.activate(block.id, at: nil) } }
@@ -180,7 +182,9 @@ private struct BlockText: View {
                     Text(block.placeholder.isEmpty ? " " : block.placeholder)
                         .foregroundStyle(Impala.text2.opacity(0.45))
                 } else {
-                    Text(inlineMarkdown(block.text))
+                    // Links stehen in Notizen in Textfarbe (`.blk-text a`), in Chat und Karten in Akzentfarbe.
+                    Text(inlineMarkdown(block.text, linkColor: model.isReadOnly ? Impala.accent : color))
+                        .tint(model.isReadOnly ? Impala.accent : color)
                         .foregroundStyle(block.isChecked ? Impala.text2 : color)
                         .strikethrough(block.isChecked, color: Impala.text2)
                 }
@@ -227,6 +231,7 @@ private struct ListMarker: View {
     let style: MdListStyle
     let number: Int?
     let toggle: () -> Void
+    @Environment(\.blockScale) private var scale
 
     var body: some View {
         switch style {
@@ -234,8 +239,10 @@ private struct ListMarker: View {
             Text("•").font(.system(size: 16)).foregroundStyle(Impala.text)
                 .frame(width: 24, height: 31)
         case .number:
-            Text("\(number ?? 1).").font(.system(size: 15)).monospacedDigit().foregroundStyle(Impala.text)
-                .frame(width: 26, height: 31, alignment: .trailing)
+            Text("\(number ?? 1).").font(Impala.readFont(size: 17 * scale)).monospacedDigit().foregroundStyle(Impala.text)
+                .lineLimit(1).fixedSize()
+                .frame(width: 26 * scale, alignment: .trailing)
+                .padding(.top, 3)
                 .padding(.trailing, 2)
         case .todo(let checked):
             Button(action: toggle) {
@@ -299,15 +306,15 @@ private struct ComplexBlockView: View {
             HStack(alignment: .top, spacing: 10) {
                 // Tipp auf den Punkt schaltet die Farbe weiter (`data-bcalloutcolor`, web/editor.js).
                 Button { model.cycleCalloutColor(block.id) } label: {
-                    Circle().fill(tone).frame(width: 18, height: 18).padding(.top, 3)
+                    Circle().fill(tone).frame(width: 18, height: 18).padding(.top, 6)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Farbe")
                 NestedBlocks(blocks: children, model: model)
             }
-            .padding(14)
-            .background(tone.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.sm))
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Impala.edgeSoft))
+            .padding(Space.s4)
+            .background(tone.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.lg))
+            .overlay(RoundedRectangle(cornerRadius: Radius.lg).strokeBorder(Impala.surfaceHover))
             .padding(.vertical, Space.s1)
         case .toggle(let summary, let isOpen, let children):
             ToggleBlock(id: block.id, summary: summary, isOpen: isOpen, children: children, model: model)
@@ -349,6 +356,7 @@ private struct ToggleBlock: View {
     let isOpen: Bool
     let children: [MdBlock]
     let model: NoteModel
+    @Environment(\.blockScale) private var scale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -365,14 +373,14 @@ private struct ToggleBlock: View {
                 .accessibilityLabel(isOpen ? "Zuklappen" : "Aufklappen")
                 if model.isReadOnly {
                     Text(inlineMarkdown(summary))
-                        .font(.system(size: 16))
+                        .font(Impala.readFont(size: 17 * scale))
                         .lineSpacing(6)
                         .foregroundStyle(Impala.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 3)
                 } else {
                     TextField("Umschalter…", text: Binding(get: { summary }, set: { model.setToggleSummary(id, summary: $0) }))
-                        .font(.system(size: 16, weight: .medium))
+                        .font(Impala.readFont(size: 17))
                         .foregroundStyle(Impala.text)
                         .padding(.vertical, 3)
                 }
@@ -388,28 +396,24 @@ private struct ToggleBlock: View {
 
 private struct TableBlock: View {
     let rows: [[String]]
+    /// Notiz statt reiner Anzeige: Links in Textfarbe.
+    let note: Bool
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                ForEach(rows.indices, id: \.self) { r in
-                    GridRow {
-                        ForEach(rows[r].indices, id: \.self) { c in
-                            Text(inlineMarkdown(cellText(rows[r][c])))
-                                .font(.system(size: TextSize.base, weight: r == 0 ? .semibold : .regular))
-                                .foregroundStyle(Impala.text)
-                                .padding(.horizontal, 10).padding(.vertical, 7)
-                                .frame(minWidth: 80, alignment: .leading)
-                                .background(r == 0 ? Impala.surface : Color.clear)
-                                .border(Impala.edgeSoft, width: 0.5)
-                        }
-                    }
-                }
+        let link = note ? Impala.text : Impala.accent
+        TableGrid(rowCount: rows.count, cols: rows.map(\.count).max() ?? 0) { r, c in
+            let text = c < rows[r].count ? cellText(rows[r][c]) : ""
+            if hasInlineMath(text) {
+                RichBlock(kind: .inline(size: 14, weight: r == 0 ? 600 : 400, lineHeight: 21),
+                          source: inlineHTML(text, accentLinks: !note))
+            } else {
+                Text(inlineMarkdown(text, linkColor: link))
+                    .font(Impala.readFont(size: 14, weight: r == 0 ? .semibold : .regular))
+                    .lineSpacing(2)
+                    .foregroundStyle(Impala.text)
+                    .tint(link)
             }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.xs))
-            .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(Impala.edgeSoft))
         }
-        .padding(.vertical, Space.s1)
     }
 
     private func cellText(_ s: String) -> String {

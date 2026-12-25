@@ -232,8 +232,8 @@ struct GraphPainter {
         // Der Abstand der Inseln ist 180 Einheiten: So berühren sich zwei Namen nie
         let room = island ? (r.bounds.width + 170) * z : r.bounds.width * z + 10
         func text(_ name: String) -> GraphicsContext.ResolvedText {
-            let font = Font.custom("Literata", fixedSize: points).weight(.semibold)
-            return ctx.resolve(Text(name).font(island ? font : font.italic()).foregroundStyle(Impala.text))
+            let font = Impala.readFont(size: points, weight: .semibold, italic: !island)
+            return ctx.resolve(Text(name).font(font).foregroundStyle(Impala.text))
         }
         func width(_ t: GraphicsContext.ResolvedText) -> CGFloat { t.measure(in: CGSize(width: 4000, height: 200)).width }
         var label = text(r.name)

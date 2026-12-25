@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,11 +34,7 @@ fun SettingsSearchBox(onOpen: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
     val hits = remember(query) { SettingsCatalog.search(query) }
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s4)) {
-        OutlinedTextField(
-            query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Suchen") },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_i_search), null, Modifier.size(18.dp)) },
-        )
+        SettingsInput(query, { query = it }, "Suchen", Modifier.fillMaxWidth(), icon = R.drawable.ic_i_search)
         if (query.isNotBlank() && hits.isEmpty()) {
             Text("Keine Einstellung gefunden", Modifier.padding(Space.s3), color = c.text2, fontSize = TextSize.sm)
         }

@@ -5,18 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.core.ImpalaStore
-import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 
@@ -30,7 +29,7 @@ fun SettingsSections(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
             .verticalScroll(rememberScrollState()).padding(horizontal = Space.s4, vertical = Space.s2),
     ) {
         SettingsSearchBox(onOpen)
-        PanelCard(Modifier.fillMaxWidth()) {
+        SettingsCard {
             SettingsCatalog.sections.forEach { section ->
                 SettingsLinkRow(section.label, section.description, section.iconRes, section.tile) { onOpen(section.id) }
             }
@@ -59,9 +58,9 @@ fun SettingsSection(
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
-        // `.settings-page-head h2`: Rundschrift, 32 px, halbfett.
+        // `.settings-page-head h2`: Oberflächenschrift (`--font-display`), 28 px, halbfett.
         Text(
-            info.label, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = Impala.colors.text,
+            info.label, fontSize = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em, color = Impala.colors.text,
             modifier = Modifier.padding(bottom = Space.s5),
         )
         when (info.id) {

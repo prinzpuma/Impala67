@@ -27,7 +27,7 @@
 		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
-		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen", "ios": "🟡 Präfix fehlt" },
+		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "pwa": ["filterChatsByQuery"] },
 		{ "id": "shell.palette-einstellungen", "bereich": "shell", "titel": "Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“)", "pwa": ["settingItems", "setTheme"], "android": "prüfen", "ios": "prüfen" },
 		{ "id": "shell.wissensgraph", "bereich": "shell", "titel": "Wissensgraph als Landkarte: Themen mit Lernstand, Seiten mit Erwähnungen, Suche, Bearbeiten, KI-Analyse (Anordnung im Kern: impala_karte)", "pwa": ["graph.js", "graph-map.js"] },
 		{ "id": "shell.perf-hinweis", "bereich": "shell", "titel": "Performance-Hinweis „Einschalten“", "pwa": ["perf-hint.js"], "android": "❌", "ios": "❌" },

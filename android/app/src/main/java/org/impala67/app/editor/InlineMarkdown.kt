@@ -33,6 +33,7 @@ import uniffi.impala_ffi.mdInlineRuns
 internal class InlineStyler(
     private val c: ImpalaColors,
     private val keepMarkers: Boolean,
+    private val linkColor: Color = c.text,
     private val onLink: (String) -> Unit = {},
 ) {
     /** Läufe kommen aus dem Kern (`mdInlineRuns`), hier entsteht nur die Darstellung. */
@@ -65,7 +66,7 @@ internal class InlineStyler(
             withStyle(style) { append(part) }
             return
         }
-        val linkStyle = style.merge(SpanStyle(color = c.accent, textDecoration = TextDecoration.Underline))
+        val linkStyle = style.merge(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline))
         if (keepMarkers) {
             withStyle(linkStyle) { append(part) }
         } else {

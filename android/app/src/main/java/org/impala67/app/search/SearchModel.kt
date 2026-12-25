@@ -8,18 +8,21 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import org.impala67.app.R
+import uniffi.impala_ffi.ChatInfo
 import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.PaletteActionDef
 import uniffi.impala_ffi.searchFilterActions
 import uniffi.impala_ffi.searchHighlightRanges
 import uniffi.impala_ffi.searchPreview
 
-/** Ein Eintrag der Suche: Seite mit Ausschnitt oder Schnell-Aktion (Ids wie in web/search.js). */
+/** Ein Eintrag der Suche: Seite mit Ausschnitt, Chat oder Schnell-Aktion (Ids wie in web/search.js). */
 sealed interface SearchRow {
     data class Page(val page: PageSummary, val archived: Boolean, val snippet: String) : SearchRow
+    data class Chat(val chat: ChatInfo) : SearchRow
     data class Action(val id: String, val label: String, @DrawableRes val icon: Int) : SearchRow
 }
 
+// funktion: shell.palette-gruppen
 data class SearchSection(val title: String, val rows: List<SearchRow>)
 
 /** Texte und Aktionen der Suche (wörtlich aus search.js; Filter/Ausschnitt/Hervorhebung im Rust-Kern). */
@@ -28,6 +31,7 @@ object SearchText {
     const val NOTHING = "Nichts gefunden"
     const val RECENT = "Zuletzt bearbeitet"
     const val PAGES = "Seiten"
+    const val CHATS = "Chats"
     const val ACTIONS = "Aktionen"
     const val ACTION_KIND = "Aktion"
 

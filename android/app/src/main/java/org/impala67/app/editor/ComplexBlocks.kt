@@ -8,20 +8,16 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -43,13 +39,14 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
@@ -65,14 +62,16 @@ internal fun ComplexBlock(block: MdBlock, ctx: ReadContext) {
             it is MdBlockKind.Columns || it is MdBlockKind.Other || it is MdBlockKind.Math
     }
     Box(Modifier.fillMaxWidth()) {
-        Box(Modifier.fillMaxWidth().padding(end = if (editable) 36.dp else 0.dp)) {
+        // Der Callout hat rechts eigenen Innenabstand für den Stift und bleibt so breit wie der Text darüber.
+        val pen = if (editable) 36.dp else 0.dp
+        Box(Modifier.fillMaxWidth().padding(end = if (block.kind is MdBlockKind.Callout) 0.dp else pen)) {
             when (val k = block.kind) {
                 is MdBlockKind.Image -> ImageBlock(k, ctx.store)
                 is MdBlockKind.Heft -> LinkCard(R.drawable.ic_i_notebook, "Heft") { ctx.onOpenPage?.invoke(k.heftId) }
                 is MdBlockKind.File -> FileBlock(block.id, k, ctx)
                 is MdBlockKind.Math -> RichBlock(RichKind.Math, k.text, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontPx = MATH_PX * ctx.scale)
                 is MdBlockKind.Table -> ctx.onTableEdit?.let { edit -> TableEditor(block.id, k.rows) { edit(block.id, it) } } ?: TableBlock(k.rows, ctx)
-                is MdBlockKind.Callout -> CalloutBlock(k, ctx)
+                is MdBlockKind.Callout -> CalloutBlock(k, ctx, pen)
                 is MdBlockKind.Toggle -> ToggleBlock(block.id, k, ctx)
                 is MdBlockKind.Columns -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     k.columns.forEach { col -> BlockList(col, ctx.forChildren(), Modifier.weight(1f)) }
@@ -135,35 +134,24 @@ private fun decodeSampled(bytes: ByteArray, maxSide: Int): Bitmap? {
 @Composable
 private fun TableBlock(rows: List<List<String>>, ctx: ReadContext) {
     val c = Impala.colors
-    val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, onLink = ctx.onLink) }
-    Column(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 4.dp).border(1.dp, c.edge)) {
-        rows.forEachIndexed { r, row ->
-            Row(Modifier.height(IntrinsicSize.Min)) {
-                row.forEach { cell ->
-                    Box(Modifier.width(150.dp).fillMaxHeight().border(0.5.dp, c.edge).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                        val styled = remember(styler, cell) { styler.build(cell.replace(BR, "\n")) }
-                        MathText(
-                            styled,
-                            style = TextStyle(color = c.text, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = if (r == 0) FontWeight.SemiBold else null),
-                        )
-                    }
-                }
-            }
-        }
+    val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, linkColor = ctx.linkColor(c), onLink = ctx.onLink) }
+    TableGrid(rows, rows.maxOfOrNull { it.size } ?: 0) { r, col ->
+        val cell = rows[r].getOrElse(col) { "" }
+        MathText(remember(styler, cell) { styler.build(cell.replace(BR, "\n")) }, style = tableCellStyle(c, r == 0))
     }
 }
 
 @Composable
-private fun CalloutBlock(k: MdBlockKind.Callout, ctx: ReadContext) {
+private fun CalloutBlock(k: MdBlockKind.Callout, ctx: ReadContext, pen: Dp) {
     val c = Impala.colors
     val tone = inlineColor(k.color, c.isDark)
-    val shape = RoundedCornerShape(Radius.sm)
+    val shape = RoundedCornerShape(Radius.lg)
     Row(
         Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(tone.copy(alpha = 0.14f)).border(1.dp, c.surfaceHover, shape)
-            .padding(start = 14.dp, top = 14.dp, end = 14.dp, bottom = 14.dp),
+            .padding(start = 14.dp, top = 16.dp, end = maxOf(16.dp, pen), bottom = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.padding(top = 3.dp).size(18.dp).clip(CircleShape).background(tone))
+        Box(Modifier.padding(top = 6.dp).size(18.dp).clip(CircleShape).background(tone))
         BlockList(k.children, ctx.forChildren(), Modifier.weight(1f))
     }
 }
@@ -175,18 +163,18 @@ private fun ToggleBlock(id: String, k: MdBlockKind.Toggle, ctx: ReadContext) {
     var localOpen by rememberSaveable(id) { mutableStateOf(k.open) }
     val persist = ctx.onToggleOpen
     val open = if (persist != null) k.open else localOpen
-    val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, onLink = ctx.onLink) }
+    val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, linkColor = ctx.linkColor(c), onLink = ctx.onLink) }
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xs))
                 .clickable { if (persist != null) persist(id) else localOpen = !localOpen }.padding(vertical = 3.dp),
             verticalAlignment = Alignment.Top,
         ) {
-            Box(Modifier.size(24.dp).padding(top = 2.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(24.dp, 27.dp * ctx.scale), contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_i_chevron_right), if (open) "Zuklappen" else "Aufklappen", Modifier.size(16.dp).rotate(if (open) 90f else 0f), tint = c.text2)
             }
             val styled = remember(styler, k.summary) { styler.build(k.summary) }
-            MathText(styled, Modifier.weight(1f), style = TextStyle(color = c.text, fontSize = 16.sp * ctx.scale, lineHeight = 25.sp * ctx.scale))
+            MathText(styled, Modifier.weight(1f), style = TextStyle(color = c.text, fontFamily = Literata, fontSize = NOTE_TEXT_SP.sp * ctx.scale, lineHeight = 27.sp * ctx.scale))
         }
         AnimatedVisibility(open) {
             BlockList(k.children, ctx.forChildren(), Modifier.padding(start = 24.dp))

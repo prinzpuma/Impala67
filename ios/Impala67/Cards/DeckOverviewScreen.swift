@@ -125,7 +125,7 @@ private struct DeckRow: View {
                 .contentShape(Rectangle())
                 .onTapGesture { withAnimation(.snappy(duration: 0.28)) { shell.cards.toggle(entry, store: store) } }
             } else {
-                Color.clear.frame(width: sub ? 44 : Space.s3, height: 1)
+                Color.clear.frame(width: 44, height: 1)
             }
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 1) {

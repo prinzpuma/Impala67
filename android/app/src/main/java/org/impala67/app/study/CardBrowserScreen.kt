@@ -50,6 +50,7 @@ import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.TintButton
 import org.impala67.app.ui.components.TintLabel
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -192,7 +193,7 @@ fun CardBrowserScreen(
                         )
                         FilterMenu(found, filter, sort, now, { filter = it; pick = null }, { sort = it })
                     }
-                    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 40.dp)) {
+                    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = AiButtonSpace)) {
                         items(rows.size, key = { i -> (rows[i] as? BrowserCard)?.card?.id ?: "h:${rows[i]}" }) { i ->
                             val row = rows[i]
                             if (row is BrowserCard) CardRow(row, row.card.id == picked?.card?.id, now) { pick = row.card.id }

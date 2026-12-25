@@ -309,7 +309,14 @@ typedef void (*UniffiCallbackInterfaceAiPlatformMethod1)(uint64_t, RustBuffer, u
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD2
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD2
-typedef void (*UniffiCallbackInterfaceAiPlatformMethod2)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceAiPlatformMethod2)(uint64_t, RustBuffer* _Nonnull, 
+        RustCallStatus *_Nonnull uniffiCallStatus
+    );
+
+#endif
+#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD3
+#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD3
+typedef void (*UniffiCallbackInterfaceAiPlatformMethod3)(uint64_t, RustBuffer, RustBuffer, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -423,7 +430,8 @@ typedef struct UniffiVTableCallbackInterfaceAiListener {
 typedef struct UniffiVTableCallbackInterfaceAiPlatform {
     UniffiCallbackInterfaceAiPlatformMethod0 _Nonnull ask;
     UniffiCallbackInterfaceAiPlatformMethod1 _Nonnull heftPageImage;
-    UniffiCallbackInterfaceAiPlatformMethod2 _Nonnull runPage;
+    UniffiCallbackInterfaceAiPlatformMethod2 _Nonnull supportedTools;
+    UniffiCallbackInterfaceAiPlatformMethod3 _Nonnull runTool;
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
 } UniffiVTableCallbackInterfaceAiPlatform;
 
@@ -520,16 +528,6 @@ RustBuffer uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(void*_Nonnull p
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CANCEL
 void uniffi_impala_ffi_fn_method_aiassistant_cancel(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CARD_FROM_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CARD_FROM_PAGE
-RustBuffer uniffi_impala_ffi_fn_method_aiassistant_card_from_page(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CHECK_FEYNMAN
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CHECK_FEYNMAN
-RustBuffer uniffi_impala_ffi_fn_method_aiassistant_check_feynman(void*_Nonnull ptr, RustBuffer front, RustBuffer back, RustBuffer explanation, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_COMPLETE
@@ -637,9 +635,14 @@ RustBuffer uniffi_impala_ffi_fn_method_aiplatform_ask(void*_Nonnull ptr, RustBuf
 RustBuffer uniffi_impala_ffi_fn_method_aiplatform_heft_page_image(void*_Nonnull ptr, RustBuffer page_id, uint32_t page_index, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_PAGE
-RustBuffer uniffi_impala_ffi_fn_method_aiplatform_run_page(void*_Nonnull ptr, RustBuffer html, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_SUPPORTED_TOOLS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_SUPPORTED_TOOLS
+RustBuffer uniffi_impala_ffi_fn_method_aiplatform_supported_tools(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_TOOL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_TOOL
+RustBuffer uniffi_impala_ffi_fn_method_aiplatform_run_tool(void*_Nonnull ptr, RustBuffer name, RustBuffer args_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_CHANGELISTENER
@@ -1139,11 +1142,6 @@ uint32_t uniffi_impala_ffi_fn_method_impalacore_conflict_count(void*_Nonnull ptr
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_conflicts(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COPY_FILE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COPY_FILE
-int8_t uniffi_impala_ffi_fn_method_impalacore_copy_file(void*_Nonnull ptr, RustBuffer id, RustBuffer path, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_cover_image_search(void*_Nonnull ptr, RustBuffer query, RustCallStatus *_Nonnull out_status
@@ -1279,11 +1277,6 @@ uint64_t uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(void*_Nonnull p
 uint32_t uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_TRASH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_TRASH
-uint64_t uniffi_impala_ffi_fn_method_impalacore_empty_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(void*_Nonnull ptr, RustBuffer today_label, RustCallStatus *_Nonnull out_status
@@ -1292,11 +1285,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(void*_N
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_JSON
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_json(void*_Nonnull ptr, int8_t include_blobs, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
-int8_t uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(void*_Nonnull ptr, RustBuffer workspace_id, RustBuffer path, RustBuffer hefte, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_FILE
@@ -1709,16 +1697,6 @@ void uniffi_impala_ffi_fn_method_impalacore_log_telemetry(void*_Nonnull ptr, Rus
 void uniffi_impala_ffi_fn_method_impalacore_mark_home_article_read(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(void*_Nonnull ptr, RustBuffer workspace_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MEDIA_INFO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MEDIA_INFO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_media_info(void*_Nonnull ptr, RustBuffer src, RustBuffer name, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MOVE_DECK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MOVE_DECK
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_move_deck(void*_Nonnull ptr, RustBuffer name, RustBuffer target, RustCallStatus *_Nonnull out_status
@@ -1777,11 +1755,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_map(void*_Nonnull ptr, Ru
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PATH_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PATH_LABEL
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_path_label(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PRINT_HTML
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PRINT_HTML
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_print_html(void*_Nonnull ptr, RustBuffer id, RustBuffer media_base, RustBuffer math_head, RustBuffer diagram_head, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PROPS
@@ -1876,7 +1849,7 @@ void uniffi_impala_ffi_fn_method_impalacore_restore_page(void*_Nonnull ptr, Rust
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_CARD
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_review_card(void*_Nonnull ptr, RustBuffer card_id, uint8_t grade, RustBuffer measure, int8_t record, int32_t utc_offset_minutes, RustCallStatus *_Nonnull out_status
+void uniffi_impala_ffi_fn_method_impalacore_review_card(void*_Nonnull ptr, RustBuffer card_id, uint8_t grade, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_PREVIEW
@@ -2029,9 +2002,9 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_study_queue(void*_Nonnull ptr,
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_topic_map(void*_Nonnull ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TRASH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TRASH
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(void*_Nonnull ptr, RustBuffer topics, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TRASH_CARD
@@ -2274,17 +2247,6 @@ RustBuffer uniffi_impala_ffi_fn_method_textembedder_provider_id(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_textembedder_embed(void*_Nonnull ptr, RustBuffer texts, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_CLEAN_BASE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_CLEAN_BASE
-RustBuffer uniffi_impala_ffi_fn_func_ai_clean_base(RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_PROVIDER_PRESETS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_PROVIDER_PRESETS
-RustBuffer uniffi_impala_ffi_fn_func_ai_provider_presets(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
 RustBuffer uniffi_impala_ffi_fn_func_ai_source_state(RustBuffer source, int8_t sync_key, RustCallStatus *_Nonnull out_status
@@ -2298,12 +2260,6 @@ RustBuffer uniffi_impala_ffi_fn_func_ai_status(RustBuffer source, RustBuffer mod
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 RustBuffer uniffi_impala_ffi_fn_func_blocks_to_markdown(RustBuffer blocks, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_AI_PROMPT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_AI_PROMPT
-RustBuffer uniffi_impala_ffi_fn_func_card_ai_prompt(RustCallStatus *_Nonnull out_status
-    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_DUPLICATE_COUNT
@@ -2346,12 +2302,6 @@ RustBuffer uniffi_impala_ffi_fn_func_card_parse_table_cards(RustBuffer text, Rus
 RustBuffer uniffi_impala_ffi_fn_func_card_strip_html(RustBuffer html, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_TXT_EXAMPLE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_TXT_EXAMPLE
-RustBuffer uniffi_impala_ffi_fn_func_card_txt_example(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CHAT_FLOWS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CHAT_FLOWS
 RustBuffer uniffi_impala_ffi_fn_func_chat_flows(RustBuffer steps, RustCallStatus *_Nonnull out_status
@@ -2370,11 +2320,6 @@ RustBuffer uniffi_impala_ffi_fn_func_cloze_plain(RustBuffer text, RustCallStatus
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 RustBuffer uniffi_impala_ffi_fn_func_cloze_recall(RustBuffer front, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
-RustBuffer uniffi_impala_ffi_fn_func_code_spans(RustBuffer language, RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPACT_TEXT
@@ -2409,16 +2354,6 @@ RustBuffer uniffi_impala_ffi_fn_func_core_long_lock_holds(RustCallStatus *_Nonnu
 RustBuffer uniffi_impala_ffi_fn_func_day_group(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
-RustBuffer uniffi_impala_ffi_fn_func_db_cell(RustBuffer kind, RustBuffer raw, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
-RustBuffer uniffi_impala_ffi_fn_func_db_tone(RustBuffer value, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 RustBuffer uniffi_impala_ffi_fn_func_deck_label(RustBuffer name, RustCallStatus *_Nonnull out_status
@@ -2443,11 +2378,6 @@ RustBuffer uniffi_impala_ffi_fn_func_display_page_title(RustBuffer title, RustCa
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 void uniffi_impala_ffi_fn_func_download_local_embedding_model(RustBuffer model_dir, void*_Nonnull listener, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACCOUNT_VIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACCOUNT_VIEW
-RustBuffer uniffi_impala_ffi_fn_func_drive_account_view(int8_t has_client, int8_t connected, int8_t needs_login, RustBuffer email, RustBuffer last_ok, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACTION_STATE
@@ -2561,11 +2491,6 @@ RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_No
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_BUILD_PDF
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_BUILD_PDF
 RustBuffer uniffi_impala_ffi_fn_func_heft_build_pdf(RustBuffer pages, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_COVER_LOOK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_COVER_LOOK
-RustBuffer uniffi_impala_ffi_fn_func_heft_cover_look(RustBuffer id, RustBuffer title, RustBuffer cover, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_OBJECT
@@ -2741,12 +2666,6 @@ RustBuffer uniffi_impala_ffi_fn_func_learning_time_week_data(RustBuffer totals, 
 uint32_t uniffi_impala_ffi_fn_func_learning_time_weekday_index(int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LECTURE_COLUMNS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LECTURE_COLUMNS
-RustBuffer uniffi_impala_ffi_fn_func_lecture_columns(RustCallStatus *_Nonnull out_status
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LOCAL_EMBEDDING_MODEL
 RustBuffer uniffi_impala_ffi_fn_func_local_embedding_model(RustBuffer model_dir, RustCallStatus *_Nonnull out_status
@@ -2838,11 +2757,6 @@ RustBuffer uniffi_impala_ffi_fn_func_overview_subject(RustCallStatus *_Nonnull o
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_SYNC_PAIRING
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_SYNC_PAIRING
-RustBuffer uniffi_impala_ffi_fn_func_parse_sync_pairing(RustBuffer scanned, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 RustBuffer uniffi_impala_ffi_fn_func_pick_article_topic(RustBuffer topics_raw, RustBuffer history_first_topics, RustCallStatus *_Nonnull out_status
@@ -2930,11 +2844,6 @@ RustBuffer uniffi_impala_ffi_fn_func_settings_sections(RustBuffer platform, Rust
 RustBuffer uniffi_impala_ffi_fn_func_slash_commands(RustBuffer query, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_PAIRING_LINK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_PAIRING_LINK
-RustBuffer uniffi_impala_ffi_fn_func_sync_pairing_link(RustBuffer url, RustBuffer key, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
 uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
@@ -2943,16 +2852,6 @@ uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RETRY_DELAY_MS
 uint64_t uniffi_impala_ffi_fn_func_sync_retry_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_BUTTON
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_BUTTON
-RustBuffer uniffi_impala_ffi_fn_func_sync_ui_button(RustBuffer state, int8_t configured, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_VIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_VIEW
-RustBuffer uniffi_impala_ffi_fn_func_sync_ui_view(RustBuffer phase, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_TOOL_LABEL
@@ -3257,18 +3156,6 @@ void ffi_impala_ffi_rust_future_free_void(uint64_t handle
 void ffi_impala_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_CLEAN_BASE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_CLEAN_BASE
-uint16_t uniffi_impala_ffi_checksum_func_ai_clean_base(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_PROVIDER_PRESETS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_PROVIDER_PRESETS
-uint16_t uniffi_impala_ffi_checksum_func_ai_provider_presets(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_SOURCE_STATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_SOURCE_STATE
 uint16_t uniffi_impala_ffi_checksum_func_ai_source_state(void
@@ -3284,12 +3171,6 @@ uint16_t uniffi_impala_ffi_checksum_func_ai_status(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BLOCKS_TO_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BLOCKS_TO_MARKDOWN
 uint16_t uniffi_impala_ffi_checksum_func_blocks_to_markdown(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_AI_PROMPT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_AI_PROMPT
-uint16_t uniffi_impala_ffi_checksum_func_card_ai_prompt(void
     
 );
 #endif
@@ -3341,12 +3222,6 @@ uint16_t uniffi_impala_ffi_checksum_func_card_strip_html(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_TXT_EXAMPLE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_TXT_EXAMPLE
-uint16_t uniffi_impala_ffi_checksum_func_card_txt_example(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CHAT_FLOWS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CHAT_FLOWS
 uint16_t uniffi_impala_ffi_checksum_func_chat_flows(void
@@ -3368,12 +3243,6 @@ uint16_t uniffi_impala_ffi_checksum_func_cloze_plain(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 uint16_t uniffi_impala_ffi_checksum_func_cloze_recall(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CODE_SPANS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CODE_SPANS
-uint16_t uniffi_impala_ffi_checksum_func_code_spans(void
     
 );
 #endif
@@ -3413,18 +3282,6 @@ uint16_t uniffi_impala_ffi_checksum_func_day_group(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
-uint16_t uniffi_impala_ffi_checksum_func_db_cell(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
-uint16_t uniffi_impala_ffi_checksum_func_db_tone(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DECK_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DECK_LABEL
 uint16_t uniffi_impala_ffi_checksum_func_deck_label(void
@@ -3452,12 +3309,6 @@ uint16_t uniffi_impala_ffi_checksum_func_display_page_title(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 uint16_t uniffi_impala_ffi_checksum_func_download_local_embedding_model(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_ACCOUNT_VIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_ACCOUNT_VIEW
-uint16_t uniffi_impala_ffi_checksum_func_drive_account_view(void
     
 );
 #endif
@@ -3590,12 +3441,6 @@ uint16_t uniffi_impala_ffi_checksum_func_greeting(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_BUILD_PDF
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_BUILD_PDF
 uint16_t uniffi_impala_ffi_checksum_func_heft_build_pdf(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_COVER_LOOK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_COVER_LOOK
-uint16_t uniffi_impala_ffi_checksum_func_heft_cover_look(void
     
 );
 #endif
@@ -3803,12 +3648,6 @@ uint16_t uniffi_impala_ffi_checksum_func_learning_time_weekday_index(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LECTURE_COLUMNS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LECTURE_COLUMNS
-uint16_t uniffi_impala_ffi_checksum_func_lecture_columns(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LOCAL_EMBEDDING_MODEL
 uint16_t uniffi_impala_ffi_checksum_func_local_embedding_model(void
@@ -3917,12 +3756,6 @@ uint16_t uniffi_impala_ffi_checksum_func_overview_subject(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_SYNC_PAIRING
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_SYNC_PAIRING
-uint16_t uniffi_impala_ffi_checksum_func_parse_sync_pairing(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 uint16_t uniffi_impala_ffi_checksum_func_pick_article_topic(void
@@ -4025,12 +3858,6 @@ uint16_t uniffi_impala_ffi_checksum_func_slash_commands(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_PAIRING_LINK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_PAIRING_LINK
-uint16_t uniffi_impala_ffi_checksum_func_sync_pairing_link(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RECONNECT_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RECONNECT_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
@@ -4040,18 +3867,6 @@ uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_BUTTON
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_BUTTON
-uint16_t uniffi_impala_ffi_checksum_func_sync_ui_button(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_VIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_VIEW
-uint16_t uniffi_impala_ffi_checksum_func_sync_ui_view(void
     
 );
 #endif
@@ -4088,18 +3903,6 @@ uint16_t uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CANCEL
 uint16_t uniffi_impala_ffi_checksum_method_aiassistant_cancel(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CARD_FROM_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CARD_FROM_PAGE
-uint16_t uniffi_impala_ffi_checksum_method_aiassistant_card_from_page(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CHECK_FEYNMAN
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CHECK_FEYNMAN
-uint16_t uniffi_impala_ffi_checksum_method_aiassistant_check_feynman(void
     
 );
 #endif
@@ -4193,9 +3996,15 @@ uint16_t uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_PAGE
-uint16_t uniffi_impala_ffi_checksum_method_aiplatform_run_page(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_SUPPORTED_TOOLS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_SUPPORTED_TOOLS
+uint16_t uniffi_impala_ffi_checksum_method_aiplatform_supported_tools(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_TOOL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_TOOL
+uint16_t uniffi_impala_ffi_checksum_method_aiplatform_run_tool(void
     
 );
 #endif
@@ -4589,12 +4398,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_conflicts(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COPY_FILE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COPY_FILE
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_copy_file(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_cover_image_search(void
@@ -4757,12 +4560,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EMPTY_TRASH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EMPTY_TRASH
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_empty_trash(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(void
@@ -4772,12 +4569,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(voi
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_JSON
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_json(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip(void
     
 );
 #endif
@@ -5273,18 +5064,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read(voi
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MEDIA_INFO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MEDIA_INFO
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_media_info(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MOVE_DECK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MOVE_DECK
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_move_deck(void
@@ -5354,12 +5133,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_map(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PATH_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PATH_LABEL
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_path_label(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PRINT_HTML
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PRINT_HTML
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_print_html(void
     
 );
 #endif
@@ -5657,9 +5430,9 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_topic_map(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TRASH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TRASH
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_trash(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions(void
     
 );
 #endif

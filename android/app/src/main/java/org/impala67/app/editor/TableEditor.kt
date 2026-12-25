@@ -1,17 +1,13 @@
 package org.impala67.app.editor
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -24,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -31,12 +28,12 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
+import uniffi.impala_ffi.MdInlineKind
+import uniffi.impala_ffi.mdInlineRuns
 
 private val CELL_BR = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
 
@@ -52,6 +49,7 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
     val grid = remember(rows) { rows.map { r -> List(cols) { r.getOrElse(it) { "" } } } }
     val focus = remember(id) { mutableMapOf<Pair<Int, Int>, FocusRequester>() }
     var pending by remember(id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    var focused by remember(id) { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(pending, grid) {
         pending?.let { p -> focus[p]?.let { runCatching { it.requestFocus() } }; pending = null }
     }
@@ -71,44 +69,34 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
     }
 
     Column(Modifier.padding(vertical = 4.dp)) {
-        Column(Modifier.horizontalScroll(rememberScrollState()).border(1.dp, c.edge)) {
-            grid.forEachIndexed { r, row ->
-                Row(Modifier.height(IntrinsicSize.Min)) {
-                    row.forEachIndexed { col, cell ->
-                        val req = focus.getOrPut(r to col) { FocusRequester() }
-                        val shown = cell.replace(CELL_BR, "\n")
-                        Box(Modifier.width(150.dp).fillMaxHeight().border(0.5.dp, c.edge).padding(horizontal = 10.dp, vertical = 5.dp)) {
-                            BasicTextField(
-                                value = shown,
-                                onValueChange = { v ->
-                                    LearningInput.typed()
-                                    // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter →
-                                    // Zelle darunter. Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
-                                    if (isTypedNewline(shown, v)) {
-                                        go(r + 1, col)
-                                    } else {
-                                        set(r, col, v.replace("\n", "<br>"))
-                                    }
-                                },
-                                modifier = Modifier.focusRequester(req).onPreviewKeyEvent { e ->
-                                    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                    when (e.key) {
-                                        Key.Tab -> { go(r, if (e.isShiftPressed) col - 1 else col + 1); true }
-                                        Key.Enter, Key.NumPadEnter -> { go(r + 1, col); true }
-                                        // Shift+↑/↓ markiert in der Zelle.
-                                        Key.DirectionUp -> if (r > 0 && !e.isShiftPressed) { go(r - 1, col); true } else false
-                                        Key.DirectionDown -> if (r + 1 < grid.size && !e.isShiftPressed) { go(r + 1, col); true } else false
-                                        Key.Backspace -> if (cell.isEmpty() && (col > 0 || r > 0)) { go(r, col - 1); true } else false
-                                        else -> false
-                                    }
-                                },
-                                textStyle = TextStyle(color = c.text, fontSize = 14.sp, lineHeight = 20.sp, fontWeight = if (r == 0) FontWeight.SemiBold else null),
-                                cursorBrush = SolidColor(c.accent),
-                                visualTransformation = remember(c) { InlineTransformation(InlineStyler(c, keepMarkers = true)) },
-                            )
-                        }
-                    }
-                }
+        TableGrid(grid, cols) { r, col ->
+            val here = r to col
+            val cell = grid[r][col]
+            // Formeln, Links und Formate stehen gesetzt da; zum Feld mit Rohtext wird die Zelle beim Antippen.
+            val rich = remember(cell) { mdInlineRuns(cell).any { it.kind != MdInlineKind.TEXT } }
+            if (rich && focused != here && pending != here) {
+                val styled = remember(cell, c) { InlineStyler(c, keepMarkers = false).build(cell.replace(CELL_BR, "\n")) }
+                Box(Modifier.fillMaxSize().clickable { pending = here }) { MathText(styled, style = tableCellStyle(c, r == 0)) }
+            } else {
+                CellField(
+                    cell, r == 0,
+                    Modifier.focusRequester(focus.getOrPut(here) { FocusRequester() })
+                        .onFocusChanged { if (it.isFocused) focused = here else if (focused == here) focused = null }
+                        .onPreviewKeyEvent { e ->
+                            if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (e.key) {
+                                Key.Tab -> { go(r, if (e.isShiftPressed) col - 1 else col + 1); true }
+                                Key.Enter, Key.NumPadEnter -> { go(r + 1, col); true }
+                                // Shift+↑/↓ markiert in der Zelle.
+                                Key.DirectionUp -> if (r > 0 && !e.isShiftPressed) { go(r - 1, col); true } else false
+                                Key.DirectionDown -> if (r + 1 < grid.size && !e.isShiftPressed) { go(r + 1, col); true } else false
+                                Key.Backspace -> if (cell.isEmpty() && (col > 0 || r > 0)) { go(r, col - 1); true } else false
+                                else -> false
+                            }
+                        },
+                    onText = { set(r, col, it) },
+                    onEnter = { go(r + 1, col) },
+                )
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -116,6 +104,26 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
             TextButton(onClick = { addCol(); pending = 0 to cols }) { Text("+ Spalte", color = c.text2, fontSize = 13.sp) }
         }
     }
+}
+
+/** Eingabefeld einer Zelle; `<br>` steht darin als Zeilenumbruch. */
+@Composable
+private fun CellField(cell: String, header: Boolean, modifier: Modifier, onText: (String) -> Unit, onEnter: () -> Unit) {
+    val c = Impala.colors
+    val shown = cell.replace(CELL_BR, "\n")
+    BasicTextField(
+        value = shown,
+        onValueChange = { v ->
+            LearningInput.typed()
+            // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter →
+            // Zelle darunter. Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
+            if (isTypedNewline(shown, v)) onEnter() else onText(v.replace("\n", "<br>"))
+        },
+        modifier = modifier.fillMaxWidth(),
+        textStyle = tableCellStyle(c, header),
+        cursorBrush = SolidColor(c.accent),
+        visualTransformation = remember(c) { InlineTransformation(InlineStyler(c, keepMarkers = true)) },
+    )
 }
 
 /** Unterscheidet sich [after] von [before] nur durch ein eingefügtes `\n` (Enter statt Einfügen)? */

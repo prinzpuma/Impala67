@@ -191,7 +191,9 @@ private struct TreeHead<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 2) {
             if let collapsed { Chevron(open: !collapsed, action: onToggle) }
-            Text(title)
+            // Favoriten-Kopf: Stern als Symbol (`ws-icon`), nicht als Zeichen aus dem Kern-Titel.
+            if title.hasPrefix("★ ") { Icon("star", size: 12).foregroundStyle(Impala.text2) }
+            Text(title.hasPrefix("★ ") ? String(title.dropFirst(2)) : title)
                 .font(.system(size: TextSize.xs, weight: .semibold))
                 .foregroundStyle(Impala.text2)
                 .lineLimit(1)

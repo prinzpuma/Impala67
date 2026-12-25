@@ -2,12 +2,12 @@ package org.impala67.app.ui.desk
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
@@ -30,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,6 +52,7 @@ import org.impala67.app.ui.shell.CardBrowserRoute
 import org.impala67.app.ui.shell.ReviewRoute
 import org.impala67.app.ui.shell.StatsRoute
 import org.impala67.app.ui.shell.ShellNav
+import org.impala67.app.ui.shell.StudyRoute
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -93,16 +94,19 @@ fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modi
     TreeDragArea(drag, list, modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
             item(key = "head") {
-                Text(
-                    "Stapel", Modifier.padding(start = Space.s1, top = Space.s3, bottom = Space.s1),
-                    color = Impala.colors.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                Row(Modifier.fillMaxWidth().padding(start = Space.s1, top = Space.s2, end = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Alle Stapel", Modifier.weight(1f).clip(RoundedCornerShape(Radius.sm)).clickable { nav.open(StudyRoute) }.padding(vertical = Space.s1),
+                        color = Impala.colors.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                    RowButton(R.drawable.ic_i_plus, "Neuer Stapel") { dialog = DeckDialog.New }
+                }
             }
             if (data != null && entries.isEmpty()) {
                 item(key = "empty") {
                     Text(
-                        "Noch keine Stapel", Modifier.padding(start = Space.s2, top = Space.s1),
+                        "Noch keine Stapel. Mit + legst du einen an.", Modifier.padding(start = Space.s2, top = Space.s1),
                         color = Impala.colors.text2, fontSize = TextSize.sm,
                     )
                 }
@@ -163,11 +167,12 @@ private fun DeckTreeRow(
             color = if (active) c.text else c.text2, fontSize = TextSize.base,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (e.today > 0uL) CountBadge("${e.today}", c.accent)
+        if (e.today > 0uL) DeckCount(e.today)
         Box {
             RowButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
             DeckMenu(e.name, menuOpen, { menuOpen = false }, menu)
         }
+        RowButton(R.drawable.ic_i_plus, "Neue Karte in diesem Stapel", menu.newCard)
     }
 }
 
@@ -187,14 +192,11 @@ private fun DeckMenu(name: String, open: Boolean, close: () -> Unit, a: DeckMenu
     }
 }
 
-/** Zähler-Pille (`.deck-badge`): heute offene Karten mit leichter Tönung. */
+/** Zähler (`.deck-count`): heute offene Karten als schlichte Zahl. */
 @Composable
-private fun CountBadge(text: String, color: Color) {
-    Box(
-        Modifier.defaultMinSize(minWidth = 18.dp).clip(CircleShape).background(color.copy(alpha = 0.14f))
-            .padding(horizontal = 5.dp, vertical = 1.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, color = color, fontSize = TextSize.xs2, fontWeight = FontWeight.SemiBold)
-    }
+private fun DeckCount(n: ULong) {
+    Text(
+        "$n", Modifier.padding(horizontal = Space.s1_5), color = Impala.colors.accent,
+        fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold, style = TextStyle(fontFeatureSettings = "tnum"),
+    )
 }

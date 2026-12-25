@@ -4,7 +4,7 @@
 // Aufruf nach Änderungen in core/impala-ffi: npm run build:ios-core
 // Unter Windows/Linux entstehen nur die Bindings (wie bei Android aus der Host-Bibliothek); die
 // Bibliothek baut die CI auf einem macOS-Runner (.github/workflows/ios-build.yml).
-// Mit --bindings-only auch auf macOS nur die Bindings.
+// Mit --simulator entsteht sie für den Simulator. Mit --bindings-only auch auf macOS nur die Bindings.
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -39,7 +39,8 @@ if (process.platform !== "darwin" || process.argv.includes("--bindings-only")) {
 	console.log("Bibliothek übersprungen (nur auf macOS bzw. in der CI).");
 	process.exit(0);
 }
-const target = "aarch64-apple-ios";
+// --simulator: fürs iPad im Simulator statt fürs Gerät (tools/ansichten); beide liegen am selben Ort.
+const target = process.argv.includes("--simulator") ? "aarch64-apple-ios-sim" : "aarch64-apple-ios";
 run(`rustup target add ${target}`);
 run(`cargo build --profile native --target ${target} -p impala-ffi`, core);
 const frameworks = path.join(ios, "Frameworks");

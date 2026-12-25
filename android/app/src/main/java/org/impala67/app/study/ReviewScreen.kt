@@ -114,8 +114,8 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
         } else {
             StudySheet(
                 store, card, s.showBack,
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2)
-                    .widthIn(max = 760.dp).align(Alignment.CenterHorizontally),
+                Modifier.weight(1f).padding(horizontal = Space.s4, vertical = Space.s2)
+                    .widthIn(max = 760.dp).fillMaxWidth().align(Alignment.CenterHorizontally),
             ) {
                 if (feynman && !s.showBack) {
                     FeynmanInput(explanation, { LearningInput.typed(); vm.explanation.value = it }, checking, vm::check, vm::reveal)

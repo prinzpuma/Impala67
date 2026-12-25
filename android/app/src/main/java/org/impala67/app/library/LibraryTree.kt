@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -33,7 +34,9 @@ import org.impala67.app.notes.EmptyState
 import org.impala67.app.notes.formatDate
 import org.impala67.app.notes.ownEmoji
 import org.impala67.app.notes.pageIconRes
+import org.impala67.app.notes.pageIconTint
 import org.impala67.app.notes.pageTitle
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -55,7 +58,7 @@ internal fun NotionTreeContent(
         EmptyState("Keine Seiten für diesen Filter")
         return
     }
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = AiButtonSpace)) {
         // Jede Zeile ein eigener Eintrag: Als ein Eintrag je Arbeitsbereich baute die Liste sofort alle Seiten auf.
         data?.sections.orEmpty().forEachIndexed { idx, sec ->
             val meta = buildString {
@@ -94,7 +97,7 @@ internal fun ArchiveListContent(
     val btnShape = RoundedCornerShape(if (compact) 0.dp else Radius.sm)
     val meta = data?.let { "${it.all} ${if (it.all == 1) "Eintrag" else "Einträge"}" }.orEmpty()
 
-    LazyColumn(Modifier.fillMaxSize()) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = AiButtonSpace)) {
         item { TreeSectionHeader("Archiv", meta) }
         itemsIndexed(shown, key = { _, p -> p.id }) { idx, p ->
             val (leadEmoji, cleanTitle) = remember(p.id, p.title, p.icon, p.coverImg) { splitTreeIconTitle(p) }
@@ -193,7 +196,7 @@ private fun TreeLine(
                 } else {
                     Spacer(Modifier.width(20.dp))
                 }
-                LibGlyph(vm.store, p, leadEmoji, compact)
+                LibGlyph(vm.store, p, leadEmoji, compact, row.hasKids)
                 Text(
                     cleanTitle,
                     Modifier.weight(1f),
@@ -242,7 +245,7 @@ private fun HeftKindBadge(compact: Boolean) {
 }
 
 @Composable
-private fun LibGlyph(store: ImpalaStore, p: PageSummary, leadEmoji: String?, compact: Boolean) {
+private fun LibGlyph(store: ImpalaStore, p: PageSummary, leadEmoji: String?, compact: Boolean, hasKids: Boolean = false) {
     val c = Impala.colors
     val img = p.coverImg
     val emoji = ownEmoji(p) ?: leadEmoji
@@ -257,7 +260,7 @@ private fun LibGlyph(store: ImpalaStore, p: PageSummary, leadEmoji: String?, com
         when {
             img != null -> CoverImage(store, img, Modifier.fillMaxSize())
             emoji != null -> Text(emoji, fontSize = TextSize.md)
-            else -> Icon(painterResource(pageIconRes(p)), null, Modifier.size(15.dp), tint = if (isHeft) c.accent else c.text2)
+            else -> Icon(painterResource(pageIconRes(p, hasKids = hasKids)), null, Modifier.size(15.dp), tint = pageIconTint(p, c, fallback = if (isHeft) c.accent else c.text2))
         }
     }
 }

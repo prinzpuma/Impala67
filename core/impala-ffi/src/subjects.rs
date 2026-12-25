@@ -53,6 +53,29 @@ impl ImpalaCore {
         })
     }
 
+    /// Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+    /// Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+    pub fn topic_suggestions(&self, topics: String) -> Vec<String> {
+        let own: Vec<String> = topics.split([',', ';', '\n']).map(|t| t.trim().to_lowercase()).collect();
+        let known = impala_fach::known_subjects();
+        let inner = self.read();
+        let state = inner.model.state();
+        let pages = ModelPages(state);
+        let mut newest = state.active_pages();
+        newest.sort_by(|a, b| b.updated().cmp(a.updated()));
+        let mut out: Vec<String> = Vec::new();
+        for page in newest {
+            let name = impala_fach::page_subject(&pages, &facts(page)).name;
+            if known.contains(&name) && !out.iter().any(|s| s == name) && !own.contains(&name.to_lowercase()) {
+                out.push(name.to_owned());
+                if out.len() == 8 {
+                    break;
+                }
+            }
+        }
+        out
+    }
+
     /// Fach festlegen (gilt auch für Unterseiten) oder mit `None` zurück auf automatisch.
     /// Gleicher Wert wie bisher: kein Event.
     pub fn set_page_subject(&self, id: String, subject: Option<String>) -> Result<(), CoreError> {
@@ -83,5 +106,7 @@ mod tests {
         core.set_page_subject(root.clone(), None).unwrap();
         assert_eq!(core.page_subject(child).unwrap().name, "Mathematik");
         assert_eq!(core.page_subject(root).unwrap().chosen, None);
+        assert_eq!(core.topic_suggestions(String::new()), ["Mathematik"]);
+        assert!(core.topic_suggestions("Physik, mathematik".into()).is_empty());
     }
 }

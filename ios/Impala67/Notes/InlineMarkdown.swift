@@ -58,7 +58,7 @@ func inlineLinkURL(_ target: String) -> URL? {
 }
 
 /// Anzeige: Marker entfallen, Links sind antippbar.
-func inlineMarkdown(_ text: String) -> AttributedString {
+func inlineMarkdown(_ text: String, linkColor: Color = Impala.accent) -> AttributedString {
     let s = text as NSString
     var out = AttributedString()
     for run in inlineRuns(text) where run.kind != .marker {
@@ -79,7 +79,7 @@ func inlineMarkdown(_ text: String) -> AttributedString {
         if let b = st.bg { a.backgroundColor = noteColor(b).opacity(0.28) }
         if let l = st.link, let url = inlineLinkURL(l) {
             a.link = url
-            a.foregroundColor = Impala.accent
+            a.foregroundColor = linkColor
             a.underlineStyle = .single
         }
         out.append(a)
@@ -109,7 +109,7 @@ func styleInline(_ storage: NSTextStorage, base: [NSAttributedString.Key: Any], 
         if let b = st.bg { attrs[.backgroundColor] = UIColor(noteColor(b).opacity(0.28)) }
         if st.strike { attrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
         if st.underline || st.link != nil { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
-        if st.link != nil { attrs[.foregroundColor] = UIColor(Impala.accent) }
+        if st.link != nil { attrs[.foregroundColor] = UIColor(Impala.text) }
         if run.kind == .marker { attrs[.foregroundColor] = UIColor(Impala.text2).withAlphaComponent(0.55) }
         if !attrs.isEmpty { storage.addAttributes(attrs, range: run.range) }
     }
@@ -117,7 +117,7 @@ func styleInline(_ storage: NSTextStorage, base: [NSAttributedString.Key: Any], 
 }
 
 /// HTML eines Textblocks für die Anzeige mit gesetzten Inline-Formeln (KaTeX in `RichView`).
-func inlineHTML(_ text: String) -> String {
+func inlineHTML(_ text: String, accentLinks: Bool = true) -> String {
     let s = text as NSString
     var html = ""
     for run in inlineRuns(text) where run.kind != .marker {
@@ -139,7 +139,7 @@ func inlineHTML(_ text: String) -> String {
         if st.code { tag("code") }
         if let c = st.color { tag("span", " class=\"c-\(c)\"") }
         if let b = st.bg { tag("span", " class=\"bg-\(b)\"") }
-        if st.link != nil { tag("span", " class=\"a\"") }
+        if st.link != nil, accentLinks { tag("span", " class=\"a\"") }
         html += open + t.replacingOccurrences(of: "\n", with: "<br>") + close
     }
     return html

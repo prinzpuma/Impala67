@@ -240,7 +240,7 @@ private struct NotionTree: View {
                                         depth: row.depth,
                                         hasKids: row.hasKids,
                                         collapsed: row.collapsed,
-                                        dateText: ChatList.when(row.page.updated),
+                                        dateText: ChatList.date(row.page.updated),
                                         isLast: idx == section.rows.count - 1,
                                         onToggle: { toggle(row) }
                                     )
@@ -371,7 +371,7 @@ private struct ArchiveList: View {
                                 TreeRow(
                                     page: p,
                                     showCaretSlot: false,
-                                    dateText: "archiviert " + ChatList.when(p.updated),
+                                    dateText: "archiviert " + ChatList.date(p.updated),
                                     isLast: idx == shown.count - 1
                                 ) {
                                     archiveActions(for: p)
