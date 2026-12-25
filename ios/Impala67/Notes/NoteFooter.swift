@@ -12,7 +12,8 @@ struct BacklinksChip: View {
     @State private var links: [PageSummary] = []
 
     var body: some View {
-        content
+        // Äußerer Stapel, damit `.task` auch läuft, solange nichts gefunden ist (sonst blieb die Zeile für immer leer).
+        VStack(alignment: .leading, spacing: 0) { content }
             .task(id: [store.pageMetaRevision, store.remoteRevision]) {
                 let (core, id) = (store.core, pageId)
                 let next = await Task.detached(priority: .utility) { core.backlinks(id: id) }.value
@@ -84,7 +85,8 @@ struct ChildPagesList: View {
         var embedded = Set<String>()
         collectHefte(blocks, into: &embedded)
         let kids = all.filter { !embedded.contains($0.id) }
-        return list(kids)
+        // Äußerer Stapel wie bei `BacklinksChip`.
+        return VStack(alignment: .leading, spacing: 0) { list(kids) }
             .task(id: store.pageMetaRevision) {
                 let (core, id) = (store.core, pageId)
                 let next = await Task.detached(priority: .utility) { Self.children(core, id) }.value

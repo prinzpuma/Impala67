@@ -115,6 +115,12 @@ private func cssColor(_ c: Color, dark: Bool) -> String {
     return String(format: "rgba(%d,%d,%d,%.3f)", Int(r * 255), Int(g * 255), Int(b * 255), a)
 }
 
+/// Leseschrift als `@font-face`: Eine WebView sieht die mitgelieferten Schriften der App nicht.
+private let literataFace = ["Literata": "normal", "Literata-Italic": "italic"].compactMap { (file, style) -> String? in
+    guard let url = Bundle.main.url(forResource: file, withExtension: "ttf"), let data = try? Data(contentsOf: url) else { return nil }
+    return "@font-face { font-family: Literata; font-style: \(style); font-weight: 400 900; src: url(data:font/ttf;base64,\(data.base64EncodedString())); }"
+}.joined(separator: "\n")
+
 /// JSON-Zeichenkette für das Skript; maskiert auch „</“, damit das Skript nicht vorzeitig endet.
 private func jsString(_ s: String) -> String {
     let data = (try? JSONSerialization.data(withJSONObject: [s], options: [.fragmentsAllowed])) ?? Data("[\"\"]".utf8)
@@ -152,6 +158,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
             ".c-\(n){color:\(cssColor(noteColor(n), dark: dark))}.bg-\(n){background:\(cssColor(noteColor(n).opacity(0.28), dark: dark))}"
         }.joined()
         outCSS = """
+        \(literataFace)
         #out { font: \(weight) \(size)px/\(lineHeight)px Literata, -apple-system, system-ui, sans-serif; text-align: left; }
         code { font-family: ui-monospace, monospace; font-size: 0.92em; color: \(cssColor(noteColor("red"), dark: dark)); }
         .a { color: \(cssColor(Impala.accent, dark: dark)); } .katex { font-size: 1.05em; } \(colors)
