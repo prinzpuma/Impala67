@@ -70,16 +70,19 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | 🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt | ✅ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
-| Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen | ❌ | 🟡 |
+| Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Dateien aus anderen Apps an die Stelle in der Notiz ziehen | ❌ | 🟡 am Gerät prüfen |
+| Mit der Maus über Blockgrenzen markieren | ❌ | 🟡 mehrere Blöcke nur per Antippen |
 | Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
 | Spalten umbrechen bei schmaler Breite | 🟡 | 🟡 |
-| Video/Audio, PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF-Viewer vorhanden, Rest prüfen | ❌ |
+| Video und Audio im Block abspielen | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF öffnet in anderer App | 🟡 PDF öffnet in der Vorschau |
 | Heft-Block mit Vorschaubild | 🟡 | 🟡 |
 | Blockauswahl- und Toggle-Tasten | ❌ | ✅ |
 | PDF aus der Zwischenablage mit Zielwahl | ❌ | prüfen |
-| Markdown-ZIP mit Medien | ❌ | 🟡 nur `.md` |
+| Markdown-ZIP mit Medien und Heften | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 
 ## 3. Heft
 

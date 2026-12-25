@@ -57,6 +57,7 @@ struct DroppedFile: Sendable {
 }
 
 /// Ziel für Dateien aus anderen Apps. `aim` bekommt die Stelle unter dem Finger, `nil` beim Verlassen.
+// funktion: editor.dateien-droppen
 struct FileDropDelegate: DropDelegate {
     var aim: (CGPoint?) -> Void = { _ in }
     let take: ([NSItemProvider]) -> Void

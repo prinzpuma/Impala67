@@ -171,7 +171,7 @@ mod tests {
         let page =
             core.create_page("Prüfung".into(), format!(":::file {file} Film.mp4"), None, Some(ws.clone())).unwrap();
         let heft = core.create_heft("Übung".into(), Some(page), Some(ws.clone())).unwrap();
-        assert_eq!(core.markdown_export_hefte(ws.clone()), [heft.clone()]);
+        assert_eq!(core.markdown_export_hefte(ws.clone()), std::slice::from_ref(&heft));
         let pdf = temp("h.pdf");
         fs::write(&pdf, "%PDF").unwrap();
         let path = temp("export.zip");
