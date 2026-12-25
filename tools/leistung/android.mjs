@@ -166,4 +166,6 @@ if (profileOut) {
 	console.log("\n| Ablauf | längster Hänger | Arbeit je Bild (95 %) | Bilder über 32 ms |\n|---|---|---|---|");
 	for (const r of results) console.log(`| ${r.name} | ${r["längster Hänger"]} ms | ${r["95 %"]} ms | ${r["über 32 ms"]} von ${r.bilder} |`);
 	if (failed.length) console.log(adb("logcat", "-d", "-t", "300", "*:E"));
+	const crashes = adb("logcat", "-d", "-b", "crash").trim();
+	if (crashes.includes("FATAL")) console.log(`ABSTURZ\n${crashes.slice(0, 20_000)}`);
 }
