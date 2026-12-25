@@ -276,6 +276,8 @@ add(NOW - 5 * 3_600_000, "homeArticleUpsert", {
 	body: "Eine hängende Kette sieht aus wie eine Parabel, ist aber keine. Die Form heißt **Kettenlinie** und folgt dem Kosinus hyperbolicus.\n\n## Der Unterschied\n\nBei der Parabel ist die Last gleichmäßig über die *Breite* verteilt, bei der Kette über die *Länge*.",
 	sources: [{ id: "p-analysis", title: "Analysis: Ableitungen" }],
 });
+// Quelle „Lokal (LM Studio)“: dahinter steht für die Bilder die nachgestellte KI aus ki-server.mjs.
+add(NOW - 1 * DAY, "settingsSet", { aiProviderId: "local", aiModel: "local-model" });
 add(NOW - 1 * DAY, "uiTreeSet", { key: "p-mathe", open: true });
 add(NOW - 1 * DAY, "uiTreeSet", { key: "p-info", open: true });
 // Zuletzt geänderte Seiten, damit „Zuletzt“ eine sinnvolle Reihenfolge hat.

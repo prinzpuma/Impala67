@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { only, option, outDir, runViews, sleep } from "./gemeinsam.mjs";
+import { KI_PORT, startKi } from "./ki-server.mjs";
 
 const PKG = "org.impala67.app";
 const out = outDir("ansichten/android");
@@ -92,9 +93,17 @@ const views = (prefix, narrow) => {
 	const side = async () => { if (narrow) await tap("Linke Spalte ein-/ausklappen"); };
 	const nav = async (label) => { await side(); await tap(label); await sleep(900); };
 	const pageFromTree = async (title) => { await side(); await tap(title); await sleep(1500); };
+	const worksheet = async () => {
+		if (sees("KI öffnen")) await tap("KI öffnen");
+		await tap("Frag deinen KI-Coach…");
+		sh("input text Erstelle%sein%sArbeitsblatt%szu%sAbleitungen");
+		await tap("Senden");
+		await sleep(20_000);
+	};
 	return [
 		["home", async () => {}],
 		["home-unten", async () => { await scroll(); }],
+		["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); }],
 		...(narrow ? [["seitenleiste", side]] : []),
 		["notiz", async () => pageFromTree("Analysis: Ableitungen")],
 		["notiz-mitte", async () => { await pageFromTree("Analysis: Ableitungen"); await scroll(); }],
@@ -109,6 +118,8 @@ const views = (prefix, narrow) => {
 		["papierkorb", async () => nav("Papierkorb")],
 		["einstellungen", async () => nav("Einstellungen")],
 		["suche", async () => nav("Suchen")],
+		["ki-arbeitsblatt", worksheet],
+		["ki-arbeitsblatt-heft", async () => { await worksheet(); await start(); await pageFromTree("Übung: Ableitungen"); }],
 	].map(([name, open]) => [`${prefix}-${name}`, open]);
 };
 
@@ -118,6 +129,8 @@ const run = async (list, filter = only()) => {
 	if (wanted && !list.some(([n]) => wanted.some((w) => n.includes(w)))) return;
 	failed = failed.concat(await runViews(list, { shot, only: wanted, reset: async () => { if (db) seedDatabase(db); await start(); } }));
 };
+const ki = startKi();
+adb("reverse", `tcp:${KI_PORT}`, `tcp:${KI_PORT}`);
 await device("Tablet", 2560, 1600, 320, false);
 // Erster Start nach der Installation: Die App wird noch übersetzt, das Bild zeigte sonst den Startbildschirm.
 await start();
@@ -128,3 +141,5 @@ await run(views("tablet-dunkel", false).filter(([n]) => /home$|notiz|heft|karten
 await device("Telefon", 1080, 2424, 420, false);
 await run(views("telefon", true));
 if (sees("Impala67 reagiert nicht") || failed.length) fs.writeFileSync(path.join(out, "logcat.txt"), adb("logcat", "-d", "-t", "1500", "*:W"));
+ki.close();
+ki.closeAllConnections();

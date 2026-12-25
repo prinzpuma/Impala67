@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { WebSocketServer } from "ws";
 import { only, option, outDir, runViews, sleep } from "./gemeinsam.mjs";
+import { startKi } from "./ki-server.mjs";
 
 const PKG = "org.impala67.app";
 const PORT = 8767;
@@ -96,9 +97,18 @@ const shot = async (name) => {
 
 const nav = async (label) => { await tap(label); await sleep(1000); };
 const down = async () => { await call("impala_run_ui_action", { action: "scroll_down" }); await sleep(1500); };
+const worksheet = async () => {
+	try { await tap("KI-Coach öffnen"); } catch { /* Panel ist schon offen */ }
+	await tap("Frag deinen KI-Coach…");
+	await call("impala_type", { text: "Erstelle ein Arbeitsblatt zu Ableitungen" });
+	await sleep(500);
+	await tap("Senden");
+	await sleep(20_000);
+};
 const views = (prefix) => [
 	["home", async () => {}],
 	["home-unten", down],
+	["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); }],
 	["notiz", async () => page("p-analysis")],
 	["notiz-mitte", async () => { await page("p-analysis"); await down(); }],
 	["notiz-unten", async () => { await page("p-analysis"); await down(); await down(); await down(); }],
@@ -112,8 +122,11 @@ const views = (prefix) => [
 	["papierkorb", async () => nav("Papierkorb")],
 	["einstellungen", async () => nav("Einstellungen")],
 	["suche", async () => { await call("impala_run_ui_action", { action: "search_ui" }); await sleep(1200); }],
+	["ki-arbeitsblatt", worksheet],
+	["ki-arbeitsblatt-heft", async () => { await worksheet(); await tap("Übung: Ableitungen"); await sleep(2500); }],
 ].map(([name, open]) => [`${prefix}-${name}`, open]);
 
+const ki = startKi();
 const filter = only();
 const wanted = filter.length ? filter : undefined;
 const run = async (list, quer, args) => {
@@ -129,6 +142,8 @@ try {
 	await run(views("quer-dunkel").filter(([n]) => /home$|notiz|heft|karten$|wissensgraph|bibliothek|einstellungen/.test(n)), true, ["-impala67Theme", "dark"]);
 	await run(views("hoch").filter(([n]) => /home$|notiz$|heft|karten$|bibliothek|wissensgraph|einstellungen/.test(n)), false, []);
 } finally {
+	ki.close();
+	ki.closeAllConnections();
 	server.close();
 	for (const ws of server.clients) ws.terminate();
 }
