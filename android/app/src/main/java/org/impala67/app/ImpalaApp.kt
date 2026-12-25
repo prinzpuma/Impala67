@@ -46,7 +46,7 @@ class ImpalaApp : Application() {
     private var semanticInitialized = false
     val semantic: SemanticIndex by lazy {
         semanticInitialized = true
-        SemanticIndex(filesDir, store, scope)
+        SemanticIndex(filesDir, cacheDir, store, scope)
     }
 
     override fun onCreate() {

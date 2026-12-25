@@ -2,7 +2,9 @@
 
 use super::*;
 use impala_model::CheckpointPrep;
-use impala_model::command::{NewPdfPage, PageCommand};
+use impala_model::command::{NewPdfPage, PageCommand, PageSave};
+
+use crate::commands::rule_error;
 
 /// Datei mit Name, Größe und Typ ablegen (wie `DB.putBlob` der PWA).
 pub(crate) fn put_file(inner: &mut Inner, id: &str, bytes: Vec<u8>, mime: &str, name: &str) -> Result<(), CoreError> {
@@ -60,6 +62,25 @@ impl ImpalaCore {
     /// Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
     pub fn update_page(&self, id: String, title: Option<String>, content: Option<String>) -> Result<(), CoreError> {
         self.run_command(PageCommand::Edit { id, title, content })
+    }
+
+    /// Aus einem offenen Editor speichern. `base`: Stand, von dem er ausging. Fremde Änderungen seither
+    /// werden zusammengeführt, bei Überlappung bleiben sie als Konfliktkopie erhalten. `true`: Der
+    /// gespeicherte Text weicht vom übergebenen ab, der Editor muss ihn neu lesen.
+    pub fn save_page(
+        &self,
+        id: String,
+        title: Option<String>,
+        content: Option<String>,
+        base: String,
+    ) -> Result<bool, CoreError> {
+        let mut inner = self.lock();
+        let copy_id = uuid::Uuid::new_v4().to_string();
+        let save = PageSave { id: id.clone(), title, content: content.clone(), base, copy_id };
+        let events = save.events(inner.model.state()).map_err(rule_error)?;
+        inner.run_events(events)?;
+        let stored = inner.model.state().pages.get(&id).map(|p| p.content());
+        Ok(content.is_some_and(|c| stored != Some(c.as_str())))
     }
 
     /// Seite in den Papierkorb.

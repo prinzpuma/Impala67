@@ -45,7 +45,8 @@ internal data class PageHeaderData(
 /**
  * Zustand einer offenen Seite (web/editor.js): Blöcke aus dem Kern, Bearbeiten im Speicher, entprelltes
  * Speichern über `updatePage`. Tastenregeln und Verlauf hält der Kern ([MdEditSession]). Änderungen von
- * außen (Sync) kommen nur an, wenn gerade nichts Ungespeichertes vorliegt und nicht getippt wird.
+ * außen (Sync) erscheinen, wenn gerade nichts Ungespeichertes vorliegt und nicht getippt wird; bis dahin
+ * führt der Kern sie beim Speichern mit dem Getippten zusammen.
  */
 internal class EditorViewModel(internal val store: ImpalaStore, internal val pageId: String) : ViewModel() {
     var title by mutableStateOf(""); private set
@@ -95,6 +96,8 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     private var failures = 0
     /** Zuletzt mit dem Kern abgeglichener Stand (gespeichert oder von außen übernommen). */
     private var lastMarkdown = ""
+    /** Ausgangsstand fürs Speichern (`savePage`); während eines Speicherns nur auf [writer] geändert. */
+    @Volatile private var sourceMarkdown = ""
     private var lastTitle = ""
 
     init {
@@ -110,14 +113,14 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             }
             if (!loaded) {
                 title = page.summary.title; lastTitle = title
-                blocks = parsed; lastMarkdown = content
+                blocks = parsed; lastMarkdown = content; sourceMarkdown = content
                 loaded = true; missing = false
             }
         } else {
             if (!idle()) {
                 // Nur die Tipp-Pause bzw. ein laufendes Speichern hält auf: später erneut prüfen, sonst
-                // bliebe die Änderung unsichtbar (der Fluss meldet denselben Stand nicht noch einmal) und
-                // das nächste Speichern überschriebe sie. Mit Ungespeichertem gewinnt ohnehin dieses.
+                // bliebe die Änderung unsichtbar (der Fluss meldet denselben Stand nicht noch einmal).
+                // Ungespeichertes führt [save] mit ihr zusammen.
                 if (!dirtyContent && !dirtyTitle && !rawDirty) recheckRemote()
                 return
             }
@@ -128,7 +131,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
                 // Unveränderte Blöcke behalten ihre IDs: das Eingabefeld des bearbeiteten Blocks bleibt.
                 val parsed = withContext(Dispatchers.Default) { mdKeepIds(shown, markdownToBlocks(content)) }
                 if (idle() && blocks === shown) {
-                    blocks = parsed; lastMarkdown = content
+                    blocks = parsed; lastMarkdown = content; sourceMarkdown = content
                     editSession = null; updateHistoryFlags()
                     if (active != null && blocks.none { it.id == active?.id }) active = null
                 }
@@ -179,14 +182,17 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             val result = withContext(writer) {
                 runCatching {
                     val md = snapshot?.let { blocksToMarkdown(it) }
-                    store.core.updatePage(pageId, newTitle, md)
-                    md
+                    val merged = store.core.savePage(pageId, newTitle, md, sourceMarkdown)
+                    if (md != null) sourceMarkdown = md
+                    md to merged
                 }
             }
-            result.onSuccess { md ->
+            result.onSuccess { (md, merged) ->
                 failures = 0
                 if (md != null && cRev > savedContentRev) { savedContentRev = cRev; lastMarkdown = md }
                 if (newTitle != null && tRev > savedTitleRev) { savedTitleRev = tRev; lastTitle = newTitle }
+                // Mit einer fremden Änderung zusammengeführt: nach der Tipp-Pause anzeigen.
+                if (merged) recheckRemote()
             }.onFailure { e ->
                 Log.e("Impala67", "Seite $pageId nicht gespeichert", e)
                 // Nicht Geschriebenes wieder als offen markieren, damit der nächste Versuch es mitnimmt.

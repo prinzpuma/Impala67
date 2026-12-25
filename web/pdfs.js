@@ -61,9 +61,9 @@ export const PDFS = (() => {
 	// pdf.js hält jedes geöffnete Dokument im Worker, bis destroy() es freigibt.
 	const releaseDocument = (doc) => { Promise.resolve(doc?.destroy?.()).catch(() => {}); };
 
-	async function extractText(buf, maxPages = 40) {
+	async function extractText(buf) {
 		const doc = await openDocument(buf);
-		const n = Math.min(doc.numPages, maxPages);
+		const n = doc.numPages;
 		const finish = PERF_PROFILER.start("pdf.extract-text", { pages: n }, 0);
 		const parts = [];
 		try {
@@ -71,6 +71,7 @@ export const PDFS = (() => {
 				const page = await doc.getPage(i);
 				const tc = await page.getTextContent();
 				parts.push("[Seite " + i + "] " + tc.items.map((it) => it.str).join(" "));
+				page.cleanup();
 			}
 		} catch (err) {
 			finish({ failed: true, errorName: err?.name || "Error", errorMessage: err?.message || String(err) });
@@ -92,7 +93,7 @@ export const PDFS = (() => {
 		const { text, numPages } = await extractText(buf.slice(0));
 		// Volltext als eigener Blob — damit durchsucht die semantische Suche (RAG)
 		// das ganze PDF, nicht nur die KI-Zusammenfassung (siehe rag.js indexPage).
-		try { await DB.putBlob("pdftext:" + pdfId, new TextEncoder().encode(text).buffer, { name: file.name + ".txt", type: "text/plain" }); } catch (e) { console.warn(e); }
+		try { await DB.putBlob("pdftext:" + pdfId, new TextEncoder().encode(text).buffer, { name: file.name + ".txt", type: "text/plain", pages: numPages }); } catch (e) { console.warn(e); }
 
 		if (onStatus) onStatus("KI sortiert ein & fasst zusammen…");
 		let meta = null;

@@ -11,15 +11,16 @@
 //! Das lokale Modell (Bekko a8m) rechnet der Kern selbst (`impala-search`, Feature `onnx`); die
 //! Plattform gibt nur das Verzeichnis der Modelldateien vor ([`download_local_embedding_model`]).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{BufWriter, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use impala_model::ModelView;
+use impala_model::{ModelView, Page};
 use impala_net::UreqClient;
+use impala_search::chunk::is_pdf;
 use impala_search::embed::LOCAL_EMBEDDING_MODELS;
 use impala_search::onnx::OnnxEmbedder;
 use impala_search::store::{EMBEDDING_BATCH_SIZE, GRAPH_CARD_PREFIX};
@@ -60,6 +61,8 @@ pub struct SemanticSearch {
     /// Seiten, deren Einbetten scheiterte, während andere gelangen (Seiten-ID → Stand): bis zur
     /// nächsten Änderung übersprungen, damit sie den Index nicht aufhalten.
     skipped: Mutex<HashMap<String, String>>,
+    /// Dateien, die [`SemanticSearch::pdfs_without_text`] seit dem Start schon geprüft hat.
+    checked_pdfs: Mutex<HashSet<String>>,
 }
 
 enum Outcome {
@@ -68,8 +71,22 @@ enum Outcome {
     Unchanged,
 }
 
+fn pdf_text_key(file_id: &str) -> String {
+    format!("pdftext:{file_id}")
+}
+
+/// Dateien, deren PDF-Volltext auf diesem Gerät liegt.
+fn pdf_text_ids(core: &Shared) -> Result<HashSet<String>, SearchFailure> {
+    let keys = core.with_storage(|st| st.blob_keys()).map_err(storage_err)?;
+    Ok(keys.iter().filter_map(|k| k.strip_prefix("pdftext:")).map(str::to_owned).collect())
+}
+
+fn pdf_id_of(pg: &Page) -> Option<String> {
+    pg.get("pdfId").and_then(|v| v.as_str().map(str::to_owned)).filter(|s| !s.is_empty())
+}
+
 fn pdf_text(core: &Shared, file_id: &str) -> Option<String> {
-    let blob = core.with_storage(|st| st.blob(&format!("pdftext:{file_id}"))).ok()??;
+    let blob = core.with_storage(|st| st.blob(&pdf_text_key(file_id))).ok()??;
     Some(String::from_utf8_lossy(&blob.bytes).into_owned())
 }
 
@@ -77,11 +94,10 @@ fn pdf_text(core: &Shared, file_id: &str) -> Option<String> {
 fn source_of(core: &Shared, id: &str) -> Option<(String, String)> {
     let view = core.view();
     let state = view.model.state();
+    // Vor dem Lesen der Texte: Kommt einer dazwischen an, gilt der Eintrag danach als veraltet.
+    let texts = pdf_text_ids(core).ok()?;
     let pg = state.pages.get(id).filter(|p| !p.is_trashed())?;
-    let pdf_id = match pg.get("pdfId") {
-        Some(Value::String(s)) if !s.is_empty() => Some(s),
-        _ => None,
-    };
+    let pdf_id = pdf_id_of(pg);
     let inline: Vec<String> =
         inline_file_ids(pg.content(), pdf_id.as_deref()).iter().filter_map(|f| pdf_text(core, f)).collect();
     let heft_pages: Vec<HeftPageText> = state
@@ -105,12 +121,19 @@ fn source_of(core: &Shared, id: &str) -> Option<(String, String)> {
         heft_pages,
         heft_meta_ocr: None,
     });
-    Some((text, stamp_of(&view.model, id)))
+    Some((text, stamp_of(&view.model, id, &texts)))
 }
 
-/// Stand einer Seite für die Veraltet-Prüfung.
-fn stamp_of(model: &ModelView, id: &str) -> String {
-    model.state().pages.get(id).map(|p| p.index_stamp()).unwrap_or_default()
+/// Stand einer Seite für die Veraltet-Prüfung. Zählt mit, wie viele ihrer PDFs schon Volltext haben:
+/// Der kommt oft erst nach der Seite an (Sync, Auslesen im Hintergrund).
+fn stamp_of(model: &ModelView, id: &str, texts: &HashSet<String>) -> String {
+    let Some(pg) = model.state().pages.get(id) else { return String::new() };
+    let own = pdf_id_of(pg);
+    let inline = inline_file_ids(pg.content(), own.as_deref());
+    match inline.iter().chain(&own).filter(|f| texts.contains(*f)).count() {
+        0 => pg.index_stamp(),
+        n => format!("{}|{n}", pg.index_stamp()),
+    }
 }
 
 fn record_of(v: Value) -> Option<VecRecord> {
@@ -139,7 +162,18 @@ impl SemanticSearch {
             cache: Mutex::new(Cache { index: None, queries: QueryCache::default() }),
             run: Mutex::new(()),
             skipped: Mutex::new(HashMap::new()),
+            checked_pdfs: Mutex::default(),
         })
+    }
+
+    fn lacks_pdf_text(&self, file_id: &str) -> Result<bool, SearchFailure> {
+        let blob = self.core.with_storage(|st| st.blob(&pdf_text_key(file_id))).map_err(storage_err)?;
+        let Some(blob) = blob else { return Ok(true) };
+        if blob.meta.as_ref().is_some_and(|m| m.get("pages").is_some()) {
+            return Ok(false);
+        }
+        let text = String::from_utf8_lossy(&blob.bytes);
+        Ok(text.contains("[Seite 40]") && !text.contains("[Seite 41]"))
     }
 
     fn mark_dirty(&self) {
@@ -156,7 +190,7 @@ impl SemanticSearch {
             if previous.is_none() {
                 // Kein Text, kein Eintrag: bis zur nächsten Änderung überspringen. Sonst blieb die Seite für
                 // immer offen; genug davon füllten jeden Lauf, und spätere Seiten kamen nie dran.
-                let stamp = stamp_of(&self.core.view().model, id);
+                let stamp = stamp_of(&self.core.view().model, id, &pdf_text_ids(&self.core)?);
                 self.skipped.lock().unwrap_or_else(|e| e.into_inner()).insert(id.to_owned(), stamp);
                 return Ok(Outcome::Unchanged);
             }
@@ -176,8 +210,9 @@ impl SemanticSearch {
         // Kompakte Zahlen (kürzeste f32-Schreibweise) statt der langen f64-Form von `to_value`.
         let value: Value =
             serde_json::from_str(&serde_json::to_string(&record).map_err(storage_err)?).map_err(storage_err)?;
+        let texts = pdf_text_ids(&self.core)?;
         let mut inner = guard(&self.core);
-        if stamp_of(&inner.model.view(), id) != stamp {
+        if stamp_of(&inner.model.view(), id, &texts) != stamp {
             return Ok(Outcome::Unchanged); // inzwischen geändert: der nächste Lauf holt es nach
         }
         inner.storage.apply(vec![Write::PutVec(id.to_owned(), value)]).map_err(storage_err)?;
@@ -195,11 +230,12 @@ impl SemanticSearch {
             self.core.with_storage(|st| st.vec_headers()).map_err(storage_err)?.into_iter().collect();
         let view = self.core.view();
         let state = view.model.state();
+        let texts = pdf_text_ids(&self.core)?;
         let skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
         let mut stale = Vec::new();
         for pg in state.pages.values().filter(|p| !p.is_trashed()) {
             let rec = stored.get(pg.id()).map(header_of);
-            let stamp = stamp_of(&view.model, pg.id());
+            let stamp = stamp_of(&view.model, pg.id(), &texts);
             if needs_reindex(&stamp, rec.as_ref(), &ident) && skipped.get(pg.id()) != Some(&stamp) {
                 stale.push(pg.id().to_owned());
             }

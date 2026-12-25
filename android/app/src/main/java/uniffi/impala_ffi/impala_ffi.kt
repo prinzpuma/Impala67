@@ -1429,6 +1429,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint(
     ): Int
+    external fun uniffi_impala_ffi_checksum_method_impalacore_save_page(
+    ): Int
     external fun uniffi_impala_ffi_checksum_method_impalacore_search(
     ): Int
     external fun uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset(
@@ -1869,7 +1871,7 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_method_mdeditsession_step(
     ): Int
-    external fun uniffi_impala_ffi_checksum_method_semanticsearch_index_page(
+    external fun uniffi_impala_ffi_checksum_method_semanticsearch_pdfs_without_text(
     ): Int
     external fun uniffi_impala_ffi_checksum_method_semanticsearch_pending_pages(
     ): Int
@@ -1879,7 +1881,7 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_method_semanticsearch_search(
     ): Int
-    external fun uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_text(
+    external fun uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_pages(
     ): Int
     external fun uniffi_impala_ffi_checksum_method_semanticsearch_update(
     ): Int
@@ -2100,6 +2102,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_method_impalacore_save_checkpoint(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_impalacore_save_page(`ptr`: Long,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,`base`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_impala_ffi_fn_method_impalacore_search(`ptr`: Long,`query`: RustBuffer.ByValue,`includeArchived`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_method_impalacore_set_clock_offset(`ptr`: Long,`ms`: Long,uniffi_out_err: Pointer, 
@@ -2614,8 +2618,8 @@ internal object UniffiLib {
     ): Long
     external fun uniffi_impala_ffi_fn_constructor_semanticsearch_with_local_model(`core`: Long,`modelDir`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Long
-    external fun uniffi_impala_ffi_fn_method_semanticsearch_index_page(`ptr`: Long,`pageId`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): Byte
+    external fun uniffi_impala_ffi_fn_method_semanticsearch_pdfs_without_text(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_method_semanticsearch_pending_pages(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Int
     external fun uniffi_impala_ffi_fn_method_semanticsearch_related_pages(`ptr`: Long,`pageId`: RustBuffer.ByValue,`k`: Int,uniffi_out_err: Pointer, 
@@ -2624,7 +2628,7 @@ internal object UniffiLib {
     ): Byte
     external fun uniffi_impala_ffi_fn_method_semanticsearch_search(`ptr`: Long,`query`: RustBuffer.ByValue,`k`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_text(`ptr`: Long,`fileId`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_pages(`ptr`: Long,`fileId`: RustBuffer.ByValue,`pages`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_impala_ffi_fn_method_semanticsearch_update(`ptr`: Long,`maxPages`: Int,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -3693,6 +3697,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() and 0xFFFF) != 1323) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_save_page() and 0xFFFF) != 60967) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_search() and 0xFFFF) != 7532) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4353,7 +4360,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_mdeditsession_step() and 0xFFFF) != 14988) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_index_page() and 0xFFFF) != 12973) {
+    if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_pdfs_without_text() and 0xFFFF) != 40082) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_pending_pages() and 0xFFFF) != 25244) {
@@ -4368,7 +4375,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_search() and 0xFFFF) != 40677) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_text() and 0xFFFF) != 10404) {
+    if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_pages() and 0xFFFF) != 7837) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_method_semanticsearch_update() and 0xFFFF) != 55599) {
@@ -10484,6 +10491,13 @@ public interface ImpalaCoreInterface {
     fun `saveCheckpoint`(): CheckpointResult
     
     /**
+     * Aus einem offenen Editor speichern. `base`: Stand, von dem er ausging. Fremde Änderungen seither
+     * werden zusammengeführt, bei Überlappung bleiben sie als Konfliktkopie erhalten. `true`: Der
+     * gespeicherte Text weicht vom übergebenen ab, der Editor muss ihn neu lesen.
+     */
+    fun `savePage`(`id`: kotlin.String, `title`: kotlin.String?, `content`: kotlin.String?, `base`: kotlin.String): kotlin.Boolean
+    
+    /**
      * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */
     fun `search`(`query`: kotlin.String, `includeArchived`: kotlin.Boolean): List<SearchHit>
@@ -12620,6 +12634,29 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     UniffiLib.uniffi_impala_ffi_fn_method_impalacore_save_checkpoint(
         it,
         _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Aus einem offenen Editor speichern. `base`: Stand, von dem er ausging. Fremde Änderungen seither
+     * werden zusammengeführt, bei Überlappung bleiben sie als Konfliktkopie erhalten. `true`: Der
+     * gespeicherte Text weicht vom übergebenen ab, der Editor muss ihn neu lesen.
+     */
+    @Throws(CoreException::class)override fun `savePage`(`id`: kotlin.String, `title`: kotlin.String?, `content`: kotlin.String?, `base`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithHandle {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_impalacore_save_page(
+        it,
+        
+        FfiConverterString.lower(`id`),
+        FfiConverterOptionalString.lower(`title`),
+        FfiConverterOptionalString.lower(`content`),
+        FfiConverterString.lower(`base`),_status)
 }
     }
     )
@@ -16383,9 +16420,10 @@ public object FfiConverterTypeMdEditSession: FfiConverter<MdEditSession, Long> {
 public interface SemanticSearchInterface {
     
     /**
-     * Eine Seite sofort neu indexieren (z. B. nach `store_pdf_text`). `true`, wenn geschrieben.
+     * PDFs auf diesem Gerät, deren Volltext fehlt oder nach 40 Seiten abbricht (ältere PWA-Fassung).
+     * Die App liest sie aus und ruft [`Self::store_pdf_pages`]; je Datei nur einmal bis zum Neustart.
      */
-    fun `indexPage`(`pageId`: kotlin.String): kotlin.Boolean
+    fun `pdfsWithoutText`(): List<kotlin.String>
     
     /**
      * Wie viele Seiten sind neu oder geändert (und damit für `update` offen)?
@@ -16409,9 +16447,10 @@ public interface SemanticSearchInterface {
     fun `search`(`query`: kotlin.String, `k`: kotlin.UInt): List<SemanticHit>
     
     /**
-     * Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
+     * Volltext einer PDF (Datei-ID `file:…`) seitenweise speichern, im Format der PWA (`web/pdfs.js`).
+     * Beim nächsten `update` kommt er in den Index.
      */
-    fun `storePdfText`(`fileId`: kotlin.String, `text`: kotlin.String)
+    fun `storePdfPages`(`fileId`: kotlin.String, `pages`: List<kotlin.String>)
     
     /**
      * Index nachführen: geänderte und neue Seiten einbetten, Einträge gelöschter Seiten entfernen.
@@ -16552,16 +16591,16 @@ open class SemanticSearch: Disposable, AutoCloseable, SemanticSearchInterface
 
     
     /**
-     * Eine Seite sofort neu indexieren (z. B. nach `store_pdf_text`). `true`, wenn geschrieben.
+     * PDFs auf diesem Gerät, deren Volltext fehlt oder nach 40 Seiten abbricht (ältere PWA-Fassung).
+     * Die App liest sie aus und ruft [`Self::store_pdf_pages`]; je Datei nur einmal bis zum Neustart.
      */
-    @Throws(SearchFailure::class)override fun `indexPage`(`pageId`: kotlin.String): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
+    @Throws(SearchFailure::class)override fun `pdfsWithoutText`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
     callWithHandle {
     uniffiRustCallWithError(SearchFailure) { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_method_semanticsearch_index_page(
+    UniffiLib.uniffi_impala_ffi_fn_method_semanticsearch_pdfs_without_text(
         it,
-        
-        FfiConverterString.lower(`pageId`),_status)
+        _status)
 }
     }
     )
@@ -16643,17 +16682,18 @@ open class SemanticSearch: Disposable, AutoCloseable, SemanticSearchInterface
 
     
     /**
-     * Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
+     * Volltext einer PDF (Datei-ID `file:…`) seitenweise speichern, im Format der PWA (`web/pdfs.js`).
+     * Beim nächsten `update` kommt er in den Index.
      */
-    @Throws(SearchFailure::class)override fun `storePdfText`(`fileId`: kotlin.String, `text`: kotlin.String)
+    @Throws(SearchFailure::class)override fun `storePdfPages`(`fileId`: kotlin.String, `pages`: List<kotlin.String>)
         = 
     callWithHandle {
     uniffiRustCallWithError(SearchFailure) { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_text(
+    UniffiLib.uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_pages(
         it,
         
         FfiConverterString.lower(`fileId`),
-        FfiConverterString.lower(`text`),_status)
+        FfiConverterSequenceString.lower(`pages`),_status)
 }
     }
     

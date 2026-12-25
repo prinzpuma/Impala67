@@ -4433,6 +4433,13 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func saveCheckpoint() throws  -> CheckpointResult
     
     /**
+     * Aus einem offenen Editor speichern. `base`: Stand, von dem er ausging. Fremde Änderungen seither
+     * werden zusammengeführt, bei Überlappung bleiben sie als Konfliktkopie erhalten. `true`: Der
+     * gespeicherte Text weicht vom übergebenen ab, der Editor muss ihn neu lesen.
+     */
+    func savePage(id: String, title: String?, content: String?, base: String) throws  -> Bool
+    
+    /**
      * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */
     func search(query: String, includeArchived: Bool)  -> [SearchHit]
@@ -6251,6 +6258,24 @@ open func saveCheckpoint()throws  -> CheckpointResult  {
         uniffiCallStatus in
     uniffi_impala_ffi_fn_method_impalacore_save_checkpoint(
             self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Aus einem offenen Editor speichern. `base`: Stand, von dem er ausging. Fremde Änderungen seither
+     * werden zusammengeführt, bei Überlappung bleiben sie als Konfliktkopie erhalten. `true`: Der
+     * gespeicherte Text weicht vom übergebenen ab, der Editor muss ihn neu lesen.
+     */
+open func savePage(id: String, title: String?, content: String?, base: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_impalacore_save_page(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(title),
+        FfiConverterOptionString.lower(content),
+        FfiConverterString.lower(base),uniffiCallStatus
     )
 })
 }
@@ -8936,9 +8961,10 @@ public func FfiConverterTypeMdEditSession_lift(_ handle: UInt64) throws -> MdEdi
 public protocol SemanticSearchProtocol: AnyObject, Sendable {
     
     /**
-     * Eine Seite sofort neu indexieren (z. B. nach `store_pdf_text`). `true`, wenn geschrieben.
+     * PDFs auf diesem Gerät, deren Volltext fehlt oder nach 40 Seiten abbricht (ältere PWA-Fassung).
+     * Die App liest sie aus und ruft [`Self::store_pdf_pages`]; je Datei nur einmal bis zum Neustart.
      */
-    func indexPage(pageId: String) throws  -> Bool
+    func pdfsWithoutText() throws  -> [String]
     
     /**
      * Wie viele Seiten sind neu oder geändert (und damit für `update` offen)?
@@ -8962,9 +8988,10 @@ public protocol SemanticSearchProtocol: AnyObject, Sendable {
     func search(query: String, k: UInt32) throws  -> [SemanticHit]
     
     /**
-     * Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
+     * Volltext einer PDF (Datei-ID `file:…`) seitenweise speichern, im Format der PWA (`web/pdfs.js`).
+     * Beim nächsten `update` kommt er in den Index.
      */
-    func storePdfText(fileId: String, text: String) throws 
+    func storePdfPages(fileId: String, pages: [String]) throws 
     
     /**
      * Index nachführen: geänderte und neue Seiten einbetten, Einträge gelöschter Seiten entfernen.
@@ -9058,14 +9085,14 @@ public static func withLocalModel(core: ImpalaCore, modelDir: String)throws  -> 
 
     
     /**
-     * Eine Seite sofort neu indexieren (z. B. nach `store_pdf_text`). `true`, wenn geschrieben.
+     * PDFs auf diesem Gerät, deren Volltext fehlt oder nach 40 Seiten abbricht (ältere PWA-Fassung).
+     * Die App liest sie aus und ruft [`Self::store_pdf_pages`]; je Datei nur einmal bis zum Neustart.
      */
-open func indexPage(pageId: String)throws  -> Bool  {
-    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeSearchFailure_lift) {
+open func pdfsWithoutText()throws  -> [String]  {
+    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeSearchFailure_lift) {
         uniffiCallStatus in
-    uniffi_impala_ffi_fn_method_semanticsearch_index_page(
-            self.uniffiCloneHandle(),
-        FfiConverterString.lower(pageId),uniffiCallStatus
+    uniffi_impala_ffi_fn_method_semanticsearch_pdfs_without_text(
+            self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
 }
@@ -9125,14 +9152,15 @@ open func search(query: String, k: UInt32)throws  -> [SemanticHit]  {
 }
     
     /**
-     * Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
+     * Volltext einer PDF (Datei-ID `file:…`) seitenweise speichern, im Format der PWA (`web/pdfs.js`).
+     * Beim nächsten `update` kommt er in den Index.
      */
-open func storePdfText(fileId: String, text: String)throws   {try rustCallWithError(FfiConverterTypeSearchFailure_lift) {
+open func storePdfPages(fileId: String, pages: [String])throws   {try rustCallWithError(FfiConverterTypeSearchFailure_lift) {
         uniffiCallStatus in
-    uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_text(
+    uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_pages(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(fileId),
-        FfiConverterString.lower(text),uniffiCallStatus
+        FfiConverterSequenceString.lower(pages),uniffiCallStatus
     )
 }
 }
@@ -34824,6 +34852,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() != 1323) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_save_page() != 60967) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_search() != 7532) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35484,7 +35515,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_mdeditsession_step() != 14988) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_semanticsearch_index_page() != 12973) {
+    if (uniffi_impala_ffi_checksum_method_semanticsearch_pdfs_without_text() != 40082) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_semanticsearch_pending_pages() != 25244) {
@@ -35499,7 +35530,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_semanticsearch_search() != 40677) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_text() != 10404) {
+    if (uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_pages() != 7837) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_semanticsearch_update() != 55599) {

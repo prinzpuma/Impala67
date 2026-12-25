@@ -52,7 +52,12 @@ fn matches_js_compaction() {
         let events = parse(&golden["events"].to_string()).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
         let kept: Vec<usize> =
             golden["kept"].as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect();
-        assert_eq!(compact(&events), kept, "{}", file.display());
+        // Abweichung (bewusst): Der Seitenverlauf reicht weiter zurück, JS behielt nur die 10 jüngsten Stände.
+        let (same, older): (Vec<_>, Vec<_>) = compact(&events).into_iter().partition(|i| kept.contains(i));
+        assert_eq!(same, kept, "{}", file.display());
+        for i in older {
+            assert!(golden["events"][i]["payload"]["patch"]["content"].is_string(), "{} {i}", file.display());
+        }
     }
 }
 
@@ -120,8 +125,31 @@ fn json_adapter_matches_test_adapter() {
     for file in std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path()) {
         let golden: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
         let events = golden["events"].as_array().unwrap();
-        let kept: Vec<usize> =
-            golden["kept"].as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect();
+        let kept = compact(&parse(&golden["events"].to_string()).unwrap());
         assert_eq!(impala_sync::compact_values(events).unwrap(), kept, "{}", file.display());
     }
+}
+
+#[test]
+fn seitenverlauf_reicht_ueber_tage() {
+    // Je Tag zwei Stunden mit je 20 Tipp-Pausen, über 40 Tage.
+    let mut events = Vec::new();
+    for day in 0..40 {
+        for hour in [8, 17] {
+            for minute in 0..20 {
+                let t = format!("2026-{:02}-{:02}T{hour:02}:{minute:02}:00.000Z", 3 + day / 28, 1 + day % 28);
+                let ev = serde_json::json!({ "id": t, "t": t, "seq": events.len(), "type": "pageUpdate",
+                    "payload": { "id": "p", "patch": { "content": t } } });
+                events.push(ev);
+            }
+        }
+    }
+    let decoded = |list: &[serde_json::Value]| -> Vec<Event> { list.iter().map(|e| decode(&Json(e)).unwrap()).collect() };
+    let kept = compact(&decoded(&events));
+    // Die 10 jüngsten, die frühere Stunde des letzten Tags, 29 Tage davor mit ihrem letzten Stand.
+    assert_eq!(kept.len(), 10 + 1 + 29);
+    assert!(kept[..29].iter().all(|i| i % 40 == 39));
+    // Ein zweiter Lauf wirft nichts mehr weg.
+    let again: Vec<_> = kept.iter().map(|&i| events[i].clone()).collect();
+    assert_eq!(compact(&decoded(&again)).len(), kept.len());
 }
