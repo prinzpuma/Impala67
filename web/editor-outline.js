@@ -10,6 +10,7 @@ let scrollEl = null;
 let editorEl = null;
 let resizeObs = null;
 let entries = [];
+let shownKey = ""; // Überschriften, die gerade im Umriss stehen
 let activeIdx = -1;
 let scrollRaf = 0;
 let refreshTimer = 0;
@@ -97,6 +98,14 @@ export function refreshOutline() {
 		next.push({ el: blk, lvl: Number(type.slice(1)) || 1, text });
 	});
 	entries = next;
+	// Tippen ändert die Überschriften fast nie: gleiche Liste stehen lassen (Neuaufbau erzwingt ein Layout).
+	const key = JSON.stringify(next.map((e) => [e.lvl, e.text]));
+	if (key === shownKey && !host.hidden && !document.body.classList.contains("split-open")) {
+		positionOutline();
+		updateScrollState();
+		return;
+	}
+	shownKey = "";
 	activeIdx = -1;
 	if (entries.length < 2 || document.body.classList.contains("split-open") || scrollEl.getBoundingClientRect().width < 790) {
 		host.hidden = true;
@@ -111,6 +120,7 @@ export function refreshOutline() {
 	host.innerHTML =
 		`<div class="page-outline-bars" aria-hidden="true">${bars}</div>` +
 		`<div class="page-outline-pop"><div class="page-outline-list">${items}</div></div>`;
+	shownKey = key;
 	positionOutline();
 	updateScrollState();
 }
