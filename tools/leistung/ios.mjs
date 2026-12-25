@@ -67,7 +67,7 @@ const scrolls = (name) => measure(name, async () => { for (let i = 0; i < 4; i++
 /** Einen Textblock antippen, bis ein Eingabefeld offen ist. */
 async function focusText() {
 	const { elements } = await call("impala_ui_tree", { limit: 800 });
-	const hits = elements.filter((e) => !e.traits.includes("button") && e.frame[1] > 150 && e.frame[1] < 700 && e.label.length > 30);
+	const hits = elements.filter((e) => e.frame[0] > 300 && e.frame[1] > 150 && e.frame[1] < 700 && e.label.length > 30);
 	for (const e of hits.slice(0, 8)) {
 		await call("impala_tap", { index: e.index });
 		await sleep(700);
