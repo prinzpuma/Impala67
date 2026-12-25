@@ -510,7 +510,7 @@ const TOOLS = [
 			properties: {
 				action: {
 					type: "string",
-					enum: ["open_page", "open_timeline", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss"],
+					enum: ["open_page", "open_timeline", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss", "scroll_down"],
 					description: "Die auszuführende UI-Aktion (go_back: wie ‹ zurück, schließt auf dem iPad zuerst offene Sheets; dismiss: nur iPad, schließt Sheet oder obersten Dialog)",
 				},
 				target: { type: "string", description: "Ziel für die Aktion (Seiten-ID oder Titel bei open_page; Zeitstrahl-ID oder Titel bei open_timeline, leer = Übersicht)" },

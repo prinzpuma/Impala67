@@ -82,22 +82,26 @@ async function start() {
 	try { sim("terminate", "booted", PKG); } catch { /* lief nicht */ }
 	socket = null;
 	seedDatabase();
-	sim("launch", "booted", PKG, "-impala67DevBridgeURL", `ws://127.0.0.1:${PORT}/?token=ansichten`, ...launchArgs);
+	sim("launch", "booted", PKG, "-impala67DevBridgeURL", `ws://127.0.0.1:${PORT}/?token=ansichten`, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE", ...launchArgs);
 	await call("ping");
 	await sleep(2500);
 }
 const shot = async (name) => {
 	const file = path.join(out, `${name}.png`);
 	sim("io", "booted", "screenshot", file);
-	// Das Bild kommt immer hochkant aus dem Simulator.
+	// Das Gerät bleibt hochkant; eine Querformat-App liegt mittig dazwischen. Nur diese Fläche behalten.
 	const [w, h] = execFileSync("sips", ["-g", "pixelWidth", "-g", "pixelHeight", file], { encoding: "utf8" }).match(/\d+$/gm).map(Number);
-	if (landscape && h > w) execFileSync("sips", ["-r", "-90", file]);
+	if (landscape && h > w) execFileSync("sips", ["-c", String(Math.round((w * w) / h)), String(w), file]);
 };
 
 const nav = async (label) => { await tap(label); await sleep(1000); };
+const down = async () => { await call("impala_run_ui_action", { action: "scroll_down" }); await sleep(1500); };
 const views = (prefix) => [
 	["home", async () => {}],
+	["home-unten", down],
 	["notiz", async () => page("p-analysis")],
+	["notiz-mitte", async () => { await page("p-analysis"); await down(); }],
+	["notiz-unten", async () => { await page("p-analysis"); await down(); await down(); await down(); }],
 	["heft", async () => page("h-blatt")],
 	["karten", async () => nav("Karteikarten")],
 	["karten-lernen", async () => { await nav("Karteikarten"); await tap("Lernen"); await sleep(1200); }],
@@ -122,8 +126,8 @@ const run = async (list, quer, args) => {
 try {
 	sim("status_bar", "booted", "override", "--time", "9:41", "--batteryLevel", "100");
 	await run(views("quer"), true, []);
-	await run(views("quer-dunkel").filter(([n]) => /home|notiz|heft|karten$|wissensgraph|bibliothek|einstellungen/.test(n)), true, ["-impala67Theme", "dark"]);
-	await run(views("hoch").filter(([n]) => /home|notiz|heft|karten$|bibliothek|wissensgraph|einstellungen/.test(n)), false, []);
+	await run(views("quer-dunkel").filter(([n]) => /home$|notiz|heft|karten$|wissensgraph|bibliothek|einstellungen/.test(n)), true, ["-impala67Theme", "dark"]);
+	await run(views("hoch").filter(([n]) => /home$|notiz$|heft|karten$|bibliothek|wissensgraph|einstellungen/.test(n)), false, []);
 } finally {
 	server.close();
 	for (const ws of server.clients) ws.terminate();

@@ -87,9 +87,9 @@ for (const k of ["window_animation_scale", "transition_animation_scale", "animat
 sh("settings put secure immersive_mode_confirmations confirmed");
 sh("settings put system accelerometer_rotation 0");
 
-/** `narrow`: Telefon hochkant, die Seitenleiste liegt über dem Inhalt und geht mit ☰ auf. */
+/** `narrow`: Telefon hochkant, die Seitenleiste liegt über dem Inhalt und geht mit dem Knopf oben links auf. */
 const views = (prefix, narrow) => {
-	const side = async () => { if (narrow) await tap("☰"); };
+	const side = async () => { if (narrow) await tap("Linke Spalte ein-/ausklappen"); };
 	const nav = async (label) => { await side(); await tap(label); await sleep(900); };
 	const pageFromTree = async (title) => { await side(); await tap(title); await sleep(1500); };
 	return [
@@ -119,6 +119,9 @@ const run = async (list, filter = only()) => {
 	failed = failed.concat(await runViews(list, { shot, only: wanted, reset: async () => { if (db) seedDatabase(db); await start(); } }));
 };
 await device("Tablet", 2560, 1600, 320, false);
+// Erster Start nach der Installation: Die App wird noch übersetzt, das Bild zeigte sonst den Startbildschirm.
+await start();
+await sleep(12_000);
 await run(views("tablet", false));
 await device("Tablet", 2560, 1600, 320, true);
 await run(views("tablet-dunkel", false).filter(([n]) => /home$|notiz|heft|karten$|wissensgraph|bibliothek|einstellungen/.test(n)));
