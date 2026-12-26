@@ -625,6 +625,7 @@ export const DB = (() => {
 		});
 	}
 
+	const DB_TASK_WORKER = new URL("./db-task-worker.js", import.meta.url);
 	const compactInWorker = (minDrop, blobKeep) =>
 		runDbWorker(new URL("./compact-worker.js", import.meta.url), { minDrop, blobKeep }, "Kompaktierung");
 
@@ -727,6 +728,19 @@ export const DB = (() => {
 			}
 		}
 		return JSON.stringify({ app: "impala67", version: 1, exportedAt: U.now(), events, blobs });
+	}
+
+	// Drive-Snapshot im Worker: Das ganze Log zu lesen und zu verdichten hielt die Oberfläche an.
+	async function exportSnapshot(redactSecrets) {
+		ensureOpen();
+		const res = await runDbWorker(DB_TASK_WORKER, { task: "snapshot", redactSecrets }, "Drive-Snapshot");
+		return typeof res?.result === "string" ? res.result : exportAll({ includeBlobs: false, redactSecrets });
+	}
+
+	// Log im Worker sortiert abspielen und als Start-Checkpoint ablegen; false: nicht gelungen.
+	async function sortedCheckpoint() {
+		ensureOpen();
+		return !!(await runDbWorker(DB_TASK_WORKER, { task: "sortedCheckpoint" }, "Sortiertes Neuladen"))?.result;
 	}
 
 	// FIX: Kaputte Events aussortieren statt ganze Transaktion zu werfen (sonst blockiert ein kaputtes
@@ -930,7 +944,7 @@ export const DB = (() => {
 		pointCheckpointBlobs, heftBlobSeqs, dedupeCheckpointBlobs, storageCheck, maxSeq,
 		putBlob, getBlob, delBlob, allBlobKeys, getStateCheckpoint, getStateCheckpointPayload,
 		getStateCheckpointHeft, putStateCheckpoint, clearStateCheckpoint, isStateCheckpointKey,
-		blobUrl, putVec, getVec, delVec, allVecs, exportAll, importAll, beginImportBatch,
+		blobUrl, putVec, getVec, delVec, allVecs, exportAll, exportSnapshot, sortedCheckpoint, importAll, beginImportBatch,
 		endImportBatch, clearPages,
 	};
 })();

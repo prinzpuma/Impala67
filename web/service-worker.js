@@ -92,6 +92,7 @@ const APP_FILES = [
 	"./compact-worker.js",
 	"./log-scan.js",
 	"./log-scan-worker.js",
+	"./db-task-worker.js",
 	"./drive.js",
 	"./drive-status.js",
 	"./backup-status.js",

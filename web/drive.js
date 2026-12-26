@@ -259,7 +259,7 @@ export const DRIVE = (() => {
 			return { added: r.added, conflicts: r.conflictDetails || [], merged: r.mergedDetails || [] };
 		},
 		knownIds: (ids) => DB.knownIds(ids),
-		exportSnapshot: (redactSecrets) => DB.exportAll({ includeBlobs: false, redactSecrets }),
+		exportSnapshot: (redactSecrets) => DB.exportSnapshot(redactSecrets),
 		blobIds: () => DB.allBlobKeys(),
 		async getBlob(id) {
 			const rec = await DB.getBlob(id);
