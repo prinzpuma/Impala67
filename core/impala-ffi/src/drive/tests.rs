@@ -519,4 +519,36 @@ fn regeln_fuer_timer_und_anzeige() {
     assert_eq!(drive_action_state(true, false, true).label, "Jetzt sichern");
     assert_eq!(drive_action_state(false, false, false).action, DriveButton::Setup);
     assert_eq!(drive_token_expiry_ms(0.0, None), 3_540_000.0);
+
+    let now = impala_drive::status::parse_iso_ms("2026-12-26T12:00:00Z").unwrap();
+    let v = backup_overview_view(
+        DriveBackupLevel::Safe,
+        None,
+        true,
+        true,
+        Some("2026-12-25T12:00:00Z".into()),
+        Some("25.12.26".into()),
+        None,
+        None,
+        now,
+    );
+    assert_eq!(
+        (v.tone, v.text.as_str(), v.action, v.label),
+        (DriveTone::Ok, "Gesichert 25.12.26 (Google Drive) · Live-Sync aktiv", BackupOverviewAction::Manage, None)
+    );
+    let stale = backup_overview_view(
+        DriveBackupLevel::Stale,
+        Some("20.12.26".into()),
+        false,
+        false,
+        None,
+        None,
+        None,
+        None,
+        now,
+    );
+    assert_eq!(
+        (stale.tone, stale.text.as_str(), stale.action, stale.label.as_deref()),
+        (DriveTone::Warn, "Ungesichert seit 20.12.26", BackupOverviewAction::Now, Some("Jetzt sichern"))
+    );
 }

@@ -59,6 +59,65 @@ pub fn drive_backup_view(
     DriveBackupView { level, unsafe_since, needs_hint, snooze_ms }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum BackupOverviewAction {
+    Now,
+    Export,
+    Manage,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct BackupOverviewView {
+    pub tone: status_ui::DriveTone,
+    pub text: String,
+    pub action: BackupOverviewAction,
+    pub label: Option<String>,
+}
+
+/// Kachel „Backup“ der Übersicht (gleiche Regeln wie `web/settings-action-state.js`).
+#[allow(clippy::too_many_arguments)]
+#[uniffi::export]
+pub fn backup_overview_view(
+    level: DriveBackupLevel,
+    since_label: Option<String>,
+    cloudflare: bool,
+    drive: bool,
+    last_drive_iso: Option<String>,
+    last_drive_label: Option<String>,
+    last_export_iso: Option<String>,
+    last_export_label: Option<String>,
+    now_ms: f64,
+) -> BackupOverviewView {
+    let level = match level {
+        DriveBackupLevel::Safe => BackupLevel::Safe,
+        DriveBackupLevel::Pending => BackupLevel::Pending,
+        DriveBackupLevel::Stale => BackupLevel::Stale,
+        DriveBackupLevel::Local => BackupLevel::Local,
+    };
+    let v = status::backup_overview_view(&status::BackupOverviewInput {
+        level,
+        since_label: since_label.as_deref(),
+        cloudflare,
+        drive,
+        last_drive_iso: last_drive_iso.as_deref(),
+        last_drive_label: last_drive_label.as_deref(),
+        last_export_iso: last_export_iso.as_deref(),
+        last_export_label: last_export_label.as_deref(),
+        now_ms,
+    });
+    let tone = match v.tone {
+        status::Tone::Ok => status_ui::DriveTone::Ok,
+        status::Tone::Warn => status_ui::DriveTone::Warn,
+        status::Tone::Idle => status_ui::DriveTone::Idle,
+    };
+    let action = match v.action {
+        status::BackupOverviewAction::Now => BackupOverviewAction::Now,
+        status::BackupOverviewAction::Export => BackupOverviewAction::Export,
+        status::BackupOverviewAction::Manage => BackupOverviewAction::Manage,
+    };
+    BackupOverviewView { tone, text: v.text, action, label: v.label }
+}
+
 // ---------------------------------------------------------------------------
 // Timer-Regeln (die App besitzt Timer und Ereignisse)
 

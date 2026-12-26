@@ -215,9 +215,10 @@ pub fn account_view(a: &Account) -> AccountView {
 /// Ab diesem Alter gilt Ungesichertes als liegengeblieben.
 pub const BACKUP_STALE_MS: f64 = 24.0 * 3600e3;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum BackupLevel {
     /// Nichts Ungesichertes.
+    #[default]
     Safe,
     /// Frisch, wird gleich mitgenommen.
     Pending,
@@ -313,6 +314,125 @@ pub fn parse_iso_ms(s: &str) -> Option<f64> {
     Some((crate::api::days_from_civil(y, m, d) * 86_400_000 + ms) as f64)
 }
 
+// ---- Backup-Übersicht (settings-action-state.js) ------------------------------------
+
+/// Ab diesem Alter gilt die letzte eigenständige Sicherung (Drive oder Datei) als alt.
+pub const BACKUP_SNAPSHOT_OLD_MS: f64 = 14.0 * 24.0 * 3600e3;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackupOverviewAction {
+    Now,
+    Export,
+    Manage,
+}
+
+impl BackupOverviewAction {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            BackupOverviewAction::Now => "now",
+            BackupOverviewAction::Export => "export",
+            BackupOverviewAction::Manage => "manage",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BackupOverviewInput<'a> {
+    pub level: BackupLevel,
+    pub since_label: Option<&'a str>,
+    pub cloudflare: bool,
+    pub drive: bool,
+    pub last_drive_iso: Option<&'a str>,
+    pub last_drive_label: Option<&'a str>,
+    pub last_export_iso: Option<&'a str>,
+    pub last_export_label: Option<&'a str>,
+    pub now_ms: f64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupOverviewView {
+    pub tone: Tone,
+    pub text: String,
+    pub action: BackupOverviewAction,
+    pub label: Option<String>,
+}
+
+/// Kachel „Backup“ der Übersicht (`backupOverviewState`).
+pub fn backup_overview_view(input: &BackupOverviewInput<'_>) -> BackupOverviewView {
+    let live = if input.cloudflare { " · Live-Sync aktiv" } else { "" };
+    let fresh = if input.drive {
+        (BackupOverviewAction::Now, Some("Jetzt sichern"))
+    } else {
+        (BackupOverviewAction::Export, Some("Backup erstellen"))
+    };
+    if input.level == BackupLevel::Stale {
+        return BackupOverviewView {
+            tone: Tone::Warn,
+            text: format!("Ungesichert seit {}", input.since_label.unwrap_or("")),
+            action: BackupOverviewAction::Now,
+            label: Some("Jetzt sichern".to_owned()),
+        };
+    }
+    // Ohne Sync zählt eine exportierte Datei; deren Alter bewertet der Rest unten.
+    if input.level == BackupLevel::Local && input.last_export_iso.filter(|s| !s.is_empty()).is_none() {
+        return BackupOverviewView {
+            tone: Tone::Warn,
+            text: "Daten liegen nur auf diesem Gerät".to_owned(),
+            action: fresh.0,
+            label: fresh.1.map(str::to_owned),
+        };
+    }
+    let candidates = [
+        ("Google Drive", input.last_drive_iso, input.last_drive_label),
+        ("Datei", input.last_export_iso, input.last_export_label),
+    ];
+    let latest = candidates
+        .into_iter()
+        .filter_map(|(source, iso, label)| {
+            let iso = iso?;
+            let ms = parse_iso_ms(iso)?;
+            Some((source, iso, label, ms))
+        })
+        .fold(None, |best: Option<(&str, &str, Option<&str>, f64)>, cur| match best {
+            // Gleichstand: Google Drive zuerst (wie stabile absteigende JS-Sortierung).
+            Some(b) if b.3 >= cur.3 => Some(b),
+            _ => Some(cur),
+        });
+    let Some((source, latest_iso, latest_label, latest_ms)) = latest else {
+        let text = if input.cloudflare {
+            "Live-Sync aktiv · noch keine eigene Sicherung"
+        } else {
+            "Noch kein Backup"
+        };
+        return BackupOverviewView {
+            tone: Tone::Idle,
+            text: text.to_owned(),
+            action: fresh.0,
+            label: fresh.1.map(str::to_owned),
+        };
+    };
+    let age_ms = input.now_ms - latest_ms;
+    if age_ms >= BACKUP_SNAPSHOT_OLD_MS {
+        let days = (age_ms / 864e5).floor() as i64;
+        return BackupOverviewView {
+            tone: Tone::Warn,
+            text: format!("Letzte Sicherung vor {days} Tagen ({source}){live}"),
+            action: fresh.0,
+            label: fresh.1.map(str::to_owned),
+        };
+    }
+    let date_label = latest_label
+        .filter(|s| !s.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_else(|| latest_iso.chars().take(10).collect());
+    BackupOverviewView {
+        tone: Tone::Ok,
+        text: format!("Gesichert {date_label} ({source}){live}"),
+        action: BackupOverviewAction::Manage,
+        label: None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::json;
@@ -363,5 +483,179 @@ mod tests {
             (UiState::Waiting, "Offline", "Drive-Fehler 500: x")
         );
         assert_eq!(token_expiry_ms(0.0, None), 3_540_000.0);
+    }
+
+    #[test]
+    fn backup_overview() {
+        let now = parse_iso_ms("2026-12-26T12:00:00Z").unwrap();
+        let fresh_iso = "2026-12-20T12:00:00Z";
+        let old_iso = "2026-12-12T12:00:00Z"; // genau 14 Tage alt
+        let newer_iso = "2026-12-25T12:00:00Z";
+
+        // Stale überschreibt alles.
+        let v = backup_overview_view(&BackupOverviewInput {
+            level: BackupLevel::Stale,
+            since_label: Some("20.12.26"),
+            cloudflare: true,
+            drive: false,
+            last_drive_iso: Some(newer_iso),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Warn,
+                text: "Ungesichert seit 20.12.26".into(),
+                action: BackupOverviewAction::Now,
+                label: Some("Jetzt sichern".into()),
+            }
+        );
+
+        // Local ohne Export -> Warnung, Aktion je nach drive.
+        let v = backup_overview_view(&BackupOverviewInput {
+            level: BackupLevel::Local,
+            last_export_iso: Some(""),
+            drive: false,
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Warn,
+                text: "Daten liegen nur auf diesem Gerät".into(),
+                action: BackupOverviewAction::Export,
+                label: Some("Backup erstellen".into()),
+            }
+        );
+
+        // Local mit frischem Export -> Ok, mit altem Export -> Warn nach Alter.
+        let v = backup_overview_view(&BackupOverviewInput {
+            level: BackupLevel::Local,
+            last_export_iso: Some(fresh_iso),
+            last_export_label: Some("20.12.26"),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Ok,
+                text: "Gesichert 20.12.26 (Datei)".into(),
+                action: BackupOverviewAction::Manage,
+                label: None,
+            }
+        );
+        let v = backup_overview_view(&BackupOverviewInput {
+            level: BackupLevel::Local,
+            last_export_iso: Some(old_iso),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Warn,
+                text: "Letzte Sicherung vor 14 Tagen (Datei)".into(),
+                action: BackupOverviewAction::Export,
+                label: Some("Backup erstellen".into()),
+            }
+        );
+
+        // Keine gültige Sicherung: Idle mit und ohne Cloudflare.
+        let v = backup_overview_view(&BackupOverviewInput {
+            cloudflare: false,
+            last_drive_iso: Some("kaputt"),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Idle,
+                text: "Noch kein Backup".into(),
+                action: BackupOverviewAction::Export,
+                label: Some("Backup erstellen".into()),
+            }
+        );
+        let v = backup_overview_view(&BackupOverviewInput {
+            cloudflare: true,
+            drive: true,
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Idle,
+                text: "Live-Sync aktiv · noch keine eigene Sicherung".into(),
+                action: BackupOverviewAction::Now,
+                label: Some("Jetzt sichern".into()),
+            }
+        );
+
+        // >= 14 Tage mit Drive und Live-Sync.
+        let v = backup_overview_view(&BackupOverviewInput {
+            cloudflare: true,
+            drive: true,
+            last_drive_iso: Some(old_iso),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Warn,
+                text: "Letzte Sicherung vor 14 Tagen (Google Drive) · Live-Sync aktiv".into(),
+                action: BackupOverviewAction::Now,
+                label: Some("Jetzt sichern".into()),
+            }
+        );
+
+        // < 14 Tage: Fallback auf ISO-Datum (erste 10 Zeichen) wenn Label fehlt/leer.
+        let v = backup_overview_view(&BackupOverviewInput {
+            cloudflare: true,
+            last_drive_iso: Some(fresh_iso),
+            last_drive_label: Some(""),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(
+            v,
+            BackupOverviewView {
+                tone: Tone::Ok,
+                text: "Gesichert 2026-12-20 (Google Drive) · Live-Sync aktiv".into(),
+                action: BackupOverviewAction::Manage,
+                label: None,
+            }
+        );
+
+        // Neueres von Google Drive vs Datei gewinnt.
+        let v = backup_overview_view(&BackupOverviewInput {
+            last_drive_iso: Some(fresh_iso),
+            last_export_iso: Some(newer_iso),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(v.text, "Gesichert 2026-12-25 (Datei)");
+        let v = backup_overview_view(&BackupOverviewInput {
+            last_drive_iso: Some(newer_iso),
+            last_export_iso: Some(fresh_iso),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(v.text, "Gesichert 2026-12-25 (Google Drive)");
+
+        // Gleichstand: Google Drive zuerst.
+        let v = backup_overview_view(&BackupOverviewInput {
+            last_drive_iso: Some(fresh_iso),
+            last_drive_label: Some("Drive"),
+            last_export_iso: Some(fresh_iso),
+            last_export_label: Some("Export"),
+            now_ms: now,
+            ..Default::default()
+        });
+        assert_eq!(v.text, "Gesichert Drive (Google Drive)");
     }
 }

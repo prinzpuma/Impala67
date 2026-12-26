@@ -106,3 +106,32 @@ pub fn backup_view(has_channel: bool, unsafe_since: Option<String>, now_ms: f64)
         "level": level.as_str(), "since": since, "needsHint": level.needs_hint(), "snoozeMs": level.snooze_ms(),
     }))
 }
+
+/// Backup-Übersichtskachel: `{ tone, text, action, label? }` aus
+/// `{ level, sinceLabel, cloudflare, drive, lastDriveIso, lastDriveLabel, lastExportIso, lastExportLabel, nowMs }`.
+#[wasm_bindgen(js_name = backupOverviewView)]
+pub fn backup_overview_view(input: JsValue) -> JsValue {
+    let d: Value = from_js(&input).unwrap_or_default();
+    let level = match text(&d, "level") {
+        "pending" => drive::BackupLevel::Pending,
+        "stale" => drive::BackupLevel::Stale,
+        "local" => drive::BackupLevel::Local,
+        _ => drive::BackupLevel::Safe,
+    };
+    let v = drive::backup_overview_view(&drive::BackupOverviewInput {
+        level,
+        since_label: d["sinceLabel"].as_str(),
+        cloudflare: flag(&d, "cloudflare"),
+        drive: flag(&d, "drive"),
+        last_drive_iso: d["lastDriveIso"].as_str(),
+        last_drive_label: d["lastDriveLabel"].as_str(),
+        last_export_iso: d["lastExportIso"].as_str(),
+        last_export_label: d["lastExportLabel"].as_str(),
+        now_ms: d["nowMs"].as_f64().unwrap_or(0.0),
+    });
+    let mut out = json!({ "tone": v.tone.as_str(), "text": v.text, "action": v.action.as_str() });
+    if let Some(label) = v.label {
+        out["label"] = Value::String(label);
+    }
+    to_js(&out)
+}
