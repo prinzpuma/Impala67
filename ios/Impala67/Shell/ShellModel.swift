@@ -67,6 +67,40 @@ final class ShellModel {
     /// Seitenleiste ein-/ausgeklappt (☰ wie `#btnSidebarToggle`).
     var columns: NavigationSplitViewVisibility = .all
 
+    // MARK: Toasts
+
+    /// App-weite kurze Meldung unten (`shell.toasts`), optional mit Aktionsknopf (z. B. „Rückgängig“).
+    private(set) var toast: AppToast?
+    @ObservationIgnored private var toastTask: Task<Void, Never>?
+
+    func showToast(
+        _ text: String,
+        style: AppToast.Style = .info,
+        actionLabel: String? = nil,
+        action: (@MainActor () -> Void)? = nil
+    ) {
+        let next = AppToast(text: text, style: style, actionLabel: actionLabel, action: action)
+        let delay: Duration = action != nil ? .seconds(5) : .milliseconds(2800)
+        toast = next
+        toastTask?.cancel()
+        toastTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: delay)
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, self.toast?.id == next.id else { return }
+            self.toast = nil
+            self.toastTask = nil
+        }
+    }
+
+    func dismissToast() {
+        toastTask?.cancel()
+        toastTask = nil
+        toast = nil
+    }
+
     func toggleSidebar() {
         withAnimation(.spring(duration: 0.35)) { columns = columns == .detailOnly ? .all : .detailOnly }
     }

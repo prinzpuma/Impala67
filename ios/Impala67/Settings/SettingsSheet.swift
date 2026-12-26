@@ -389,6 +389,7 @@ private struct SettingsDetail: View {
             case .sync:
                 VStack(alignment: .leading, spacing: 0) {
                     SettingsPageHead(.sync)
+                    BackupOverviewCard()
                     CloudflareSection()
                     DriveSections()
                     BackupSettingsSections()

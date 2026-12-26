@@ -13,6 +13,7 @@ struct RootView: View {
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
     @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// Fensterbreite: im Hochformat (< 1100 pt) schwebt das KI-Panel über dem Inhalt wie die PWA ≤ 1024 px.
     @State private var windowWidth: CGFloat = 1366
     /// Bildschirmtastatur offen: Der KI-Knopf tritt zur Seite, statt über Blockleiste und Text zu liegen.
@@ -23,6 +24,7 @@ struct RootView: View {
             @Bindable var shell = shell
             @Bindable var cards = shell.cards
             let isCompact = density == AppDensity.compact.rawValue
+            let reduceMotion = systemReduceMotion || motion == AppMotion.reduced.rawValue
             let _ = (accent, darkStyle)
             let showTabs = showTopTabBar(shell)
             let isReiter = tabStyle == AppTabStyle.reiter.rawValue && !isCompact && tabsPosition != AppTabsPosition.sidebar.rawValue && showTabs
@@ -129,6 +131,17 @@ struct RootView: View {
                 }
             }
             .navigationSplitViewStyle(.balanced)
+            .overlay(alignment: .bottom) {
+                if let toast = shell.toast {
+                    ToastBanner(toast: toast) {
+                        shell.dismissToast()
+                    }
+                    .padding(.horizontal, Space.s6)
+                    .padding(.bottom, keyboardUp ? Space.s3 : Space.s6)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(reduceMotion ? nil : .snappy, value: shell.toast)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { windowWidth = $0 }
             .statusBarHidden(statusBarHidden)
             .tint(AppAccent(rawValue: accent)?.color ?? Impala.accent)

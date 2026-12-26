@@ -1,8 +1,10 @@
 import SwiftUI
 
 /// Einstellungen für den Bereich „Lernen“ (settings-renderer.js `renderLearning`, `SettingsLearning.kt`):
-/// Pausen-Erinnerung, Wochenziel, Lernanalyse und Controller-Steuerung.
+/// Pausen-Erinnerung, Wochenziel, Lernanalyse, Schulnoten und Controller-Steuerung.
 struct LearningSettingsSections: View {
+    @Environment(ImpalaStore.self) private var store
+
     @AppStorage("impala67Telemetry") private var telemetry = true
     @AppStorage("impala67BreakReminder") private var breakReminder = false
     @AppStorage(WeekGoal.key) private var weekGoal = 300
@@ -11,6 +13,9 @@ struct LearningSettingsSections: View {
     @AppStorage("impala67PadHud") private var padHud = true
     @AppStorage("impala67PadVib") private var padVib = true
     @State private var controllerExpanded = false
+
+    @State private var showGrades = false
+    @State private var gradesSummary = "Noch keine Noten"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -40,6 +45,19 @@ struct LearningSettingsSections: View {
                 SettingsDivider()
                 SettingsSwitchRow(item: "telemetry", isOn: $telemetry)
                     .onChange(of: telemetry) { LearningTracker.shared.recordingChanged() }
+            }
+
+            // MARK: - Schulnoten
+            // funktion: lernen.schulnoten
+            SettingsCardGroup(title: "Schulnoten") {
+                SettingsLinkRow(
+                    title: "Schulnoten",
+                    description: gradesSummary,
+                    icon: "graduation",
+                    actionTitle: "Öffnen"
+                ) {
+                    showGrades = true
+                }
             }
 
             // MARK: - Controller
@@ -79,6 +97,16 @@ struct LearningSettingsSections: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $showGrades) {
+            GradesSheet()
+        }
+        .task(id: store.revision) {
+            let core = store.core
+            let grades = await Task.detached(priority: .userInitiated) {
+                core.grades()
+            }.value
+            gradesSummary = GradeFormat.summary(grades: grades)
         }
         .onAppear {
             weekGoal = WeekGoal.normalized(weekGoal)
