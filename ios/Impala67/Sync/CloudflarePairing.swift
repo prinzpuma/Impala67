@@ -1,6 +1,8 @@
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import PhotosUI
 import SwiftUI
+import UIKit
 import VisionKit
 
 /// Kopplung per QR-Code (settings.js `handleCfPairing`, `CloudflarePairing.kt`); Link bauen und lesen
@@ -16,6 +18,20 @@ enum CfPairing {
         let scaled = output.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         guard let cg = CIContext().createCGImage(scaled, from: scaled.extent) else { return nil }
         return UIImage(cgImage: cg)
+    }
+
+    /// Liest den ersten QR-Code aus Bilddaten (Foto oder Screenshot) im Hintergrund per CoreImage.
+    static func decodeQr(from data: Data) async -> String? {
+        await Task.detached(priority: .userInitiated) { () -> String? in
+            guard let ciImage = CIImage(data: data) else { return nil }
+            let detector = CIDetector(
+                ofType: CIDetectorTypeQRCode,
+                context: nil,
+                options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]
+            )
+            let features = detector?.features(in: ciImage) ?? []
+            return features.compactMap { ($0 as? CIQRCodeFeature)?.messageString }.first { !$0.isEmpty }
+        }.value
     }
 }
 
@@ -73,44 +89,91 @@ struct CfPairingSheet: View {
     }
 }
 
-/// „QR-Code scannen“: VisionKit-Scanner im Sheet; liefert den ersten Impala67-Kopplungscode.
+/// „QR-Code scannen“: VisionKit-Scanner im Sheet mit Foto-/Screenshot-Auswahl; liefert den ersten Impala67-Kopplungscode.
 struct CfScannerSheet: View {
     let onResult: (_ url: String, _ key: String) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var status = "Richte die Kamera auf den Kopplungs-QR-Code."
+    @State private var photo: PhotosPickerItem?
+    @State private var decoding = false
+    @State private var photoErrorShown = false
+
+    private var cameraAvailable: Bool {
+        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    }
 
     var body: some View {
         NavigationStack {
             Group {
-                if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
+                if cameraAvailable {
                     QrScanner { text in
-                        guard let pairing = parseSyncPairing(scanned: text) else {
-                            status = "Unbekannter QR-Code. Bitte Impala67-Code scannen."
-                            return false
-                        }
-                        dismiss()
-                        onResult(pairing.url, pairing.key)
-                        return true
+                        handleScanned(text)
                     }
                     .ignoresSafeArea()
-                    .overlay(alignment: .bottom) {
+                } else {
+                    Placeholder(icon: "camera", title: "Kamera nicht verfügbar",
+                                text: "Wähle ein Foto oder einen Screenshot mit dem Kopplungs-QR-Code oder kopiere den Kopplungs-Link vom anderen Gerät.")
+                }
+            }
+            .overlay(alignment: .bottom) {
+                VStack(spacing: Space.s2) {
+                    if cameraAvailable || decoding || photoErrorShown {
                         Text(status)
                             .font(.system(size: TextSize.sm, weight: .medium))
+                            .multilineTextAlignment(.center)
                             .padding(.horizontal, Space.s4)
                             .padding(.vertical, Space.s2)
                             .impalaGlass()
-                            .padding(Space.s6)
                             .contentTransition(.interpolate)
                             .animation(.smooth, value: status)
                     }
-                } else {
-                    Placeholder(icon: "camera", title: "Kamera nicht verfügbar",
-                                text: "Erlaube den Kamerazugriff in den Einstellungen oder kopiere den Kopplungs-Link vom anderen Gerät.")
+                    PhotosPicker(selection: $photo, matching: .images) {
+                        Label("QR aus Foto / Screenshot", image: "i-image")
+                    }
+                    .buttonStyle(.glass)
+                    .disabled(decoding)
                 }
+                .padding(Space.s6)
+            }
+            .onChange(of: photo) { _, newItem in
+                guard let newItem else { return }
+                Task { await importPhoto(newItem) }
             }
             .navigationTitle("QR-Code scannen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } } }
+        }
+    }
+
+    private func handleScanned(_ text: String) -> Bool {
+        guard let pairing = parseSyncPairing(scanned: text) else {
+            status = "Unbekannter QR-Code. Bitte Impala67-Code scannen."
+            return false
+        }
+        dismiss()
+        onResult(pairing.url, pairing.key)
+        return true
+    }
+
+    @MainActor
+    private func importPhoto(_ item: PhotosPickerItem) async {
+        defer { photo = nil }
+        decoding = true
+        photoErrorShown = false
+        status = "Analysiere Bild…"
+        defer { decoding = false }
+        guard let data = try? await item.loadTransferable(type: Data.self) else {
+            status = "Bild konnte nicht geladen werden."
+            photoErrorShown = true
+            return
+        }
+        guard let text = await CfPairing.decodeQr(from: data) else {
+            status = "Kein QR-Code im Bild gefunden."
+            photoErrorShown = true
+            return
+        }
+        if !handleScanned(text) {
+            photoErrorShown = true
         }
     }
 }

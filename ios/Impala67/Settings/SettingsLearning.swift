@@ -16,6 +16,8 @@ struct LearningSettingsSections: View {
 
     @State private var showGrades = false
     @State private var gradesSummary = "Noch keine Noten"
+    @State private var activeSubjects: [String] = []
+    private static let allSubjects = knownSubjects()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -58,6 +60,64 @@ struct LearningSettingsSections: View {
                 ) {
                     showGrades = true
                 }
+            }
+
+            // MARK: - Fächer
+            // funktion: lernen.faecher
+            SettingsCardGroup(
+                title: "Fächer",
+                footnote: "Notizen und Hefte werden automatisch einem Fach zugeordnet. Über das Seitenmenü lässt sich das Fach jederzeit manuell festlegen."
+            ) {
+                if !activeSubjects.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.s2) {
+                        Text("Erkannt in deinen Notizen")
+                            .font(.system(size: TextSize.xs, weight: .semibold))
+                            .foregroundStyle(Impala.text2)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(activeSubjects, id: \.self) { subject in
+                                    Text(subject)
+                                        .font(.system(size: TextSize.xs, weight: .medium))
+                                        .foregroundStyle(Impala.accent)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(Impala.activeTint, in: Capsule())
+                                }
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.vertical, Space.s3)
+
+                    SettingsDivider()
+                }
+
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    Text("Alle Fächer (\(Self.allSubjects.count))")
+                        .font(.system(size: TextSize.xs, weight: .semibold))
+                        .foregroundStyle(Impala.text2)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(Self.allSubjects, id: \.self) { subject in
+                                let isActive = activeSubjects.contains(subject)
+                                Text(subject)
+                                    .font(.system(size: TextSize.xs, weight: .medium))
+                                    .foregroundStyle(isActive ? Impala.text : Impala.text2)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(isActive ? Impala.activeTint : Impala.panel, in: Capsule())
+                                    .overlay(
+                                        Capsule()
+                                            .strokeBorder(isActive ? Impala.accentBorder : Impala.edgeSoft, lineWidth: 1)
+                                    )
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.s4)
+                .padding(.vertical, Space.s3)
             }
 
             // MARK: - Controller
@@ -107,6 +167,13 @@ struct LearningSettingsSections: View {
                 core.grades()
             }.value
             gradesSummary = GradeFormat.summary(grades: grades)
+        }
+        .task(id: store.pageMetaRevision) {
+            let core = store.core
+            let next = await Task.detached(priority: .utility) {
+                core.topicSuggestions(topics: "")
+            }.value
+            if !Task.isCancelled { activeSubjects = next }
         }
         .onAppear {
             weekGoal = WeekGoal.normalized(weekGoal)

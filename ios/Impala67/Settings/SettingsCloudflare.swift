@@ -1,4 +1,5 @@
 import Foundation
+import PhotosUI
 import SwiftUI
 import UIKit
 
@@ -12,6 +13,7 @@ struct CloudflareSection: View {
     @State private var message: String?
     @State private var confirmReset = false
     @State private var scanning = false
+    @State private var qrPhoto: PhotosPickerItem?
     @State private var showPairing = false
     /// Offene Sync-Konflikte; im Hintergrund gezählt (`.task` unten).
     @State private var conflicts = 0
@@ -39,6 +41,18 @@ struct CloudflareSection: View {
                     }
                 }
             )
+
+            if isInterrupted {
+                SettingsDivider()
+                Label(
+                    "Lokale Änderungen bleiben gespeichert und werden automatisch nachgesendet.",
+                    image: "i-alert"
+                )
+                .font(.system(size: TextSize.sm))
+                .foregroundStyle(Impala.warn)
+                .padding(.horizontal, Space.s4)
+                .padding(.vertical, Space.s2)
+            }
 
             if let p = sync.progress {
                 SettingsDivider()
@@ -117,16 +131,26 @@ struct CloudflareSection: View {
                     .settingsButton(.secondary)
                     .disabled(busy || sync.state == .connecting || sync.state == .syncing)
 
-                    if !url.trimmingCharacters(in: .whitespaces).isEmpty && !key.trimmingCharacters(in: .whitespaces).isEmpty {
+                    PhotosPicker(selection: $qrPhoto, matching: .images) {
+                        Label("QR aus Foto / Screenshot", image: "i-image")
+                    }
+                    .settingsButton(.secondary)
+                    .disabled(busy || sync.state == .connecting || sync.state == .syncing)
+
+                    Spacer()
+                }
+
+                if !url.trimmingCharacters(in: .whitespaces).isEmpty && !key.trimmingCharacters(in: .whitespaces).isEmpty {
+                    HStack(spacing: Space.s2) {
                         Button {
                             showPairing = true
                         } label: {
                             Label("Gerät koppeln (QR-Code)", image: "i-phone")
                         }
                         .settingsButton(.secondary)
-                    }
 
-                    Spacer()
+                        Spacer()
+                    }
                 }
             }
             .padding(.horizontal, Space.s4)
@@ -163,17 +187,13 @@ struct CloudflareSection: View {
             let s = sync.settings
             if !s.key.isEmpty { url = s.url; key = s.key }
         }
+        .onChange(of: qrPhoto) { _, newItem in
+            guard let newItem else { return }
+            Task { await importQrPhoto(newItem) }
+        }
         .sheet(isPresented: $scanning) {
             CfScannerSheet { scannedUrl, scannedKey in
-                url = scannedUrl
-                key = scannedKey
-                message = "Kopplungscode erkannt. Verbinde…"
-                Task {
-                    busy = true
-                    let error = await sync.configure(url: scannedUrl, key: scannedKey)
-                    busy = false
-                    message = error == nil ? "Cloudflare-Sync erfolgreich gekoppelt!" : "Verbindung fehlgeschlagen. Bitte URL und Schlüssel prüfen."
-                }
+                Task { await applyPairing(url: scannedUrl, key: scannedKey) }
             }
         }
         .sheet(isPresented: $showPairing) {
@@ -223,12 +243,53 @@ struct CloudflareSection: View {
         }
     }
 
+    /// „Verbindung unterbrochen“ (`SyncPhase::Retrying`) oder „Offline · wartet“ (`SyncPhase::Offline`) vom Kern.
+    private var isInterrupted: Bool {
+        sync.label == "Verbindung unterbrochen" || sync.label == "Offline · wartet"
+    }
+
+    // funktion: einstellungen.cloudflare-zustand
     private var syncTone: StatusTone {
+        if isInterrupted { return .warn }
         switch sync.state {
         case .connected: .ok
         case .syncing, .connecting: .syncing
         case .error: .danger
         case .disconnected: .idle
         }
+    }
+
+    @MainActor
+    private func applyPairing(url scannedUrl: String, key scannedKey: String) async {
+        url = scannedUrl
+        key = scannedKey
+        message = "Kopplungscode erkannt. Verbinde…"
+        busy = true
+        let error = await sync.configure(url: scannedUrl, key: scannedKey)
+        busy = false
+        message = error == nil ? "Cloudflare-Sync erfolgreich gekoppelt!" : "Verbindung fehlgeschlagen. Bitte URL und Schlüssel prüfen."
+    }
+
+    @MainActor
+    private func importQrPhoto(_ item: PhotosPickerItem) async {
+        defer { qrPhoto = nil }
+        busy = true
+        message = "Analysiere Bild…"
+        guard let data = try? await item.loadTransferable(type: Data.self) else {
+            busy = false
+            message = "Bild konnte nicht geladen werden."
+            return
+        }
+        guard let text = await CfPairing.decodeQr(from: data) else {
+            busy = false
+            message = "Kein QR-Code im Bild gefunden."
+            return
+        }
+        guard let pairing = parseSyncPairing(scanned: text) else {
+            busy = false
+            message = "Unbekannter QR-Code. Bitte einen gültigen Impala67-Kopplungslink wählen."
+            return
+        }
+        await applyPairing(url: pairing.url, key: pairing.key)
     }
 }

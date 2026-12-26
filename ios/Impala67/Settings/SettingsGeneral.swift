@@ -45,14 +45,13 @@ struct GeneralSettingsSections: View {
                             .settingsInputStyle()
                             .onSubmit(saveHome)
 
-                        if !topicSuggestions.isEmpty {
+                        // funktion: lernen.faecher
+                        if !visibleTopicSuggestions.isEmpty {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 6) {
-                                    ForEach(topicSuggestions, id: \.self) { s in
+                                    ForEach(visibleTopicSuggestions, id: \.self) { s in
                                         Button {
-                                            let trimmed = homeTopics.trimmingCharacters(in: .whitespaces)
-                                            homeTopics = trimmed.isEmpty ? s : "\(trimmed), \(s)"
-                                            saveHome()
+                                            appendTopic(s)
                                         } label: {
                                             Text("+ \(s)")
                                                 .font(.system(size: TextSize.xs, weight: .medium))
@@ -101,7 +100,7 @@ struct GeneralSettingsSections: View {
             saved = (s.name, s.topics)
             loaded = true
         }
-        .task(id: saved.topics) {
+        .task(id: "\(store.pageMetaRevision)|\(saved.topics)") {
             let (core, topics) = (store.core, saved.topics)
             let next = await Task.detached(priority: .utility) { core.topicSuggestions(topics: topics) }.value
             if !Task.isCancelled { topicSuggestions = next }
@@ -109,6 +108,28 @@ struct GeneralSettingsSections: View {
         .onDisappear {
             saveHome()
         }
+    }
+
+    private var visibleTopicSuggestions: [String] {
+        let present = Set(
+            homeTopics
+                .split(whereSeparator: { $0 == "," || $0 == ";" || $0 == "\n" })
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+                .filter { !$0.isEmpty }
+        )
+        return topicSuggestions.filter { !present.contains($0.lowercased()) }
+    }
+
+    private func appendTopic(_ subject: String) {
+        var existing = homeTopics
+            .split(separator: ",", omittingEmptySubsequences: true)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        if !existing.contains(where: { $0.caseInsensitiveCompare(subject) == .orderedSame }) {
+            existing.append(subject)
+        }
+        homeTopics = existing.joined(separator: ", ")
+        saveHome()
     }
 
     private func saveHome() {
