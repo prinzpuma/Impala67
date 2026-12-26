@@ -116,6 +116,7 @@ private fun CustomInstructionsField(stored: String, onSave: (String) -> Unit) {
 /** Sync & Backup (settings-renderer.js `renderSync`): Cloudflare, Google Drive, Automatik, Backup. */
 @Composable
 fun SyncSettings(vm: SettingsViewModel, prefs: DevicePrefs, toast: (String) -> Unit) {
+    BackupStatusCard(prefs, toast)
     CloudflareSyncGroup(toast)
     DriveSyncGroup(vm, toast)
     BackupGroup(vm, prefs)

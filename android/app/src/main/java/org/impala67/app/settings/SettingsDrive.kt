@@ -23,7 +23,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,20 +37,114 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.impala67.app.ImpalaApp
 import org.impala67.app.sync.DriveConnect
 import org.impala67.app.sync.DriveUi
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
+import uniffi.impala_ffi.BackupOverviewAction
+import uniffi.impala_ffi.DriveBackupView
 import uniffi.impala_ffi.DriveTone
+import uniffi.impala_ffi.backupOverviewView
 import uniffi.impala_ffi.driveAccountView
 import uniffi.impala_ffi.driveActionState
+import uniffi.impala_ffi.driveBackupView
 import uniffi.impala_ffi.driveSyncIntervalOptions
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+
+/**
+ * Backup-Ampel und -Kachel am Kopf von „Sync & Backup“ (settings-renderer.js `backupStatusHtml`).
+ * Zustand und Texte kommen vollständig aus dem Rust-Kern (`driveBackupView`, `backupOverviewView`).
+ */
+// funktion: einstellungen.backup-ampel, einstellungen.uebersicht-backup
+@Composable
+fun BackupStatusCard(prefs: DevicePrefs, toast: (String) -> Unit) {
+    val app = LocalContext.current.applicationContext as ImpalaApp
+    val driveUi by app.drive.ui.collectAsStateWithLifecycle()
+    val cloudUi by app.cloudSync.ui.collectAsStateWithLifecycle()
+    val lastExportMs by prefs.lastBackup.collectAsStateWithLifecycle(null)
+    var backup by remember { mutableStateOf<DriveBackupView?>(null) }
+    var tick by remember { mutableIntStateOf(0) }
+
+    val driveActive = driveUi.connected || driveUi.needsLogin
+    LaunchedEffect(driveUi.running, driveUi.connected, driveUi.needsLogin, cloudUi.state, tick) {
+        val store = app.store.await()
+        val cf = app.cloudSync.uploadedSeq()
+        backup = withContext(Dispatchers.IO) {
+            runCatching {
+                driveBackupView(
+                    core = store.core,
+                    cloudflareUploadedSeq = cf,
+                    driveActive = driveActive,
+                    nowMs = System.currentTimeMillis().toDouble(),
+                )
+            }.getOrNull()
+        }
+        delay(60_000L)
+        tick++
+    }
+
+    val current = backup ?: return
+    val view = remember(current, cloudUi.active, driveActive, driveUi.lastOk, lastExportMs, tick) {
+        val sinceLabel = current.unsafeSince?.let { formatSaved(it) ?: it }
+        val lastDriveIso = driveUi.lastOk
+        val lastDriveLabel = formatSaved(lastDriveIso)
+        val lastExportIso = lastExportMs?.let { Instant.ofEpochMilli(it).toString() }
+        val lastExportLabel = lastExportMs?.let { formatBackupTime(it) }
+        backupOverviewView(
+            level = current.level,
+            sinceLabel = sinceLabel,
+            cloudflare = cloudUi.active,
+            drive = driveActive,
+            lastDriveIso = lastDriveIso,
+            lastDriveLabel = lastDriveLabel,
+            lastExportIso = lastExportIso,
+            lastExportLabel = lastExportLabel,
+            nowMs = System.currentTimeMillis().toDouble(),
+        )
+    }
+    val dot: Color = when (view.tone) {
+        DriveTone.OK -> Impala.colors.success
+        DriveTone.WARN -> Impala.colors.warn
+        DriveTone.IDLE -> Impala.colors.text2
+    }
+
+    SettingsCard(Modifier.padding(bottom = Space.s6)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
+            verticalArrangement = Arrangement.spacedBy(Space.s3),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(dot))
+                Text(
+                    view.text,
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(start = Space.s3).weight(1f),
+                )
+            }
+            if (view.action == BackupOverviewAction.NOW) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    Button(
+                        enabled = !driveUi.running,
+                        onClick = {
+                            app.cloudSync.syncNow()
+                            if (driveUi.connected) app.drive.startSync()
+                            toast("Sicherung gestartet.")
+                            tick++
+                        },
+                    ) { Text(view.label ?: "Jetzt sichern") }
+                }
+            }
+        }
+    }
+}
 
 /**
  * Google Drive (settings-renderer.js `driveContent`). Anmeldung und Ablauf liegen in [org.impala67.app.sync.DriveController];

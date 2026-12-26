@@ -1,7 +1,9 @@
 package org.impala67.app.ui.shell
 
 import android.content.Context
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -337,7 +339,27 @@ class ShellNav(
         if (top != TopLevel.Home) backStack.add(top.route)
     }
 
-    fun toast(text: String) { scope.launch { snackbar.showSnackbar(text) } }
+    fun toast(text: String) { showToast(text) }
+
+    /** Farbige Meldung anzeigen, optional mit Aktionsknopf (z. B. „Rückgängig“). */
+    fun showToast(
+        text: String,
+        tone: ToastTone = ToastTone.Info,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
+    ) {
+        scope.launch {
+            val result = snackbar.showSnackbar(
+                ImpalaSnackbarVisuals(
+                    message = text,
+                    actionLabel = actionLabel,
+                    duration = if (onAction != null) SnackbarDuration.Long else SnackbarDuration.Short,
+                    tone = tone,
+                ),
+            )
+            if (result == SnackbarResult.ActionPerformed) onAction?.invoke()
+        }
+    }
 
     /** Anlege-Auswahl offen (wie `S.pendingNewPage` in der PWA); null = geschlossen. */
     var pendingNewPage by mutableStateOf<NewPageRequest?>(null)

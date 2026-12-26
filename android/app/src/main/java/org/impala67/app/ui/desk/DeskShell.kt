@@ -56,6 +56,7 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.shell.CHAT_TAB
 import org.impala67.app.ui.shell.ChatRoute
+import org.impala67.app.ui.shell.ImpalaSnackbar
 import org.impala67.app.ui.shell.ReviewRoute
 import org.impala67.app.ui.shell.SearchRoute
 import org.impala67.app.ui.shell.ShellNav
@@ -278,7 +279,9 @@ fun DeskShell(
                 toast = nav::toast,
             )
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(safe))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(safe)) { data ->
+            ImpalaSnackbar(data)
+        }
     }
 }
 

@@ -205,10 +205,12 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                         MenuEntry(R.drawable.ic_i_download, "PDF herunterladen") { closeMenu(); downloadPdf(page, pdfId) }
                     }
                     val n = marks ?: 0
+                    // funktion: editor.karten-aus-markierungen
                     if (n > 0) MenuEntry(R.drawable.ic_i_cards, "Karten aus Markierungen", hint = "$n") { closeMenu(); cardsFromHighlights() }
                     HorizontalDivider(color = c.edgeSoft)
                     MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { closeMenu(); duplicate() }
                     if (page != null) MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { closeMenu(); toggleTemplate(page) }
+                    // funktion: editor.vorlesungsuebersicht
                     if (page?.kind != PageKind.HEFT) MenuEntry(R.drawable.ic_i_grid, if (isDb == true) "Übersicht aufheben" else "Als Vorlesungsübersicht") {
                         closeMenu()
                         scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else lectureColumns()) } }
