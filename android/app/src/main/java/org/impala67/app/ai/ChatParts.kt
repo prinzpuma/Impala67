@@ -23,9 +23,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,7 +58,13 @@ fun ChatMessageItem(m: ChatMessage, ai: AiChatViewModel, refining: String?, runn
     when (m.role) {
         "user" -> UserBubble(m, enabled = !running) { m.mid?.let(ai::editFrom)?.let(onEdit) }
         "assistant" -> if (m.mid == null || m.mid != refining) AssistantMessage(m, ai, running)
-        "edit" -> EditCard(m.summary ?: "KI-Änderungen", undone = m.undone == true) { m.mid?.let(ai::undo) }
+        "edit" -> EditCard(
+            summary = m.summary ?: "KI-Änderungen",
+            undone = m.undone == true,
+            extraJson = m.extraJson,
+            mid = m.mid,
+            canUndo = !running && m.mid != null,
+        ) { m.mid?.let(ai::undo) }
         "question" -> QuestionCard(m) { option -> m.mid?.let { ai.answer(it, option) } }
     }
 }
@@ -201,27 +210,94 @@ private fun ThinkLive(text: String) {
     }
 }
 
-/** Änderungs-Karte mit „Rückgängig“ (`editCardHtml`). */
+// funktion: lernen.aenderungskarte
+/** Änderungs-Karte mit „Änderungen anzeigen“ (Seiten-Diff) und „Rückgängig“ (`editCardHtml`). */
 @Composable
-fun EditCard(summary: String, undone: Boolean, onUndo: () -> Unit) {
+fun EditCard(
+    summary: String,
+    undone: Boolean,
+    extraJson: String = "{}",
+    mid: String? = null,
+    canUndo: Boolean = !undone,
+    onUndo: () -> Unit,
+) {
     val c = Impala.colors
+    var showDiff by remember(mid, extraJson.length) { mutableStateOf(false) }
+    val changeSet by produceState<ChatChangeSet?>(initialValue = null, mid, extraJson.length) {
+        value = if (extraJson.length <= 2) {
+            null
+        } else {
+            withContext(Dispatchers.Default) { ChatChangeSet.parse(extraJson) }
+        }
+    }
+    val statusText = if (undone) "Rückgängig gemacht" else "Atomar gespeichert"
+    val undoEnabled = !undone && canUndo
+
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md)).background(c.surface)
             .border(1.dp, c.edge, RoundedCornerShape(Radius.md)).padding(Space.s3),
         verticalArrangement = Arrangement.spacedBy(Space.s1),
     ) {
         Text(summary, color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (undone) "Rückgängig gemacht" else "Atomar gespeichert",
-                Modifier.weight(1f), color = c.text2, fontSize = TextSize.xs,
-            )
-            Box(
-                Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(enabled = !undone, onClick = onUndo).padding(horizontal = Space.s2, vertical = Space.s1),
+        if (changeSet != null) {
+            Text(statusText, color = c.text2, fontSize = TextSize.xs)
+            Row(
+                Modifier.fillMaxWidth().padding(top = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("↺ Rückgängig", color = if (undone) c.text2.copy(alpha = 0.4f) else c.accent, fontSize = TextSize.xs, fontWeight = FontWeight.Medium)
+                Box(
+                    Modifier
+                        .clip(RoundedCornerShape(Radius.xs))
+                        .background(c.surfaceHover)
+                        .clickable { showDiff = true }
+                        .padding(horizontal = Space.s2, vertical = Space.s1),
+                ) {
+                    Text(
+                        "Änderungen anzeigen",
+                        color = c.text,
+                        fontSize = TextSize.xs,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+                UndoAction(enabled = undoEnabled, onClick = onUndo)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(statusText, Modifier.weight(1f), color = c.text2, fontSize = TextSize.xs)
+                UndoAction(enabled = undoEnabled, onClick = onUndo)
             }
         }
+    }
+
+    val changes = changeSet
+    if (showDiff && changes != null) {
+        ChatDiffDialog(
+            title = summary,
+            changes = changes,
+            undone = undone,
+            canUndo = undoEnabled,
+            onUndo = onUndo,
+            onDismiss = { showDiff = false },
+        )
+    }
+}
+
+@Composable
+private fun UndoAction(enabled: Boolean, onClick: () -> Unit) {
+    val c = Impala.colors
+    Box(
+        Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = Space.s2, vertical = Space.s1),
+    ) {
+        Text(
+            "↺ Rückgängig",
+            color = if (enabled) c.accent else c.text2.copy(alpha = 0.4f),
+            fontSize = TextSize.xs,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+        )
     }
 }
 
