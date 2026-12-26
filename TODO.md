@@ -30,7 +30,7 @@ Stand: 26.12.2026.
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown in allen drei Versionen, Dateinamen,
   Einstellungskatalog, typisierte Einstellungen, Backup-Übersichtskachel, Tagesartikel-Prompt/Parser):
-  Sync-Kachel in der Übersicht, danach Android-Graph/Lernauswertung.
+  Android-Graph/Lernauswertung.
 
 - **Embeddings / Bekko** (bewusst vertagt, da es aktuell funktioniert): Grundsatzentscheidung zu Bekko-Embedding mit tract
   Ende-zu-Ende prüfen bzw. `ort`-Feature oder Plattform-Erkenner statt tract.

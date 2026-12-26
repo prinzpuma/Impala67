@@ -48,12 +48,10 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 |---|---|---|
 | Tablet 701–1024 px: KI-Panel als Overlay, Seitenleiste 220 px | 🟡 andere Schwellen | 🟡 Seitenleiste 260 px |
 | Dialoge als Sheet ≤ 600 px | 🟡 Mitten-Dialoge | ⚪ System |
-| Umbenennen direkt in der Zeile | ✅ | 🟡 Alert |
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 Systemteiler (eingeklappt gemerkt) |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
-| Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
 | Heft-Vollbild blendet Seitenleiste und Tabs aus | 🟡 nur KI-Knopf | prüfen |
 
@@ -64,7 +62,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 | Dateien aus anderen Apps an die Stelle in der Notiz ziehen | ❌ | 🟡 am Gerät prüfen |
 | Mit der Maus über Blockgrenzen markieren | ❌ | 🟡 mehrere Blöcke nur per Antippen |
-| Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
 | Spalten umbrechen bei schmaler Breite | 🟡 | 🟡 |
