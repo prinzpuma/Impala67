@@ -9,7 +9,7 @@ der Zeile löschen und im nativen Code `// funktion: <id>` an die Umsetzung schr
 Skript selbst ab (Katalog im Kern `core/impala-search/src/settings_catalog.rs` gegen die Zeilen der Apps). `npm run check:paritaet -- --details`
 zeigt unmarkierte Funktionen und PWA-Module ohne Katalogeintrag.
 
-Stand: 15.11.2026. Grundlage: Android-Inventar vom 01.11. und iPad-Abgleich vom 05.–12.11., gegen die
+Stand: 26.12.2026. Grundlage: Android-Inventar vom 01.11. und iPad-Abgleich vom 05.–12.11., gegen die
 heutigen Pakete geprüft (nicht am Gerät). Die alten Einzellisten liegen in der Git-Historie
 (`android/UI-INVENTAR.md`, `ios/PARITAET.md`, entfernt am 15.11.2026).
 
@@ -21,8 +21,8 @@ Daily-Notizen (iPad), Abschreiben, Export „Alle Handschrift“, „x % analysi
 reicht), eigener KI-Knopf im Heft, @-Erwähnungen und eigene Modell-ID (in der PWA tote Pfade),
 KI-Trainingsbeispiel aus dem Lasso, MCP-Bridge in Android, Statusband/Update-Banner (nur PWA).
 
-**Android vorerst zurückgestellt:** Schulnoten, Fächer, Experimente, Handschrift-Einstellungen, Controller,
-Heft-Kopfmenüs, eigenes Cover-Bild und Startbildschirm-Widget.
+**Android vorerst zurückgestellt:** Experimente, Handschrift-Einstellungen, Controller,
+Heft-Kopfmenüs und Startbildschirm-Widget.
 
 ## Leistung (iPad, vor allen Funktionslücken)
 
@@ -46,12 +46,10 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Boot-Splash mit 12-s-Hinweis „Neu laden“ | ✅ | 🟡 nur Spinner |
 | Tablet 701–1024 px: KI-Panel als Overlay, Seitenleiste 220 px | 🟡 andere Schwellen | 🟡 Seitenleiste 260 px |
 | Dialoge als Sheet ≤ 600 px | 🟡 Mitten-Dialoge | ⚪ System |
 | Umbenennen direkt in der Zeile | ✅ | 🟡 Alert |
-| „Aus Archiv holen“ im Seitenmenü | 🟡 nur Archiv-Ansicht | 🟡 nur Bibliothek |
-| Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
+| Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 Systemteiler (eingeklappt gemerkt) |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
@@ -63,8 +61,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Seitenmenü: Vorlesungsübersicht | ✅ | prüfen |
-| Seitenmenü: „Karten aus Markierungen“ | ✅ | prüfen |
 | Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 | Dateien aus anderen Apps an die Stelle in der Notiz ziehen | ❌ | 🟡 am Gerät prüfen |
 | Mit der Maus über Blockgrenzen markieren | ❌ | 🟡 mehrere Blöcke nur per Antippen |
@@ -99,7 +95,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank) | ❌ | ❌ |
-| Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
 | Controller/Gamepad-Lernen | ❌ Platzhalter | ❌ |
 
@@ -107,7 +102,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Speichern-Leiste und „Änderungen verwerfen?“ | 🟡 | ✅ |
 | Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
 | Controller: Mit Controller lernen | ❌ fehlt | ✅ |
