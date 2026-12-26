@@ -99,14 +99,10 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank) | ❌ | ❌ |
-| Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ✅ |
 | Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ✅ |
-| Speichern verlangt Vorderseite | 🟡 | 🟡 |
-| Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
-| Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | 🟡 Zuordnung da |
-| Schulnoten | ❌ | ✅ |
+| Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | ✅ |
 | Controller/Gamepad-Lernen | ❌ Platzhalter | ❌ |
 
 ## 5. Einstellungen, Sync, Backup
@@ -114,7 +110,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | Speichern-Leiste und „Änderungen verwerfen?“ | 🟡 | ❌ |
-| Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | 🟡 / ❌ |
+| Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | ✅ |
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
