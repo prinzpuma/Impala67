@@ -24,7 +24,7 @@ import uniffi.impala_ffi.PageSummary
 /** Navigation und App-weite Aktionen, die Bildschirme als Callbacks bekommen. */
 class ShellNav(
     private val backStack: NavBackStack<NavKey>,
-    private val scope: CoroutineScope,
+    internal val scope: CoroutineScope,
     private val store: ImpalaStore,
     private val snackbar: SnackbarHostState,
 ) {
@@ -416,21 +416,22 @@ class ShellNav(
     }
 
     /** Aktionen aus Seitenleiste und Suche (IDs wie in der PWA). */
-    fun action(id: String) = when (id) {
-        "settings" -> openSettings()
-        "sync" -> openSettings("sync")
-        "trash" -> open(TrashRoute)
-        "archive" -> open(ArchiveRoute)
-        "library" -> open(LibraryRoute)
-        "newpage" -> askNewPage()
-        "cards" -> go(TopLevel.Study)
-        "cards-manage" -> { go(TopLevel.Study); open(CardBrowserRoute()) }
-        "search" -> open(SearchRoute)
-        "newchat" -> openNewChatTab()
-        "stats", "lernzeit" -> { go(TopLevel.Study); open(StatsRoute()) }
-        "graph" -> open(GraphRoute)
-        "daily" -> openDaily(java.time.LocalDate.now())
-        "daily-calendar" -> open(DailyRoute)
+    fun action(id: String) = when {
+        id == "settings" -> openSettings()
+        id == "sync" -> openSettings("sync")
+        id.startsWith("setting:") -> openSettings(id.removePrefix("setting:"))
+        id == "trash" -> open(TrashRoute)
+        id == "archive" -> open(ArchiveRoute)
+        id == "library" -> open(LibraryRoute)
+        id == "newpage" -> askNewPage()
+        id == "cards" -> go(TopLevel.Study)
+        id == "cards-manage" -> { go(TopLevel.Study); open(CardBrowserRoute()) }
+        id == "search" -> open(SearchRoute)
+        id == "newchat" -> openNewChatTab()
+        id == "stats" || id == "lernzeit" -> { go(TopLevel.Study); open(StatsRoute()) }
+        id == "graph" -> open(GraphRoute)
+        id == "daily" -> openDaily(java.time.LocalDate.now())
+        id == "daily-calendar" -> open(DailyRoute)
         else -> toast("Folgt mit einem der nächsten Module.")
     }
 

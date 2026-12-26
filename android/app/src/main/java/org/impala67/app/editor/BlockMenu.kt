@@ -104,11 +104,13 @@ private fun BlockMenu(open: Boolean, onDismiss: () -> Unit, block: MdBlock, vm: 
             }
         }
         if (texty || block.kind is MdBlockKind.Callout) {
+            // funktion: editor.blockfarbe
             Section("Farbe")
             ColorRow { name -> ColorDot(inlineColor(name, c.isDark), filled = false, label = name) { onDismiss(); vm.setBlockColor(block.id, name, background = false) } }
             ColorRow(remove = { onDismiss(); vm.setBlockColor(block.id, null, background = false) }) { name ->
                 ColorDot(inlineColor(name, c.isDark), filled = true, label = "$name Hintergrund") { onDismiss(); vm.setBlockColor(block.id, name, background = true) }
             }
+            Item("Farbe wiederholen", "Strg+Shift+H") { onDismiss(); vm.repeatBlockColor(block.id) }
         }
         HorizontalDivider(Modifier.padding(vertical = 4.dp), color = c.edgeSoft)
         Item("Duplizieren", "Strg+D") { onDismiss(); vm.duplicateBlock(block.id) }

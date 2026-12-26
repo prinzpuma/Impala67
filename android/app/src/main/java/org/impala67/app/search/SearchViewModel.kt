@@ -21,6 +21,8 @@ import org.impala67.app.core.Touches
 import org.impala67.app.search.SearchText.ACTIONS
 import org.impala67.app.search.SearchText.PAGES
 import org.impala67.app.search.SearchText.RECENT
+import org.impala67.app.search.SearchText.SETTINGS
+import org.impala67.app.settings.SettingsCatalog
 import java.util.TimeZone
 
 /** Treffer und der Text, zu dem sie gehören: Während des Tippens hinken sie kurz hinterher. */
@@ -34,9 +36,14 @@ data class SearchFound(val query: String, val sections: List<SearchSection>)
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
     private val query = MutableStateFlow("")
+    private val dark = MutableStateFlow(false)
 
     fun setQuery(text: String) {
         query.value = text
+    }
+
+    fun setDark(isDark: Boolean) {
+        dark.value = isDark
     }
 
     /** `null` bis zum ersten Ergebnis; sonst die Abschnitte (leer: „Nichts gefunden“) samt ihrem Suchtext. */
@@ -44,11 +51,12 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
         query.debounce { if (it.isBlank()) 0L else DEBOUNCE_MS },
         // Nur Seiten, Chats und Karten, gesammelt: Ein Sync meldet Hunderte Änderungen, und jede suchte neu.
         store.changes.filter { it.everything || RELEVANT(it) }.map { }.debounce(CHANGES_MS).onStart { emit(Unit) },
-    ) { text, _ -> text }
-        .mapLatest { text -> withContext(Dispatchers.IO) { SearchFound(text, load(text)) } }
+        dark,
+    ) { text, _, isDark -> text to isDark }
+        .mapLatest { (text, isDark) -> withContext(Dispatchers.IO) { SearchFound(text, load(text, isDark)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun load(text: String): List<SearchSection> {
+    private fun load(text: String, isDark: Boolean): List<SearchSection> {
         val core = store.core
         val ql = text.trim()
         val offset = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
@@ -60,11 +68,13 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
         }
         // Ohne Suchtext die letzten drei, sonst Titel- und Inhaltstreffer (search.js).
         val chats = core.paletteChats(ql, true, if (ql.isEmpty()) 3u else 5u).map(SearchRow::Chat)
-        val actions = SearchText.filteredActions(due, ql)
+        val settings = if (ql.isNotEmpty()) SettingsCatalog.search(ql).take(4).map(SearchRow::Setting) else emptyList()
+        val actions = SearchText.filteredActions(due, ql, isDark)
 
         return buildList {
             if (pages.isNotEmpty()) add(SearchSection(if (ql.isEmpty()) RECENT else PAGES, pages))
             if (chats.isNotEmpty()) add(SearchSection(SearchText.CHATS, chats))
+            if (settings.isNotEmpty()) add(SearchSection(SETTINGS, settings))
             if (actions.isNotEmpty()) add(SearchSection(ACTIONS, actions))
         }
     }

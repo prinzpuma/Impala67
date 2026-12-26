@@ -50,6 +50,8 @@ import org.impala67.app.notes.formatDate
 import org.impala67.app.notes.pageIconRes
 import org.impala67.app.notes.pageIconTint
 import org.impala67.app.notes.pageTitle
+import org.impala67.app.settings.SettingsCatalog
+import org.impala67.app.settings.iconRes
 import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
@@ -60,6 +62,7 @@ import org.impala67.app.ui.theme.TextSize
  * Ausschnitt, zuletzt bearbeitete Seiten ohne Suchbegriff und Schnell-Aktionen. Treffer und Aktionen
  * gehen nur über Callbacks; die Shell schließt die Suche selbst.
  */
+// funktion: shell.palette-einstellungen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
@@ -76,13 +79,16 @@ fun SearchScreen(
     val barState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
     val query = text.text.toString()
     val c = Impala.colors
+    val isDark = c.isDark
 
+    LaunchedEffect(isDark) { vm.setDark(isDark) }
     LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { vm.setQuery(it) } }
     val clear: @Composable () -> Unit = { ClearButton { text.edit { replace(0, length, "") } } }
 
     fun run(row: SearchRow) = when (row) {
         is SearchRow.Page -> onOpenPage(row.page.id)
         is SearchRow.Chat -> onOpenChat(row.chat.id)
+        is SearchRow.Setting -> onAction("setting:${row.item.section}")
         is SearchRow.Action -> onAction(row.id)
     }
 
@@ -148,6 +154,7 @@ fun SearchScreen(
                             when (row) {
                                 is SearchRow.Page -> PageRowItem(row, query) { run(row) }
                                 is SearchRow.Chat -> ChatRowItem(row, query) { run(row) }
+                                is SearchRow.Setting -> SettingRowItem(row, query) { run(row) }
                                 is SearchRow.Action -> ActionRowItem(row, query) { run(row) }
                             }
                         }
@@ -161,6 +168,7 @@ fun SearchScreen(
 private fun rowKey(row: SearchRow): String = when (row) {
     is SearchRow.Page -> "p-" + row.page.id
     is SearchRow.Chat -> "c-" + row.chat.id
+    is SearchRow.Setting -> "setting:${row.item.id}"
     is SearchRow.Action -> "a-" + row.id
 }
 
@@ -242,5 +250,21 @@ private fun ActionRowItem(row: SearchRow.Action, query: String, onClick: () -> U
         modifier = Modifier.clickable(onClick = onClick),
     ) {
         Text(highlight(row.label, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Einstellungszeile (Bereichssymbol, Bezeichnung mit Treffermarkierung, Beschreibung, Bereichsname). */
+@Composable
+private fun SettingRowItem(row: SearchRow.Setting, query: String, onClick: () -> Unit) {
+    val c = Impala.colors
+    val section = remember(row.item.section) { SettingsCatalog.section(row.item.section) }
+    ListItem(
+        supportingContent = if (row.item.description.isEmpty()) null else snippet(row.item.description, query),
+        leadingContent = { Icon(painterResource(section.iconRes), null, Modifier.size(18.dp), tint = c.text2) },
+        trailingContent = { Text(section.label, fontSize = TextSize.xs2, color = c.text2) },
+        colors = ListItemDefaults.colors(containerColor = c.panel),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(highlight(row.item.label, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

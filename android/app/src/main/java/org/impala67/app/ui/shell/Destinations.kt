@@ -17,7 +17,9 @@ import org.impala67.app.library.LibraryScreen
 import org.impala67.app.notes.ArchiveScreen
 import org.impala67.app.notes.TrashScreen
 import org.impala67.app.search.SearchScreen
+import kotlinx.coroutines.launch
 import org.impala67.app.settings.DevicePrefs
+import org.impala67.app.settings.ThemeMode
 import org.impala67.app.study.CardArchiveScreen
 import org.impala67.app.study.CardBrowserScreen
 import org.impala67.app.sync.ConflictsScreen
@@ -26,6 +28,7 @@ import org.impala67.app.study.StudyScreen
 import org.impala67.app.study.stats.StatsScreen
 import org.impala67.app.graph.GraphScreen
 import org.impala67.app.library.PdfViewer
+import org.impala67.app.ui.theme.Impala
 
 /** Alle Ziele der App: welche Route welchen Bildschirm zeigt. */
 fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, prefs: DevicePrefs) {
@@ -80,6 +83,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
         PdfViewer(store, it.fileId, it.title, onToggleFullscreen = { nav.immersive = !nav.immersive })
     }
     entry<SearchRoute> {
+        val isDark = Impala.colors.isDark
         SearchScreen(
             store,
             onOpenPage = { id ->
@@ -89,7 +93,15 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
                 if (newTab) nav.openNewTab(id) else nav.open(PageRoute(id))
             },
             onOpenChat = { id -> nav.searchInNewTab = false; nav.back(); nav.openChatTab(id) },
-            onAction = { nav.searchInNewTab = false; nav.back(); nav.action(it) },
+            onAction = { id ->
+                nav.searchInNewTab = false
+                nav.back()
+                if (id == "toggle-theme") {
+                    nav.scope.launch { prefs.setThemeMode(if (isDark) ThemeMode.LIGHT else ThemeMode.DARK) }
+                } else {
+                    nav.action(id)
+                }
+            },
             onClose = { nav.searchInNewTab = false; nav.back() },
         )
     }

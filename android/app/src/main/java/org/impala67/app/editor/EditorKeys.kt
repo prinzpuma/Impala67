@@ -37,6 +37,7 @@ internal fun EditorViewModel.handleBlockKey(
             else -> null
         }
         if (type != null) { turnInto(id, type); return true }
+        if (e.key == Key.H) { repeatBlockColor(id); return true }
         if (e.key == Key.DirectionUp) { moveBlock(id, -1); return true }
         if (e.key == Key.DirectionDown) { moveBlock(id, 1); return true }
         return false

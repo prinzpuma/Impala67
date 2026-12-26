@@ -44,11 +44,13 @@ data class ProviderDraft(val name: String, val base: String, val key: String)
 data class SettingsDrafts(
     val userName: String? = null,
     val homeTopics: String? = null,
+    val customInstructions: String? = null,
     val providers: Map<String, ProviderDraft> = emptyMap(),
 ) {
     fun isDirtyAgainst(s: SettingsValues): Boolean {
         if (userName != null && userName.trim() != s.userName.trim()) return true
         if (homeTopics != null && homeTopics.trim() != s.homeTopics.trim()) return true
+        if (customInstructions != null && customInstructions != s.customInstructions) return true
         return providers.any { (id, d) ->
             val p = s.providers.firstOrNull { it.id == id } ?: return@any false
             d.name != p.name || d.base != p.base || d.key != p.key
@@ -99,6 +101,11 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         _drafts.update { it.copy(homeTopics = if (stored != null && text.trim() == stored.trim()) null else text) }
     }
 
+    fun setCustomInstructionsDraft(value: String) {
+        val stored = values.value?.customInstructions
+        _drafts.update { it.copy(customInstructions = if (stored != null && value == stored) null else value) }
+    }
+
     fun setProviderDraft(provider: AiProvider, name: String, base: String, key: String) {
         val dirty = name != provider.name || base != provider.base || key != provider.key
         _drafts.update { d ->
@@ -116,6 +123,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         val snapshot = _drafts.value
         val nameDirty = snapshot.userName != null && snapshot.userName.trim() != current.userName.trim()
         val topicsDirty = snapshot.homeTopics != null && snapshot.homeTopics.trim() != current.homeTopics.trim()
+        val instructionsDirty = snapshot.customInstructions != null && snapshot.customInstructions != current.customInstructions
         val dirtyProviders = snapshot.providers.filter { (id, d) ->
             val p = current.providers.firstOrNull { it.id == id } ?: return@filter false
             d.name != p.name || d.base != p.base || d.key != p.key
@@ -123,6 +131,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         val fields = mutableMapOf<String, Any>()
         if (nameDirty) fields["homeUserName"] = snapshot.userName!!.trim()
         if (topicsDirty) fields["homeArticleTopics"] = snapshot.homeTopics!!.trim()
+        if (instructionsDirty) fields["customInstructions"] = snapshot.customInstructions!!
         if (dirtyProviders.isNotEmpty()) {
             val updated = current.providers.map { p ->
                 val d = dirtyProviders[p.id] ?: return@map p
@@ -134,11 +143,12 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
             _drafts.value = SettingsDrafts()
             return
         }
-        val changedGroups = listOf(nameDirty, topicsDirty, dirtyProviders.isNotEmpty()).count { it }
+        val changedGroups = listOf(nameDirty, topicsDirty, instructionsDirty, dirtyProviders.isNotEmpty()).count { it }
         val done = when {
             changedGroups > 1 -> "Einstellungen gespeichert."
             nameDirty -> "Name gespeichert."
             topicsDirty -> "Themen gespeichert."
+            instructionsDirty -> "Anweisungen gespeichert."
             dirtyProviders.size > 1 -> "Quellen gespeichert."
             else -> "Quelle gespeichert."
         }
@@ -153,6 +163,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
             current.copy(
                 userName = if (current.userName == snapshot.userName) null else current.userName,
                 homeTopics = if (current.homeTopics == snapshot.homeTopics) null else current.homeTopics,
+                customInstructions = if (current.customInstructions == snapshot.customInstructions) null else current.customInstructions,
                 providers = current.providers.filter { (id, d) -> snapshot.providers[id] != d },
             )
         }
@@ -187,7 +198,16 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
 
     fun setAlwaysSendTools(on: Boolean) = patch(mapOf("alwaysSendTools" to on))
 
-    fun saveCustomInstructions(text: String) = patch(mapOf("customInstructions" to text), "Anweisungen gespeichert.")
+    fun saveCustomInstructions(text: String) {
+        val current = values.value?.customInstructions
+        if (current != null && text == current) {
+            _drafts.update { if (it.customInstructions == text) it.copy(customInstructions = null) else it }
+            return
+        }
+        patch(mapOf("customInstructions" to text), "Anweisungen gespeichert.") {
+            _drafts.update { if (it.customInstructions == text) it.copy(customInstructions = null) else it }
+        }
+    }
 
     /** „Automatisch sichern“ (`handleDriveAutomation` der PWA): festes Intervall … */
     fun setDriveInterval(min: Int, label: String) =

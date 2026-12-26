@@ -27,6 +27,7 @@ import org.impala67.app.ui.theme.Space
 @Composable
 fun AiSettings(vm: SettingsViewModel, onOpenSection: (String) -> Unit = {}) {
     val values by vm.values.collectAsStateWithLifecycle()
+    val drafts by vm.drafts.collectAsStateWithLifecycle()
     val s = values
     var focusSource by remember { mutableStateOf("" to 0) }
 
@@ -41,7 +42,13 @@ fun AiSettings(vm: SettingsViewModel, onOpenSection: (String) -> Unit = {}) {
         AiSourcesGroup(vm, s, focusId = focusSource.first, focusTick = focusSource.second)
     }
     SettingsGroup("Verhalten") {
-        CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }
+        val storedInstructions = s?.customInstructions ?: ""
+        CustomInstructionsField(
+            value = drafts.customInstructions ?: storedInstructions,
+            onValueChange = vm::setCustomInstructionsDraft,
+            stored = storedInstructions,
+            onSave = vm::saveCustomInstructions,
+        )
         SettingsItemSwitch("ai-tools", s?.alwaysSendTools ?: true) { vm.setAlwaysSendTools(it) }
     }
     SettingsGroup("Lokale KI", footnote = "Läuft direkt auf dem Gerät; deine Inhalte verlassen dafür das Gerät nicht.") {
@@ -90,16 +97,21 @@ private fun SemanticSearchRow() {
 }
 
 /**
- * Eigene Anweisungen: mehrzeilig mit eigener Speichern-Schaltfläche, wie die Speichern-Leiste der PWA.
+ * Eigene Anweisungen: mehrzeilig mit eigener Speichern-Schaltfläche und Anbindung an die globale Speichern-Leiste.
  */
+// funktion: einstellungen.speichern-leiste
 @Composable
-private fun CustomInstructionsField(stored: String, onSave: (String) -> Unit) {
-    var text by remember(stored) { mutableStateOf(stored) }
-    val dirty = text != stored
+private fun CustomInstructionsField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    stored: String,
+    onSave: (String) -> Unit,
+) {
+    val dirty = value != stored
     val item = SettingsCatalog.item("ai-instructions")
     OutlinedTextField(
-        value = text,
-        onValueChange = { text = it },
+        value = value,
+        onValueChange = onValueChange,
         label = { Text(item.label) },
         placeholder = { Text("Optional") },
         supportingText = { Text(item.description) },
@@ -108,7 +120,7 @@ private fun CustomInstructionsField(stored: String, onSave: (String) -> Unit) {
     )
     if (dirty) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Space.s2), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = { onSave(text) }) { Text("Speichern") }
+            TextButton(onClick = { onSave(value) }) { Text("Speichern") }
         }
     }
 }

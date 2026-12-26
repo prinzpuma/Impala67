@@ -61,6 +61,8 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     /** Auswahl im aktiven Textfeld (für Formate aus Tasten und Werkzeugleiste). */
     internal var selectionStart = 0; private set
     internal var selectionEnd = 0; private set
+    /** Zuletzt gewählte Blockfarbe (Strg+Shift+H / „Farbe wiederholen“, Standard wie `lastColor` in web/editor.js). */
+    internal var lastBlockColor: Pair<String?, Boolean> = "yellow" to true
 
     val header: StateFlow<PageHeaderData?> = store.query(viewModelScope, Touches.page(pageId)) { core ->
         val page = core.page(pageId)

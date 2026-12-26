@@ -141,14 +141,21 @@ internal fun EditorViewModel.turnInto(id: String, to: TurnInto) {
 }
 
 /** Farbe setzen: Text- und Hintergrundfarbe schließen sich aus; [name] `null` entfernt beide. */
-internal fun EditorViewModel.setBlockColor(id: String, name: String?, background: Boolean) = mutate(true) { list ->
-    list.map {
-        if (it.id != id) it
-        else if (name == null) it.copy(textColor = null, bgColor = null)
-        else if (background) it.copy(textColor = null, bgColor = name)
-        else it.copy(textColor = name, bgColor = null)
+internal fun EditorViewModel.setBlockColor(id: String, name: String?, background: Boolean) {
+    if (name != null) lastBlockColor = name to background
+    mutate(true) { list ->
+        list.map {
+            if (it.id != id) it
+            else if (name == null) it.copy(textColor = null, bgColor = null)
+            else if (background) it.copy(textColor = null, bgColor = name)
+            else it.copy(textColor = name, bgColor = null)
+        }
     }
 }
+
+/** Letzte Blockfarbe erneut anwenden (Strg+Shift+H / „Farbe wiederholen“). */
+internal fun EditorViewModel.repeatBlockColor(id: String) =
+    setBlockColor(id, lastBlockColor.first, lastBlockColor.second)
 
 /** Kopie direkt darunter; auch verschachtelte Blöcke bekommen neue IDs. */
 internal fun EditorViewModel.duplicateBlock(id: String) { run(MdCommand.Duplicate(id)) }

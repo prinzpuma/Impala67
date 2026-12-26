@@ -15,10 +15,11 @@ import uniffi.impala_ffi.searchFilterActions
 import uniffi.impala_ffi.searchHighlightRanges
 import uniffi.impala_ffi.searchPreview
 
-/** Ein Eintrag der Suche: Seite mit Ausschnitt, Chat oder Schnell-Aktion (Ids wie in web/search.js). */
+/** Ein Eintrag der Suche: Seite mit Ausschnitt, Chat, Einstellung oder Schnell-Aktion (Ids wie in web/search.js). */
 sealed interface SearchRow {
     data class Page(val page: PageSummary, val archived: Boolean, val snippet: String) : SearchRow
     data class Chat(val chat: ChatInfo) : SearchRow
+    data class Setting(val item: uniffi.impala_ffi.SettingsItemDef) : SearchRow
     data class Action(val id: String, val label: String, @DrawableRes val icon: Int) : SearchRow
 }
 
@@ -32,20 +33,23 @@ object SearchText {
     const val RECENT = "Zuletzt bearbeitet"
     const val PAGES = "Seiten"
     const val CHATS = "Chats"
+    const val SETTINGS = "Einstellungen"
     const val ACTIONS = "Aktionen"
     const val ACTION_KIND = "Aktion"
 
     /** Ausschnitt wie in search.js über den Rust-Kern (`searchPreview`). */
     fun snippet(raw: String): String = searchPreview(raw)
 
-    /**
-     * Schnell-Aktionen. Die Ids löst die Shell aus; „Helles/Dunkles Design“ entfällt, weil die App dem
-     * System folgt (PORTING.md § 3).
-     */
-    fun actions(dueCards: Int): List<SearchRow.Action> = listOf(
+    /** Schnell-Aktionen. Die Ids löst die Shell aus. */
+    fun actions(dueCards: Int, isDark: Boolean = false): List<SearchRow.Action> = listOf(
         SearchRow.Action("newpage", "Neue Seite", R.drawable.ic_i_plus),
         SearchRow.Action("cards", "Karten wiederholen" + (if (dueCards > 0) " — $dueCards fällig" else ""), R.drawable.ic_i_cards),
         SearchRow.Action("cards-manage", "Karten verwalten", R.drawable.ic_i_cards),
+        SearchRow.Action(
+            "toggle-theme",
+            if (isDark) "Helles Design" else "Dunkles Design",
+            if (isDark) R.drawable.ic_i_sun else R.drawable.ic_i_moon,
+        ),
         SearchRow.Action("daily", "Daily Note von heute öffnen", R.drawable.ic_i_calendar),
         SearchRow.Action("daily-calendar", "Daily-Notes-Kalender öffnen", R.drawable.ic_i_calendar),
         SearchRow.Action("archive", "Archiv in Bibliothek öffnen", R.drawable.ic_i_archive),
@@ -55,8 +59,8 @@ object SearchText {
     )
 
     /** Filtert Schnell-Aktionen über den Rust-Kern (`searchFilterActions`). */
-    fun filteredActions(dueCards: Int, query: String): List<SearchRow.Action> {
-        val all = actions(dueCards)
+    fun filteredActions(dueCards: Int, query: String, isDark: Boolean = false): List<SearchRow.Action> {
+        val all = actions(dueCards, isDark)
         val matchedIds = searchFilterActions(
             all.map { PaletteActionDef(id = it.id, label = it.label) },
             query,

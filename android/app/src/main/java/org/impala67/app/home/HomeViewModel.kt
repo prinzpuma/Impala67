@@ -41,11 +41,14 @@ import java.util.TimeZone
 /** Sammelt die Daten der Startseite (in der PWA: `renderHome` in render.js). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
-    /** Neu zeichnen, wenn die Uhr Begrüßung oder „vor x Min.“ ändert. */
+    /** Minutentakt für Tageswechsel und Begrüßung. */
     private val minute = flow { while (true) { emit(System.currentTimeMillis()); delay(60_000) } }
 
     /** Fällige Karten, Karte des Tages und Lernzeit gelten je Kalendertag: um Mitternacht neu lesen. */
     private val today = minute.map { LocalDate.now() }.distinctUntilChanged()
+
+    /** Begrüßung nach Tageszeit; baut den Startseiten-Zustand nur beim Wechsel neu statt jede Minute. */
+    private val greeting = minute.map { HomeText.greeting() }.distinctUntilChanged()
 
     private fun <T> daily(relevant: (Changes) -> Boolean, read: (ImpalaCore) -> T): Flow<T> =
         today.flatMapLatest { store.reads(relevant, read) }
@@ -81,10 +84,10 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
         combine(learning.filterNotNull(), studyDays, prefs.weekGoalMinutes) { l, s, goal ->
             StudyTime(s.days, s.land, s.month, weekMin = l.week().sum() / 60.0, goalMin = goal, streak = l.streakDays())
         },
-        articles, minute,
-    ) { p, c, time, (name, article), _ ->
+        articles, greeting,
+    ) { p, c, time, (name, article), greetingText ->
         HomeState(
-            greeting = HomeText.greeting(), name = name, conflictCount = p.conflicts, sheets = p.sheets, pins = p.pins,
+            greeting = greetingText, name = name, conflictCount = p.conflicts, sheets = p.sheets, pins = p.pins,
             open = c.open, openMin = c.openMin, hasCards = c.hasCards, recall = c.recall, time = time, article = article,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
