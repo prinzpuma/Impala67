@@ -63,7 +63,7 @@ fn konstante(name: &str) -> Option<Wert> {
         "pi" | "PI" | "π" => c::PI.into(),
         "e" | "E" => c::E.into(),
         "tau" => c::TAU.into(),
-        "phi" => 1.618_033_988_749_895.into(),
+        "phi" => ((1.0 + 5.0_f64.sqrt()) / 2.0).into(),
         "i" => I.into(),
         "Infinity" | "infinity" | "inf" | "Inf" => f64::INFINITY.into(),
         "NaN" => f64::NAN.into(),

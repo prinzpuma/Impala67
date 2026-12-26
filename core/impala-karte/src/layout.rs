@@ -191,7 +191,7 @@ fn top_of(outline: &[Vec<f32>], land: &Rect) -> [f32; 2] {
     let near = (land.w / 4.0).max(60.0);
     let top = outline
         .iter()
-        .flat_map(|l| l.chunks_exact(2))
+        .flat_map(|l| l.as_chunks::<2>().0)
         .filter(|p| (p[0] - mid).abs() < near)
         .map(|p| p[1])
         .fold(land.y - COAST.margin, f32::min);

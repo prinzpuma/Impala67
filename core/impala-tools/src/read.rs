@@ -221,10 +221,7 @@ impl Tools<'_> {
                 {
                     return false;
                 }
-                if !since.is_empty() && pg.updated() < since {
-                    return false;
-                }
-                true
+                since.is_empty() || pg.updated() >= since
             });
         }
         if sort_updated {
