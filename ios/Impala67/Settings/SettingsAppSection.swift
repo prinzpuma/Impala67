@@ -64,18 +64,22 @@ struct AppSection: View {
     }
 }
 
-/// „Für Entwickler → Performance-Profiler“ wie die PWA: Schalter, Einträge (neueste zuerst), Kopieren,
+/// „Für Entwickler → Performance-Profiler“ wie die PWA: Schalter, Umfang, Einträge (neueste zuerst), Kopieren,
 /// Teilen, Löschen in aufklappbarer SettingsDisclosure.
+// funktion: einstellungen.profiler-alle
 private struct ProfilerSection: View {
     @State private var isExpanded = false
     @State private var enabled = Profiler.shared.isEnabled
+    @State private var mode = Profiler.shared.mode
     @State private var records: [Profiler.Record] = Profiler.shared.snapshot()
     @State private var share: SharedFile?
     @State private var copied = false
 
     var body: some View {
         SettingsCardGroup(
-            footnote: "Nur Auffälligkeiten: Hänger über 100 ms, Fehler des Kerns, Sync- und KI-Fehler, langsamer Start. Alles bleibt auf diesem iPad."
+            footnote: mode == .all
+                ? "Alle Messpunkte: sämtliche gemessenen Vorgänge (auch unterhalb der Schwelle) sowie Hänger und Fehler. Alles bleibt auf diesem iPad."
+                : "Nur Probleme: Hänger über 100 ms, Fehler des Kerns, Sync- und KI-Fehler, langsamer Start. Alles bleibt auf diesem iPad."
         ) {
             SettingsDisclosure(
                 title: "Für Entwickler",
@@ -94,6 +98,27 @@ private struct ProfilerSection: View {
                     )
                 )
 
+                if enabled {
+                    SettingsDivider()
+                    SettingsRow(
+                        title: "Umfang",
+                        description: mode == .all
+                            ? "Alle gemessenen Vorgänge – auch schnelle unterhalb der Schwelle."
+                            : "Nur Hänger, Fehler und langsame Vorgänge."
+                    ) {
+                        SettingsSegmented(
+                            options: Profiler.Mode.allCases.map { ($0, $0.label) },
+                            selection: Binding(
+                                get: { mode },
+                                set: { next in
+                                    mode = next
+                                    Profiler.shared.setMode(next)
+                                }
+                            )
+                        )
+                    }
+                }
+
                 SettingsDivider()
                 DevBridgeRow()
                 SettingsDivider()
@@ -102,7 +127,12 @@ private struct ProfilerSection: View {
                 if enabled || !records.isEmpty {
                     SettingsDivider()
                     if records.isEmpty {
-                        SettingsRow(title: "Keine Auffälligkeiten", description: "Bisher traten keine Hänger oder Fehler auf.")
+                        SettingsRow(
+                            title: mode == .all ? "Keine Messpunkte" : "Keine Auffälligkeiten",
+                            description: mode == .all
+                                ? "Bisher wurden keine Vorgänge, Hänger oder Fehler erfasst."
+                                : "Bisher traten keine Hänger oder Fehler auf."
+                        )
                     } else {
                         ForEach(records.prefix(40)) { r in
                             ProfilerRow(record: r)
@@ -145,12 +175,14 @@ private struct ProfilerSection: View {
         .onChange(of: isExpanded) { _, open in if open { reload() } }
         .onChange(of: enabled) { _, _ in reload() }
         .onReceive(NotificationCenter.default.publisher(for: Profiler.didChangeNotification)) { _ in
+            mode = Profiler.shared.mode
             if isExpanded { reload() }
         }
         .sheet(item: $share) { ShareSheet(items: [$0.url]) }
     }
 
     private func reload() {
+        mode = Profiler.shared.mode
         records = Profiler.shared.snapshot()
         copied = false
     }

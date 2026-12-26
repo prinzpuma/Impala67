@@ -28,8 +28,21 @@ final class Profiler: @unchecked Sendable {
         var avgDurationMs: Double { count > 0 ? totalDurationMs / Double(count) : 0 }
     }
 
+    enum Mode: String, CaseIterable {
+        case problems
+        case all
+
+        var label: String {
+            switch self {
+            case .problems: "Nur Probleme"
+            case .all: "Alle Messpunkte"
+            }
+        }
+    }
+
     static let didChangeNotification = Notification.Name("ImpalaProfilerDidChange")
     static let enabledKey = "impala67PerformanceProfiler"
+    static let modeKey = "impala67PerformanceProfilerMode"
     private static let maxRecords = 180
 
     private let lock = NSLock()
@@ -41,12 +54,20 @@ final class Profiler: @unchecked Sendable {
     private var watchdog: HangWatchdog?
     /// Ansicht für den Kontext (setzt die Shell).
     private var currentScreen = "home"
+    /// Umfang der Aufzeichnung (`problems` = nur Auffälligkeiten, `all` = alle Messpunkte).
+    private var currentMode: Mode
     /// Kern-Aufruf, der gerade auf dem Hauptthread läuft (`attempt`), für die Zuordnung von Hängern.
     private var mainOp: String?
     /// Zusatzangaben für den Bericht (Sync-Stand, Kern, offenes Heft); setzt die App.
     var context: (@MainActor () -> [String: Any])?
 
+    private init() {
+        let raw = UserDefaults.standard.string(forKey: Self.modeKey)
+        currentMode = raw.flatMap { Mode(rawValue: $0) } ?? .problems
+    }
+
     var isEnabled: Bool { UserDefaults.standard.bool(forKey: Self.enabledKey) }
+    var mode: Mode { lock.withLock { currentMode } }
 
     /// Beim Start: gespeicherte Einträge laden und bei aktivem Profiler die Hänger-Erkennung starten.
     func start() {
@@ -57,6 +78,19 @@ final class Profiler: @unchecked Sendable {
     func setEnabled(_ on: Bool) {
         UserDefaults.standard.set(on, forKey: Self.enabledKey)
         updateWatchdog()
+    }
+
+    func setMode(_ next: Mode) {
+        let changed = lock.withLock {
+            guard currentMode != next else { return false }
+            currentMode = next
+            return true
+        }
+        UserDefaults.standard.set(next.rawValue, forKey: Self.modeKey)
+        guard changed else { return }
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: Self.didChangeNotification, object: nil)
+        }
     }
 
     func setScreen(_ screen: String) {
@@ -79,9 +113,9 @@ final class Profiler: @unchecked Sendable {
         record(kind: kind, name: name, message: message, durationMs: 0, source: "")
     }
 
-    /// Dauer einer Operation; protokolliert nur ab `thresholdMs` (wie `isAnomaly`).
+    /// Dauer einer Operation; im Modus `.problems` nur ab `thresholdMs`, im Modus `.all` immer.
     func operation(_ name: String, durationMs: Double, thresholdMs: Double) {
-        guard durationMs >= thresholdMs else { return }
+        guard mode == .all || durationMs >= thresholdMs else { return }
         record(kind: "operation", name: name, message: "", durationMs: durationMs, source: "")
     }
 
@@ -200,6 +234,7 @@ final class Profiler: @unchecked Sendable {
         let body: [String: Any] = [
             "context": extra,
             "app": "ipad",
+            "mode": mode.rawValue,
             "version": Self.version,
             "device": device.model + " · " + device.systemName + " " + device.systemVersion,
             "createdAt": ISO8601DateFormatter().string(from: Date()),

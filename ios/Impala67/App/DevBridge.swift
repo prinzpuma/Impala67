@@ -215,11 +215,18 @@ final class DevBridge {
             return diagnostics(core)
         case "impala_get_performance_trace":
             if let on = args["enable"] as? Bool { Profiler.shared.setEnabled(on) }
+            if let rawMode = args["mode"] as? String {
+                switch rawMode {
+                case "all": Profiler.shared.setMode(.all)
+                case "problems", "anomalies": Profiler.shared.setMode(.problems)
+                default: break
+                }
+            }
             let report = Profiler.shared.report()
             if args["clear"] as? Bool == true { Profiler.shared.clear() }
             var out = (try? JSONSerialization.jsonObject(with: Data(report.utf8))) as? [String: Any] ?? ["raw": report]
             out["enabled"] = Profiler.shared.isEnabled
-            if args["mode"] != nil { out["note"] = "Modus „Alle Messpunkte“ gibt es auf dem iPad noch nicht – nur Auffälligkeiten." }
+            out["mode"] = Profiler.shared.mode.rawValue
             return out
         case "impala_screenshot":
             return screenshot(scale: (args["scale"] as? Double) ?? 0.5)
