@@ -34,7 +34,7 @@
 		{ "id": "shell.heft-vollbild", "bereich": "shell", "titel": "Heft-Vollbild blendet Seitenleiste und Tabs aus", "android": "🟡 nur KI-Knopf", "ios": "prüfen" },
 
 		{ "id": "editor.oeffnen", "bereich": "editor", "titel": "Seite im Editor öffnen", "pwa": ["editor.js"], "leistung": { "ms": 100, "pwa": "editor.mount", "android": "editor:mount", "ios": "editor.mount" } },
-		{ "id": "editor.cover", "bereich": "editor", "titel": "Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild)", "android": "🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt" },
+		{ "id": "editor.cover", "bereich": "editor", "titel": "Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild)" },
 		{ "id": "editor.cover-bildsuche", "bereich": "editor", "titel": "Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI: cover_web.rs)", "pwa": ["cover-search.js"] },
 		{ "id": "ki.cover-bild", "bereich": "lernen", "titel": "KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – Agent im Kern (ToolExecutor::cover_image), MCP der PWA über tools.js setCoverImage, iPad über run_mcp_tool", "pwa": ["tools.js"] },
 		{ "id": "editor.vorlesungsuebersicht", "bereich": "editor", "titel": "Seitenmenü: Vorlesungsübersicht", "android": "❌", "ios": "prüfen" },
@@ -80,12 +80,12 @@
 		{ "id": "heft.arbeitsblatt", "bereich": "heft", "titel": "KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`)", "pwa": ["worksheet.js"] },
 
 		{ "id": "lernen.zeitstrahl", "bereich": "lernen", "titel": "KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank)", "pwa": ["zeitstrahl.js"], "android": "❌", "ios": "❌" },
-		{ "id": "lernen.aenderungskarte", "bereich": "lernen", "titel": "Änderungskarte „Änderungen anzeigen“ / Seiten-Diff", "pwa": ["diffTableHtml"], "android": "🟡", "ios": "❌" },
+		{ "id": "lernen.aenderungskarte", "bereich": "lernen", "titel": "Änderungskarte „Änderungen anzeigen“ / Seiten-Diff", "pwa": ["diffTableHtml"], "android": "🟡" },
 		{ "id": "lernen.leerer-chat", "bereich": "lernen", "titel": "Neuer Chat: nur die Überschrift, Eingabe unten wie im laufenden Chat", "pwa": ["chat-start"] },
 		{ "id": "lernen.chat-ablauf", "bereich": "lernen", "titel": "Chat: Gedanken und Werkzeuge als eine aufklappbare Pille („Nachgedacht · 3 Schritte“)", "pwa": ["flow-toggle"] },
 		{ "id": "lernen.chat-gruppen", "bereich": "lernen", "titel": "Chatliste nach Zeit gruppiert (Heute, Gestern, Letzte 7 Tage, Monat)", "pwa": ["chat-group"] },
 		{ "id": "lernen.vollbild-kopf", "bereich": "lernen", "titel": "Vollbild-Kopf „✦ Titel“ mit Status", "pwa": ["chat-fullscreen.js"], "android": "🟡", "ios": "🟡" },
-		{ "id": "lernen.modellwahl", "bereich": "lernen", "titel": "Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert", "android": "prüfen", "ios": "❌" },
+		{ "id": "lernen.modellwahl", "bereich": "lernen", "titel": "Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert", "android": "prüfen" },
 		{ "id": "lernen.karten-uebersicht", "bereich": "lernen", "titel": "Karteikarten-Startseite: heutiger Tag, Diagramm (jede Karte ein Strich, antippbar), Stapel einklappbar mit Ring-Startknopf", "pwa": ["anki-overview.js", "anki-diagram.js"] },
 		{ "id": "lernen.tagesportion", "bereich": "lernen", "titel": "Tagesportion (Standard 10 Karten, Lernoptionen), Rückstand wird über Tage verteilt, „Noch 10“", "pwa": ["studyMore"] },
 		{ "id": "lernen.karten-wiederholen", "bereich": "lernen", "titel": "Stapelmenü: „Heute Gelerntes wiederholen“ und „Alle Karten wiederholen“", "pwa": ["data-deckstudyrepeat"] },
@@ -112,12 +112,12 @@
 		{ "id": "einstellung.mcp-bridge", "bereich": "einstellungen", "titel": "MCP-Live-Bridge (Einstellung)", "android": "⚪ nur PWA und iPad" },
 		{ "id": "design.leseschrift-papier", "bereich": "einstellungen", "titel": "Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“", "pwa": ["--font-read", "--bar-pad", "impala67TabStyle"] },
 		{ "id": "design.dunkel-stil", "bereich": "einstellungen", "titel": "Dunkel-Stil in Darstellung: Auswahl zwischen Graphit (Standard), OLED, Schiefer und Charcoal mit Mini-Vorschaukarten (nur im dunklen Modus)", "pwa": ["impala67DarkStyle"] },
-		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–", "ios": "❌" },
+		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–" },
 		{ "id": "einstellungen.speicher-kontrolle", "bereich": "einstellungen", "titel": "Lokaler Speicher: Belegung und Speicher-Kontrolle mit „Aufräumen“ (Texte aus dem Kern)", "pwa": ["hydrateStorageUsage"] },
 		{ "id": "einstellung.shortcuts", "bereich": "einstellungen", "titel": "Tastenkürzel (unter App)", "android": "⚪ nur PWA", "ios": "⚪ nur PWA" },
 		{ "id": "einstellung.sync-advanced", "bereich": "einstellungen", "titel": "Google Client-ID (Einstellung)", "android": "⚪ liegt im Projekt", "ios": "⚪ liegt im Projekt" },
 		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Allgemein · Darstellung · KI · Lernen · Sync & Backup · App (seltene und heikle Punkte zugeklappt)", "pwa": ["SETTINGS_SECTIONS"] },
-		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
-		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" }
+		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"] },
+		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"] }
 	]
 }

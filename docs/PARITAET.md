@@ -64,7 +64,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | 🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt | ✅ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
 | Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
@@ -101,9 +100,9 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank) | ❌ | ❌ |
-| Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ❌ |
+| Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ✅ |
 | Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
-| Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
+| Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ✅ |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
@@ -120,9 +119,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
-| Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
-| Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
 | Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
 | Controller: Mit Controller lernen | ❌ fehlt | ✅ |
