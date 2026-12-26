@@ -47,8 +47,16 @@ fun trimHeftThumbnailCache() {
     HeftThumbnailCache.evictAll()
 }
 
-private fun thumbSig(data: HeftPageData): String =
-    "${data.id}|${data.height}|${data.strokes.size}|${data.strokes.lastOrNull()?.let(::strokeKey).orEmpty()}"
+/** Ändert sich mit jedem Strich der Seite, auch wenn ein älterer nur verschoben oder umgefärbt wurde. */
+private fun thumbSig(data: HeftPageData): String {
+    var h = 17L
+    for (s in data.strokes) h = (h * 31 + s.id.hashCode()) * 31 + strokeKey(s).hashCode()
+    return "${data.id}|${data.height}|${data.strokes.size}|$h"
+}
+
+/** Enthält das gerenderte Bild genau die Striche dieser Seite? Nach einer Änderung steht kurz noch das alte da. */
+private fun StrokeLayerSnapshot.shows(data: HeftPageData): Boolean =
+    drawnKeys.size == data.strokes.size && data.strokes.all { drawnKeys[it.id] == strokeKey(it) }
 
 /**
  * Zuletzt angesehene Heftseite je Heft (in der PWA `HEFT.lastPage`, dort `impala67HeftPos`): Gerätewahl,
@@ -102,7 +110,7 @@ fun PageSketch(
 ) {
     val ink = Impala.colors.accent
     val key = cacheKey ?: data?.id
-    val sig = data?.let(::thumbSig)
+    val sig = remember(data) { data?.let(::thumbSig) }
     val cached = if (key != null && sig != null) HeftThumbnailCache.get(key, sig) else null
     val layer = if (data != null && data.strokes.isNotEmpty() && cached == null) {
         val cache = remember(key) { StrokeCache() }
@@ -111,10 +119,10 @@ fun PageSketch(
         null
     }
     val strokeImage = cached?.image ?: layer?.image
-    LaunchedEffect(key, sig, layer?.image) {
+    LaunchedEffect(key, sig, layer) {
         val img = layer?.image
-        if (key != null && sig != null && img != null && HeftThumbnailCache.get(key, sig) == null) {
-            // Eigene unveränderliche Kopie: PageStrokeLayer nutzt wiederverwendbare Doppelpuffer.
+        if (key != null && sig != null && img != null && layer.shows(data) && HeftThumbnailCache.get(key, sig) == null) {
+            // Eigene unveränderliche Kopie: PageStrokeLayer nutzt wiederverwendbare Puffer.
             val copy = withContext(Dispatchers.Default) {
                 runCatching { img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)?.apply { prepareToDraw() }?.asImageBitmap() }.getOrNull()
             }

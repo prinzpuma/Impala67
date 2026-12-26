@@ -203,6 +203,13 @@ impl ImpalaCore {
         let snapshot = self.read_locked().model.checkpoint_snapshot();
         let prepared = self.with_storage(|st| snapshot.prepare(st))?;
         let saved = match prepared {
+            // Zwischen Schnappschuss und Prüfung kam ein eigenes Event dazu: kein fremdes Log, sondern
+            // ein überholter Schnappschuss. Dann unter der Sperre neu, wie in `commit_checkpoint`.
+            CheckpointPrep::Done(CheckpointSave::Stale) => {
+                let mut guard = self.lock();
+                let inner = &mut guard.session;
+                inner.model.save_checkpoint(&mut inner.storage)?
+            }
             CheckpointPrep::Done(result) => result,
             CheckpointPrep::Draft(draft) => {
                 let mut guard = self.lock();

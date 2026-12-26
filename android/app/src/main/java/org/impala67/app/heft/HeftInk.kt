@@ -6,11 +6,13 @@ import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.ink.brush.Brush
 import androidx.ink.brush.InputToolType
@@ -142,25 +144,33 @@ class StrokeLayerSnapshot(
 )
 
 /**
- * Zwischengespeicherte Ping-Pong-Doppelpuffer-Bitmaps der gesetzten Striche einer Seite (ohne
- * `pending`, `erased`, `moving`). Rendert auf einem Hintergrund-Thread in den gerade nicht sichtbaren
- * Puffer: kein `bitmap.copy()` pro Strich, neue Striche werden angehängt, beim Radieren oder Greifen
- * mit dem Lasso wird nur das betroffene Teilrechteck (`dirty`) gelöscht und neu gezeichnet.
+ * Zwischengespeicherte Bitmap-Puffer der gesetzten Striche einer Seite (ohne `pending`, `erased`,
+ * `moving`). Rendert auf einem Hintergrund-Thread in einen Puffer, den die Oberfläche weder zeigt
+ * ([displayed]) noch gleich zeigen wird ([offered]): kein `bitmap.copy()` pro Strich, neue Striche
+ * werden angehängt, beim Radieren oder Greifen mit dem Lasso wird nur das betroffene Teilrechteck
+ * (`dirty`) gelöscht und neu gezeichnet. Meist genügen zwei Puffer; ein dritter entsteht nur, wenn
+ * ein neuer Stand fertig werden soll, bevor der letzte auf dem Bildschirm ist.
  */
 class PageStrokeLayer {
     private class DrawnStroke(val id: String, val key: String, val bounds: RectF)
+    private class Buffer(val bitmap: Bitmap) {
+        val canvas = android.graphics.Canvas(bitmap)
+        val drawn = ArrayList<DrawnStroke>()
+    }
 
     private val mutex = Mutex()
     /** Eigener Renderer je Seite (unter [mutex]): mehrere Seiten rendern gleichzeitig. */
     private val renderer by lazy { CanvasStrokeRenderer.create() }
-    private val buffers = arrayOfNulls<Bitmap>(2)
-    private val canvases = arrayOfNulls<android.graphics.Canvas>(2)
-    private val drawn = arrayOf(ArrayList<DrawnStroke>(), ArrayList<DrawnStroke>())
-    private var front = 0
+    private val buffers = ArrayList<Buffer>(3)
+    /** Zuletzt fertig gerendert; gehört zu [current]. */
+    private var latest: Buffer? = null
     private var width = 0
     private var height = 0
     @Volatile private var released = false
     @Volatile private var current = StrokeLayerSnapshot()
+    /** Vom Hauptthread gesetzt: der Stand, den die Oberfläche zeigt, und der zuletzt übergebene. */
+    @Volatile var displayed: StrokeLayerSnapshot? = null
+    @Volatile var offered: StrokeLayerSnapshot? = null
 
     // funktion: heft.strich
     suspend fun render(strokes: List<HeftStroke>, cache: StrokeCache, targetWidth: Int, pageH: Float): StrokeLayerSnapshot =
@@ -173,13 +183,8 @@ class PageStrokeLayer {
         }
 
     private fun clearBuffers() {
-        buffers[0] = null
-        buffers[1] = null
-        canvases[0] = null
-        canvases[1] = null
-        drawn[0].clear()
-        drawn[1].clear()
-        front = 0
+        buffers.clear()
+        latest = null
         width = 0
         height = 0
     }
@@ -201,23 +206,19 @@ class PageStrokeLayer {
             width = targetWidth
             height = targetHeight
         }
-        val frontDrawn = drawn[front]
-        if (buffers[front] != null && resolved.size == frontDrawn.size &&
-            frontDrawn.indices.all { i -> resolved[i].first == frontDrawn[i].id && resolved[i].second.key == frontDrawn[i].key }
+        val done = latest?.drawn
+        if (done != null && resolved.size == done.size &&
+            done.indices.all { i -> resolved[i].first == done[i].id && resolved[i].second.key == done[i].key }
         ) {
             return current
         }
 
-        val target = 1 - front
-        if (buffers[target] == null) {
-            val fresh = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)
-            buffers[target] = fresh
-            canvases[target] = android.graphics.Canvas(fresh)
-            drawn[target].clear()
-        }
-        val bmp = buffers[target] ?: return current
-        val native = canvases[target] ?: return current
-        val targetDrawn = drawn[target]
+        val inUse = listOfNotNull(displayed?.image?.asAndroidBitmap(), offered?.image?.asAndroidBitmap())
+        val target = buffers.firstOrNull { b -> inUse.none { it === b.bitmap } }
+            ?: Buffer(Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888)).also { buffers += it }
+        val bmp = target.bitmap
+        val native = target.canvas
+        val targetDrawn = target.drawn
         val prefixMatches = resolved.size >= targetDrawn.size &&
             targetDrawn.indices.all { i -> resolved[i].first == targetDrawn[i].id && resolved[i].second.key == targetDrawn[i].key }
         val k = targetWidth / HeftPage.WIDTH
@@ -269,7 +270,7 @@ class PageStrokeLayer {
             return current
         }
         bmp.prepareToDraw()
-        front = target
+        latest = target
         val keys = HashMap<String, String>(targetDrawn.size).apply { for (d in targetDrawn) put(d.id, d.key) }
         current = StrokeLayerSnapshot(bmp.asImageBitmap(), keys)
         return current
@@ -324,7 +325,12 @@ fun rememberStrokeLayer(strokes: List<HeftStroke>, cache: StrokeCache, targetWid
     DisposableEffect(layer) { onDispose { layer.release() } }
     var snapshot by remember { mutableStateOf(StrokeLayerSnapshot()) }
     LaunchedEffect(strokes, targetWidth, pageH) {
-        snapshot = layer.render(strokes, cache, targetWidth, pageH)
+        val next = layer.render(strokes, cache, targetWidth, pageH)
+        layer.offered = next
+        snapshot = next
     }
-    return snapshot
+    // Erst wenn die Oberfläche den neuen Stand übernommen hat, wird der Puffer des alten frei.
+    val shown = snapshot
+    SideEffect { layer.displayed = shown }
+    return shown
 }
