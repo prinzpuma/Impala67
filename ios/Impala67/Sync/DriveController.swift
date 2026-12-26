@@ -2,6 +2,13 @@ import Foundation
 import Observation
 import UIKit
 
+/// Ergebnis- oder Fehlermeldung eines Drive-Durchgangs für Toasts in der UI.
+struct DriveNotice: Equatable {
+    let id = UUID()
+    let text: String
+    let isError: Bool
+}
+
 /// Google-Drive-Backup (web/drive.js, `DriveController.kt`): Ablauf, Formate und Konflikte im Rust-Kern
 /// (`DriveSync`); hier nur Anmeldung (`GoogleOAuth`), Token-Erneuerung und Timer. Wie Android erneuert
 /// das iPad das Token still über das Refresh-Token im Schlüsselbund, solange die Zustimmung besteht.
@@ -21,6 +28,8 @@ final class DriveController {
     private(set) var lastOk: String?
     /// Letzte Meldung (Fehler oder Ergebnis), sonst leer.
     private(set) var message = ""
+    /// Letzte Toast-Meldung (Fehler oder Abschluss eines bewussten Durchgangs).
+    private(set) var lastNotice: DriveNotice?
     private(set) var storage: DriveStorage?
 
     /// Ohne iOS-Client-ID in `project.yml` lässt sich nicht anmelden.
@@ -61,7 +70,7 @@ final class DriveController {
     func onForeground() {
         foreground = true
         guard connected else { return }
-        Task { await sync() }
+        Task { await sync(userInitiated: false) }
         startInterval()
     }
 
@@ -92,13 +101,22 @@ final class DriveController {
             let t = try await GoogleOAuth.exchange(callback: callback, attempt: attempt)
             tokens.remember(t)
         } catch GoogleOAuth.Failure.cancelled {
-            return "Anmeldung abgebrochen."
+            let reason = "Anmeldung abgebrochen."
+            emitNotice(reason, isError: true)
+            return reason
         } catch GoogleOAuth.Failure.invalid(let reason) {
+            emitNotice("Google Drive: \(reason)", isError: true)
             return reason
         } catch {
-            return error.localizedDescription
+            let reason = error.localizedDescription
+            emitNotice("Google Drive: \(reason)", isError: true)
+            return reason
         }
-        guard let current = ensureDrive(force: true) else { return "Google-Anmeldung fehlgeschlagen." }
+        guard let current = ensureDrive(force: true) else {
+            let reason = "Google-Anmeldung fehlgeschlagen."
+            emitNotice(reason, isError: true)
+            return reason
+        }
         let fetched = (try? await Task.detached { try current.accountEmail() }.value) ?? nil
         let newEmail = fetched ?? ""
         // Anderes Konto: sonst gälte alles als schon hochgeladen (siehe `reset_state`).
@@ -147,11 +165,14 @@ final class DriveController {
 
     /// „Jetzt synchronisieren“ bzw. ein Timer-Durchgang. Läuft schon einer, passiert nichts.
     /// `restore`: „Aus Drive wiederherstellen“ – holt alles Fehlende, auch im Backup-Modus.
-    func sync(restore: Bool = false) async { await run(restore: restore, storage: true) }
+    func sync(restore: Bool = false, userInitiated: Bool = true) async {
+        await run(restore: restore, storage: true, userInitiated: userInitiated)
+    }
 
     /// `storage`: danach auch die Speicherbelegung neu abfragen (mehrere Anfragen an Drive).
-    private func run(restore: Bool, storage: Bool) async {
+    private func run(restore: Bool, storage: Bool, userInitiated: Bool) async {
         guard let current = ensureDrive(), !running else { return }
+        let wasNeedsLogin = needsLogin
         running = true
         progress = ""
         fraction = nil
@@ -174,6 +195,9 @@ final class DriveController {
             let conflicts = report.conflicts > 0 ? " · \(report.conflicts) Konflikt(e)" : ""
             needsLogin = false
             message = report.label + conflicts + clock
+            if userInitiated || report.clockWarningMinutes != nil {
+                lastNotice = Self.notice(for: report, restore: restore)
+            }
             // Konto nachtragen, falls es bei der Anmeldung unbekannt blieb: Nur damit fällt ein Kontowechsel auf.
             if email.isEmpty, let known = try? await Task.detached(operation: { try current.accountEmail() }).value {
                 email = known
@@ -181,11 +205,22 @@ final class DriveController {
             }
         } catch DriveFailure.SessionExpired {
             needsLogin = true
+            message = "Sitzung abgelaufen — bitte erneut anmelden."
+            if userInitiated || !wasNeedsLogin {
+                emitNotice("Google Drive: Sitzung abgelaufen — bitte erneut anmelden.", isError: true)
+            }
         } catch DriveFailure.Stopped {
         } catch let DriveFailure.Failed(reason, _, offline) {
             message = offline ? "Offline · wartet" : reason
+            if userInitiated {
+                emitNotice(offline ? "Google Drive: offline — Änderungen warten." : "Google Drive fehlgeschlagen: \(reason)", isError: true)
+            }
         } catch {
-            message = String(describing: error)
+            let text = error.localizedDescription.isEmpty ? "Unbekannter Fehler." : error.localizedDescription
+            message = text
+            if userInitiated {
+                emitNotice("Google Drive fehlgeschlagen: \(text)", isError: true)
+            }
         }
         ticker.cancel()
         running = false
@@ -255,7 +290,7 @@ final class DriveController {
                 self.syncAgain = true
             } else {
                 // Eigener Auftrag: Die nächste Änderung stellt nur den Timer neu und bricht keinen Sync ab.
-                Task { await self.run(restore: false, storage: false) }
+                Task { await self.run(restore: false, storage: false, userInitiated: false) }
             }
         }
     }
@@ -268,9 +303,51 @@ final class DriveController {
                 guard let ms = self?.intervalUsed else { return }
                 try? await Task.sleep(for: .milliseconds(Int(ms)))
                 guard !Task.isCancelled, let self else { return }
-                if self.foreground { await self.sync() }
+                if self.foreground { await self.sync(userInitiated: false) }
             }
         }
+    }
+
+    private func emitNotice(_ text: String, isError: Bool) {
+        lastNotice = DriveNotice(text: text, isError: isError)
+    }
+
+    private static func notice(for report: DriveReport, restore: Bool) -> DriveNotice {
+        let base: String
+        if restore {
+            if report.imported > 0 {
+                let changes = report.imported == 1 ? "1 Änderung" : "\(report.imported) Änderungen"
+                base = "Google Drive: \(changes) wiederhergestellt."
+            } else if report.filesDownloaded > 0 {
+                let files = report.filesDownloaded == 1 ? "1 Datei" : "\(report.filesDownloaded) Dateien"
+                base = "Google Drive: \(files) wiederhergestellt."
+            } else {
+                base = "Google Drive: keine Änderungen zum Wiederherstellen."
+            }
+        } else if report.imported > 0 && (report.uploaded > 0 || report.filesUploaded > 0) {
+            let changes = report.imported == 1 ? "1 Änderung" : "\(report.imported) Änderungen"
+            base = "Google Drive: gesichert, \(changes) übernommen."
+        } else if report.imported > 0 {
+            let changes = report.imported == 1 ? "1 Änderung" : "\(report.imported) Änderungen"
+            base = "Google Drive: \(changes) übernommen."
+        } else if report.uploaded > 0 || report.filesUploaded > 0 {
+            base = "Google Drive: gesichert."
+        } else if report.filesDownloaded > 0 {
+            let files = report.filesDownloaded == 1 ? "1 Datei" : "\(report.filesDownloaded) Dateien"
+            base = "Google Drive: \(files) übernommen."
+        } else {
+            base = "Google Drive: keine Änderungen."
+        }
+        var parts = [base]
+        var isError = false
+        if report.conflicts > 0 {
+            parts.append(report.conflicts == 1 ? "1 Konflikt." : "\(report.conflicts) Konflikte.")
+        }
+        if let minutes = report.clockWarningMinutes {
+            parts.append("Geräteuhr weicht \(minutes) Min ab — bitte Datum/Uhrzeit prüfen.")
+            isError = true
+        }
+        return DriveNotice(text: parts.joined(separator: " "), isError: isError)
     }
 
     private func refreshStatus(withStorage: Bool = true) {

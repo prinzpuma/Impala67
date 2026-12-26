@@ -150,6 +150,7 @@ fun BackupStatusCard(prefs: DevicePrefs, toast: (String) -> Unit) {
  * Google Drive (settings-renderer.js `driveContent`). Anmeldung und Ablauf liegen in [org.impala67.app.sync.DriveController];
  * hier nur Anzeige und Eingabe. Meldungen gehen an [toast].
  */
+// funktion: einstellungen.drive-meldungen
 @Composable
 fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
     val context = LocalContext.current
@@ -158,6 +159,16 @@ fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     val live = ui.connected && !ui.needsLogin
     val label = remember(ui.connected, ui.needsLogin) { driveActionState(true, ui.connected, ui.needsLogin).label }
+    var lastShownNoticeSeq by remember { mutableIntStateOf(ui.noticeSeq) }
+
+    LaunchedEffect(ui.noticeSeq) {
+        if (ui.noticeSeq == 0) {
+            lastShownNoticeSeq = 0
+        } else if (ui.noticeSeq != lastShownNoticeSeq) {
+            lastShownNoticeSeq = ui.noticeSeq
+            ui.noticeText?.takeIf { it.isNotBlank() }?.let(toast)
+        }
+    }
 
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         scope.launch { toastConnect(drive.completeConsent(result.data), toast) }

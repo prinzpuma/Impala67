@@ -168,9 +168,11 @@ private enum BackupDateFormat {
 
 /// Google-Drive-Backup (settings-renderer.js `driveContent`, Texte wie `SettingsDrive.kt`).
 /// Ablauf im Kern; hier Anzeige, Anmeldung, Modus und „Automatisch sichern“.
+// funktion: einstellungen.drive-meldungen
 struct DriveSections: View {
     @Environment(DriveController.self) private var drive
     @Environment(ImpalaStore.self) private var store
+    @Environment(ShellModel.self) private var shell
     @Environment(\.webAuthenticationSession) private var webAuth
     @State private var message: String?
     @State private var busy = false
@@ -325,6 +327,10 @@ struct DriveSections: View {
 
         }
         .sensoryFeedback(.success, trigger: drive.lastOk)
+        .onChange(of: drive.lastNotice) { _, notice in
+            guard let notice else { return }
+            shell.showToast(notice.text, style: notice.isError ? .error : .success)
+        }
 
         // Beim Erscheinen und bei jeder Einstellungsänderung genau einmal (Lesen im Hintergrund).
         .task(id: store.settingsRevision) { await loadSettings() }
@@ -370,6 +376,7 @@ struct DriveSections: View {
         }
         guard let attempt = drive.loginAttempt() else {
             message = "Keine Google Client-ID hinterlegt."
+            shell.showToast("Keine Google Client-ID hinterlegt.", style: .error)
             return
         }
         Task {
@@ -384,10 +391,15 @@ struct DriveSections: View {
                 )
                 let error = await drive.finishLogin(callback: callback, attempt: attempt)
                 message = error ?? "Google Drive verbunden."
+                if error == nil {
+                    shell.showToast("Google Drive verbunden.", style: .success)
+                }
             } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
                 message = "Anmeldung abgebrochen."
+                shell.showToast("Anmeldung abgebrochen.", style: .error)
             } catch {
                 message = error.localizedDescription
+                shell.showToast("Google Drive: \(error.localizedDescription)", style: .error)
             }
         }
     }

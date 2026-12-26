@@ -34,6 +34,7 @@ import uniffi.impala_ffi.DriveChangeTimer
 import uniffi.impala_ffi.DriveFailure
 import uniffi.impala_ffi.DriveModeInfo
 import uniffi.impala_ffi.DriveProgress
+import uniffi.impala_ffi.DriveReport
 import uniffi.impala_ffi.DriveSync
 import uniffi.impala_ffi.DriveTimerStep
 import uniffi.impala_ffi.DriveTokens
@@ -55,6 +56,10 @@ data class DriveUi(
     val lastOk: String? = null,
     /** Letzte Meldung (Fehler oder Ergebnis), sonst leer. */
     val message: String = "",
+    /** Laufende Nummer der letzten Toast-Meldung (Fehler oder Abschluss). */
+    val noticeSeq: Int = 0,
+    val noticeText: String? = null,
+    val noticeError: Boolean = false,
     /** App-Ordner und Konto in Bytes, sobald bekannt. */
     val appBytes: Double? = null,
     val usedBytes: Double? = null,
@@ -131,7 +136,7 @@ class DriveController(
         foreground = true
         scope.launch {
             if (!prefs.driveConnected.first()) return@launch
-            sync()
+            sync(userInitiated = false)
             startInterval()
         }
     }
@@ -191,12 +196,14 @@ class DriveController(
      * „Jetzt synchronisieren“ bzw. ein Timer-Durchgang. Läuft schon einer, passiert nichts.
      * [restore]: „Aus Drive wiederherstellen“ – holt alles Fehlende, auch im Backup-Modus.
      */
-    suspend fun sync(restore: Boolean = false) = run(restore, storage = true)
+    suspend fun sync(restore: Boolean = false, userInitiated: Boolean = true) =
+        run(restore, storage = true, userInitiated = userInitiated)
 
     /** [storage]: danach auch die Speicherbelegung neu abfragen (mehrere Anfragen an Drive). */
-    private suspend fun run(restore: Boolean, storage: Boolean) {
+    private suspend fun run(restore: Boolean, storage: Boolean, userInitiated: Boolean) {
         val current = lock.withLock { ensureDrive() } ?: return
         if (_ui.value.running) return
+        val wasNeedsLogin = _ui.value.needsLogin
         _ui.update { it.copy(running = true, progress = "", fraction = null, loadedBytes = 0, message = "") }
         // Geladene Menge laufend zeigen: Ein großer Remote-Stand ist ein einziger langer Download.
         val ticker = scope.launch(Dispatchers.IO) {
@@ -212,6 +219,10 @@ class DriveController(
             val clock = report.clockWarningMinutes?.let { " · Geräteuhr weicht $it Minuten ab" }.orEmpty()
             val conflicts = if (report.conflicts > 0uL) " · ${report.conflicts} Konflikt(e)" else ""
             _ui.update { it.copy(needsLogin = false, message = report.label + conflicts + clock) }
+            if (userInitiated || report.clockWarningMinutes != null) {
+                val (text, isError) = noticeFor(report, restore)
+                emitNotice(text, isError)
+            }
             // Konto nachtragen, falls es bei der Anmeldung unbekannt blieb: Nur damit fällt ein Kontowechsel auf.
             if (accountEmail.isEmpty()) {
                 val known = withContext(Dispatchers.IO) { runCatching { current.accountEmail() }.getOrNull() }
@@ -222,10 +233,17 @@ class DriveController(
                 }
             }
         } catch (_: DriveFailure.SessionExpired) {
-            _ui.update { it.copy(needsLogin = true) }
+            _ui.update { it.copy(needsLogin = true, message = "Sitzung abgelaufen — bitte erneut anmelden.") }
+            if (userInitiated || !wasNeedsLogin) {
+                emitNotice("Google Drive: Sitzung abgelaufen — bitte erneut anmelden.", isError = true)
+            }
         } catch (_: DriveFailure.Stopped) {
         } catch (e: DriveFailure.Failed) {
             _ui.update { it.copy(message = if (e.offline) "Offline · wartet" else e.reason) }
+            if (userInitiated) {
+                val text = if (e.offline) "Google Drive: offline — Änderungen warten." else "Google Drive fehlgeschlagen: ${e.reason}"
+                emitNotice(text, isError = true)
+            }
         } finally {
             ticker.cancel()
             _ui.update { it.copy(running = false, progress = "", fraction = null, loadedBytes = 0) }
@@ -297,7 +315,7 @@ class DriveController(
             scope.launch {
                 // Läuft schon einer, hat er die Änderung vielleicht nicht mehr gelesen: danach erneut.
                 ui.first { !it.running }
-                if (foreground && !ui.value.needsLogin) run(restore = false, storage = false)
+                if (foreground && !ui.value.needsLogin) run(restore = false, storage = false, userInitiated = false)
             }
         }
     }
@@ -308,9 +326,51 @@ class DriveController(
             while (isActive) {
                 delay(intervalMs().also { intervalUsed = it })
                 // Eigener Auftrag: Ein neues Intervall stellt nur den Timer neu und bricht keinen Sync ab.
-                if (foreground) scope.launch { sync() }.join()
+                if (foreground) scope.launch { sync(userInitiated = false) }.join()
             }
         }
+    }
+
+    private fun emitNotice(text: String, isError: Boolean) {
+        _ui.update { it.copy(noticeSeq = it.noticeSeq + 1, noticeText = text, noticeError = isError) }
+    }
+
+    private fun noticeFor(report: DriveReport, restore: Boolean): Pair<String, Boolean> {
+        val base = when {
+            restore && report.imported > 0uL -> {
+                val changes = if (report.imported == 1uL) "1 Änderung" else "${report.imported} Änderungen"
+                "Google Drive: $changes wiederhergestellt."
+            }
+            restore && report.filesDownloaded > 0uL -> {
+                val files = if (report.filesDownloaded == 1uL) "1 Datei" else "${report.filesDownloaded} Dateien"
+                "Google Drive: $files wiederhergestellt."
+            }
+            restore -> "Google Drive: keine Änderungen zum Wiederherstellen."
+            report.imported > 0uL && (report.uploaded > 0uL || report.filesUploaded > 0uL) -> {
+                val changes = if (report.imported == 1uL) "1 Änderung" else "${report.imported} Änderungen"
+                "Google Drive: gesichert, $changes übernommen."
+            }
+            report.imported > 0uL -> {
+                val changes = if (report.imported == 1uL) "1 Änderung" else "${report.imported} Änderungen"
+                "Google Drive: $changes übernommen."
+            }
+            report.uploaded > 0uL || report.filesUploaded > 0uL -> "Google Drive: gesichert."
+            report.filesDownloaded > 0uL -> {
+                val files = if (report.filesDownloaded == 1uL) "1 Datei" else "${report.filesDownloaded} Dateien"
+                "Google Drive: $files übernommen."
+            }
+            else -> "Google Drive: keine Änderungen."
+        }
+        val parts = mutableListOf(base)
+        var isError = false
+        if (report.conflicts > 0uL) {
+            parts += if (report.conflicts == 1uL) "1 Konflikt." else "${report.conflicts} Konflikte."
+        }
+        report.clockWarningMinutes?.let { minutes ->
+            parts += "Geräteuhr weicht $minutes Min ab — bitte Datum/Uhrzeit prüfen."
+            isError = true
+        }
+        return parts.joinToString(" ") to isError
     }
 
     private suspend fun intervalMs(): Long {
