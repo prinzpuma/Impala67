@@ -125,6 +125,12 @@ const views = [
 	}],
 	["pdf", async () => { await tapMeasured("PDF öffnen", "Messskript PDF", 4000); await scrolling("PDF scrollen"); }],
 	["karten", async () => { await tapMeasured("Karteikarten öffnen", "Karteikarten", 3500); await scrolling("Karteikarten scrollen"); }],
+	["lernen", async () => {
+		await tap("Karteikarten", { wait: 3000 });
+		await tapMeasured("Lernen starten", "Lernen");
+		await tapMeasured("Antwort zeigen", "Antwort zeigen");
+	}],
+	["coach", async () => tapMeasured("KI-Coach öffnen", "Frag deinen KI-Coach…")],
 	["bibliothek", async () => { await tapMeasured("Bibliothek öffnen", "Bibliothek"); await scrolling("Bibliothek scrollen"); }],
 	["graph", async () => tapMeasured("Wissensgraph öffnen", "Wissensgraph", 5000)],
 	["chats", async () => tapMeasured("Chats öffnen", "Chats")],
@@ -160,4 +166,6 @@ if (profileOut) {
 	console.log("\n| Ablauf | längster Hänger | Arbeit je Bild (95 %) | Bilder über 32 ms |\n|---|---|---|---|");
 	for (const r of results) console.log(`| ${r.name} | ${r["längster Hänger"]} ms | ${r["95 %"]} ms | ${r["über 32 ms"]} von ${r.bilder} |`);
 	if (failed.length) console.log(adb("logcat", "-d", "-t", "300", "*:E"));
+	const crashes = adb("logcat", "-d", "-b", "crash").trim();
+	if (crashes.includes("FATAL")) console.log(`ABSTURZ\n${crashes.slice(0, 20_000)}`);
 }

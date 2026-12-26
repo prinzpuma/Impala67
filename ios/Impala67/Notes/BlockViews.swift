@@ -216,7 +216,7 @@ struct BlockInput: View {
         let id = block.id
         BlockTextView(
             text: block.text, font: BlockFont.of(block), color: UIColor(color), raw: block.keepsNewlines, codeLanguage: codeLanguage,
-            focusToken: model.focusToken, cursor: model.cursor,
+            focusToken: model.activeId == id ? model.focusToken : nil, cursor: model.cursor,
             onChange: { model.edit(id, text: $0, caret: $1) },
             onSelection: { model.selection = $0 },
             onBackspaceAtStart: { model.backspaceAtStart(id) },

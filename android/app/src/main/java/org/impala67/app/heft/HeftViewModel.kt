@@ -76,19 +76,6 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         private set
     private var toolsModified = false
 
-    init {
-        viewModelScope.launch {
-            val loaded = HeftTools.fromJson(prefs.heftTools.first())
-            if (!toolsModified) tools = loaded.copy(tool = tools.tool, expanded = tools.expanded)
-        }
-        // Beim Öffnen: ältere PDF-Seiten und Scans (seitenfüllendes Bild) werden Seitenhintergrund.
-        viewModelScope.launch {
-            runCatching { store.write { it.heftAdoptBackgrounds(pageId) } }
-            syncUndoNow()
-            syncClipboardNow()
-        }
-    }
-
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
@@ -907,6 +894,21 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     private fun applyUndoState(result: HeftUndoResult) {
         canUndo = result.canUndo
         canRedo = result.canRedo
+    }
+
+    // Ganz unten: `launch` läuft auf dem Hauptthread sofort los und braucht nicht zu warten, wenn der Kern
+    // schnell genug ist. Weiter oben waren `canUndo` und andere dann noch nicht angelegt (Absturz beim Öffnen).
+    init {
+        viewModelScope.launch {
+            val loaded = HeftTools.fromJson(prefs.heftTools.first())
+            if (!toolsModified) tools = loaded.copy(tool = tools.tool, expanded = tools.expanded)
+        }
+        // Beim Öffnen: ältere PDF-Seiten und Scans (seitenfüllendes Bild) werden Seitenhintergrund.
+        viewModelScope.launch {
+            runCatching { store.write { it.heftAdoptBackgrounds(pageId) } }
+            syncUndoNow()
+            syncClipboardNow()
+        }
     }
 
     private companion object {
