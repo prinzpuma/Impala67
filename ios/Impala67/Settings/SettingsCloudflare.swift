@@ -251,7 +251,7 @@ struct CloudflareSection: View {
     // funktion: einstellungen.cloudflare-zustand
     private var syncTone: StatusTone {
         if isInterrupted { return .warn }
-        switch sync.state {
+        return switch sync.state {
         case .connected: .ok
         case .syncing, .connecting: .syncing
         case .error: .danger
