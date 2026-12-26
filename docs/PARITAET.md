@@ -54,7 +54,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
-| Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
 | Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
@@ -64,8 +63,8 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
-| Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
+| Seitenmenü: Vorlesungsübersicht | ✅ | prüfen |
+| Seitenmenü: „Karten aus Markierungen“ | ✅ | prüfen |
 | Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 | Dateien aus anderen Apps an die Stelle in der Notiz ziehen | ❌ | 🟡 am Gerät prüfen |
 | Mit der Maus über Blockgrenzen markieren | ❌ | 🟡 mehrere Blöcke nur per Antippen |
@@ -107,7 +106,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
 | Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | 🟡 Zuordnung da |
-| Schulnoten | ❌ | ❌ (Kern-API vorhanden) |
+| Schulnoten | ❌ | ✅ |
 | Controller/Gamepad-Lernen | ❌ Platzhalter | ❌ |
 
 ## 5. Einstellungen, Sync, Backup
@@ -117,8 +116,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Speichern-Leiste und „Änderungen verwerfen?“ | 🟡 | ❌ |
 | Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | 🟡 / ❌ |
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
-| Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
-| Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
 | Controller: Mit Controller lernen | ❌ fehlt | ✅ |
