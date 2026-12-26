@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -77,6 +78,7 @@ fun ChatView(
     activePageId: String?,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    wide: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -122,6 +124,7 @@ fun ChatView(
     }
 
     Column(modifier.fillMaxWidth()) {
+        if (wide) ChatFullHead(ai, chatId, onOpenSettings)
         if (empty) {
             EmptyChat(Modifier.weight(1f))
         } else {
@@ -294,6 +297,59 @@ private fun EmptyChat(modifier: Modifier) {
             "Was möchtest du heute verstehen?",
             color = Impala.colors.text, fontSize = TextSize.lg, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
+    }
+}
+
+// funktion: lernen.vollbild-kopf
+/** Kopf des Vollbild-Chats (`web/render-chat.js` `.chat-full-head`): Titel „✦ …“ und KI-Status-Chip. */
+@Composable
+private fun ChatFullHead(
+    ai: AiChatViewModel,
+    chatId: String,
+    onOpenSettings: () -> Unit,
+) {
+    val c = Impala.colors
+    val chats by ai.chats.collectAsStateWithLifecycle()
+    val menu by ai.models.menu.collectAsStateWithLifecycle()
+    val choice by ai.models.choice.collectAsStateWithLifecycle()
+    val status = menu.status(choice)
+    val title = chats?.firstOrNull { it.id == chatId }?.title?.trim().orEmpty().ifEmpty { "Neuer Chat" }
+    LaunchedEffect(Unit) { ai.models.refresh() }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Row(
+            Modifier.fillMaxWidth().widthIn(max = 760.dp)
+                .padding(horizontal = Space.s5).padding(top = Space.s3, bottom = Space.s1)
+                .heightIn(min = 28.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                "✦ $title",
+                Modifier.weight(1f),
+                color = c.text,
+                fontSize = TextSize.md,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            // Status-Chip wie in DeskAiPanel: Klick prüft erneut, bei „offline“ geht es in die KI-Einstellungen.
+            Row(
+                Modifier.clip(CircleShape).background(c.surface)
+                    .clickable(onClickLabel = "KI-Status") {
+                        if (status == AiStatus.OFFLINE) onOpenSettings() else ai.models.refresh(force = true)
+                    }
+                    .padding(horizontal = Space.s2, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val dot = when (status) {
+                    AiStatus.ONLINE -> c.success
+                    AiStatus.OFFLINE -> c.danger
+                    AiStatus.CHECKING -> c.text2.copy(alpha = 0.5f)
+                }
+                Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
+                Text(status.label, Modifier.padding(start = Space.s1), color = c.text2, fontSize = TextSize.xs)
+            }
+        }
     }
 }
 

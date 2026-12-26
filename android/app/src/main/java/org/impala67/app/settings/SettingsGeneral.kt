@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -15,18 +16,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -43,19 +40,27 @@ import org.impala67.app.ui.theme.TextSize
 @Composable
 fun GeneralSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val values by vm.values.collectAsStateWithLifecycle()
+    val drafts by vm.drafts.collectAsStateWithLifecycle()
     val startLibrary by prefs.startLibrary.collectAsStateWithLifecycle(false)
     val suggestions by vm.topicSuggestions.collectAsStateWithLifecycle()
     val s = values
 
     SettingsGroup("Start") {
         SettingsItemSwitch("start-library", startLibrary) { on -> vm.setPref { setStartLibrary(on) } }
-        SettingsItemField("home-name", s?.userName ?: "", "Optional") { vm.saveUserName(it) }
+        HomeNameRow(
+            stored = s?.userName.orEmpty(),
+            draft = drafts.userName,
+            onDraftChange = vm::setUserNameDraft,
+            onCommit = vm::saveUserName,
+        )
         SettingsItemSwitch("home-article", s?.homeArticle ?: true) { vm.setHomeArticle(it) }
         if (s?.homeArticle != false) {
             HomeTopicsRow(
                 stored = s?.homeTopics.orEmpty(),
+                draft = drafts.homeTopics,
                 suggestions = suggestions.orEmpty(),
-                onCommit = { vm.saveHomeTopics(it) },
+                onDraftChange = vm::setHomeTopicsDraft,
+                onCommit = vm::saveHomeTopics,
             )
         }
     }
@@ -64,31 +69,65 @@ fun GeneralSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     }
 }
 
+/** Begrüßungsname über die Speichern-Leiste (oder Enter); kein stilles Speichern beim Bereichswechsel. */
+// funktion: einstellungen.speichern-leiste
+@Composable
+private fun HomeNameRow(
+    stored: String,
+    draft: String?,
+    onDraftChange: (String) -> Unit,
+    onCommit: (String) -> Unit,
+) {
+    val item = SettingsCatalog.item("home-name")
+    val value = draft ?: stored
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3)) {
+        val head: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(item.label, style = MaterialTheme.typography.bodyLarge, color = Impala.colors.text)
+                if (item.description.isNotEmpty()) {
+                    Text(item.description, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2)
+                }
+            }
+        }
+        val input: @Composable (Modifier) -> Unit = { m ->
+            SettingsInput(
+                value = value,
+                onChange = onDraftChange,
+                placeholder = "Optional",
+                modifier = m.semantics { contentDescription = item.label },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onCommit(value) }),
+            )
+        }
+        if (maxWidth < 420.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+                head(Modifier)
+                input(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
+                head(Modifier.weight(0.8f))
+                input(Modifier.weight(1.2f))
+            }
+        }
+    }
+}
+
 /** Themen-Eingabe samt Vorschlags-Chips; filtert auch noch ungespeicherte Einträge sofort heraus. */
 // funktion: lernen.faecher
 @Composable
 private fun HomeTopicsRow(
     stored: String,
+    draft: String?,
     suggestions: List<String>,
+    onDraftChange: (String) -> Unit,
     onCommit: (String) -> Unit,
 ) {
-    var draft by remember(stored) { mutableStateOf(stored) }
-    var sent by remember(stored) { mutableStateOf(stored) }
-    var wasFocused by remember { mutableStateOf(false) }
-    val currentCommit by rememberUpdatedState(onCommit)
+    val value = draft ?: stored
     val label = SettingsCatalog.item("home-topics").label
 
-    fun commit() {
-        if (draft.trim() == sent.trim()) return
-        sent = draft
-        currentCommit(draft)
-    }
-
-    val leave by rememberUpdatedState(::commit)
-    DisposableEffect(Unit) { onDispose { leave() } }
-
-    val visibleSuggestions = remember(suggestions, draft) {
-        filterTopicSuggestions(suggestions, draft)
+    val visibleSuggestions = remember(suggestions, value) {
+        filterTopicSuggestions(suggestions, value)
     }
 
     Column(
@@ -97,24 +136,19 @@ private fun HomeTopicsRow(
     ) {
         SettingsItemHead("home-topics")
         SettingsInput(
-            value = draft,
-            onChange = { draft = it },
+            value = value,
+            onChange = onDraftChange,
             placeholder = "Automatisch",
             modifier = Modifier
                 .fillMaxWidth()
-                .semantics { contentDescription = label }
-                .onFocusChanged { state ->
-                    if (wasFocused && !state.isFocused) commit()
-                    wasFocused = state.isFocused
-                },
+                .semantics { contentDescription = label },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { commit() }),
+            keyboardActions = KeyboardActions(onDone = { onCommit(value) }),
         )
         TopicChips(visibleSuggestions) { subject ->
-            val updated = appendTopic(draft, subject)
-            draft = updated
-            sent = updated
-            currentCommit(updated)
+            val updated = appendTopic(value, subject)
+            onDraftChange(updated)
+            onCommit(updated)
         }
     }
 }

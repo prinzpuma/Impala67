@@ -50,9 +50,13 @@ fun SettingsSection(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = Space.s4, end = Space.s4, top = Space.s4, bottom = Space.s8),
     onOpenSection: (String) -> Unit = {},
+    vm: SettingsViewModel? = null,
+    collectMessages: Boolean = true,
 ) {
-    val vm: SettingsViewModel = viewModel { SettingsViewModel(store, prefs) }
-    LaunchedEffect(vm) { vm.messages.collect { toast(it) } }
+    val activeVm = vm ?: viewModel { SettingsViewModel(store, prefs) }
+    if (collectMessages) {
+        LaunchedEffect(activeVm) { activeVm.messages.collect { toast(it) } }
+    }
     val info = SettingsCatalog.section(section)
     Column(
         modifier.fillMaxSize().background(Impala.colors.panel)
@@ -65,12 +69,12 @@ fun SettingsSection(
             modifier = Modifier.padding(bottom = Space.s5),
         )
         when (info.id) {
-            "appearance" -> AppearanceSettings(vm, prefs)
-            "ai" -> AiSettings(vm, onOpenSection = onOpenSection)
-            "learning" -> LearningSettings(vm, prefs)
-            "sync" -> SyncSettings(vm, prefs, toast)
-            "app" -> AppSettings(vm, prefs)
-            else -> GeneralSettings(vm, prefs)
+            "appearance" -> AppearanceSettings(activeVm, prefs)
+            "ai" -> AiSettings(activeVm, onOpenSection = onOpenSection)
+            "learning" -> LearningSettings(activeVm, prefs)
+            "sync" -> SyncSettings(activeVm, prefs, toast)
+            "app" -> AppSettings(activeVm, prefs)
+            else -> GeneralSettings(activeVm, prefs)
         }
     }
 }

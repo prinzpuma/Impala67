@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,6 +35,26 @@ data class ModelList(
 
 /** Was die Gefahrenzone löschen würde (Beschriftung und Sperre der Schaltflächen). */
 data class DataCounts(val chats: Int, val cards: Int, val decks: Int)
+
+/** Ungespeicherte Eingaben einer KI-Quelle für die Speichern-Leiste. */
+data class ProviderDraft(val name: String, val base: String, val key: String)
+
+/** Ungespeicherte Texteingaben über alle offenen Einstellungs-Bereiche hinweg. */
+// funktion: einstellungen.speichern-leiste
+data class SettingsDrafts(
+    val userName: String? = null,
+    val homeTopics: String? = null,
+    val providers: Map<String, ProviderDraft> = emptyMap(),
+) {
+    fun isDirtyAgainst(s: SettingsValues): Boolean {
+        if (userName != null && userName.trim() != s.userName.trim()) return true
+        if (homeTopics != null && homeTopics.trim() != s.homeTopics.trim()) return true
+        return providers.any { (id, d) ->
+            val p = s.providers.firstOrNull { it.id == id } ?: return@any false
+            d.name != p.name || d.base != p.base || d.key != p.key
+        }
+    }
+}
 
 /**
  * Einstellungen (web/settings.js). Kern-Werte kommen über `storedSettings` und gehen über
@@ -58,12 +81,107 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     private val _models = MutableStateFlow(ModelList())
     val models: StateFlow<ModelList> = _models
 
-    /** Begrüßungsname; Speichern beim Verlassen des Feldes wie in der PWA. */
-    fun saveUserName(name: String) = patch(mapOf("homeUserName" to name.trim()), "Name gespeichert.")
+    private val _drafts = MutableStateFlow(SettingsDrafts())
+    val drafts: StateFlow<SettingsDrafts> = _drafts
+
+    // funktion: einstellungen.speichern-leiste
+    val hasUnsavedChanges: StateFlow<Boolean> = combine(values, _drafts) { s, d ->
+        s != null && d.isDirtyAgainst(s)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setUserNameDraft(text: String) {
+        val stored = values.value?.userName
+        _drafts.update { it.copy(userName = if (stored != null && text.trim() == stored.trim()) null else text) }
+    }
+
+    fun setHomeTopicsDraft(text: String) {
+        val stored = values.value?.homeTopics
+        _drafts.update { it.copy(homeTopics = if (stored != null && text.trim() == stored.trim()) null else text) }
+    }
+
+    fun setProviderDraft(provider: AiProvider, name: String, base: String, key: String) {
+        val dirty = name != provider.name || base != provider.base || key != provider.key
+        _drafts.update { d ->
+            val next = if (dirty) d.providers + (provider.id to ProviderDraft(name, base, key)) else d.providers - provider.id
+            d.copy(providers = next)
+        }
+    }
+
+    fun discardAllDrafts() {
+        _drafts.value = SettingsDrafts()
+    }
+
+    fun saveAllDrafts() {
+        val current = values.value ?: return
+        val snapshot = _drafts.value
+        val nameDirty = snapshot.userName != null && snapshot.userName.trim() != current.userName.trim()
+        val topicsDirty = snapshot.homeTopics != null && snapshot.homeTopics.trim() != current.homeTopics.trim()
+        val dirtyProviders = snapshot.providers.filter { (id, d) ->
+            val p = current.providers.firstOrNull { it.id == id } ?: return@filter false
+            d.name != p.name || d.base != p.base || d.key != p.key
+        }
+        val fields = mutableMapOf<String, Any>()
+        if (nameDirty) fields["homeUserName"] = snapshot.userName!!.trim()
+        if (topicsDirty) fields["homeArticleTopics"] = snapshot.homeTopics!!.trim()
+        if (dirtyProviders.isNotEmpty()) {
+            val updated = current.providers.map { p ->
+                val d = dirtyProviders[p.id] ?: return@map p
+                p.copy(name = d.name.trim().ifEmpty { p.id }, base = aiCleanBase(d.base), key = d.key)
+            }
+            fields["aiProviders"] = providersJson(updated, keepEmptyKeys = false)
+        }
+        if (fields.isEmpty()) {
+            _drafts.value = SettingsDrafts()
+            return
+        }
+        val changedGroups = listOf(nameDirty, topicsDirty, dirtyProviders.isNotEmpty()).count { it }
+        val done = when {
+            changedGroups > 1 -> "Einstellungen gespeichert."
+            nameDirty -> "Name gespeichert."
+            topicsDirty -> "Themen gespeichert."
+            dirtyProviders.size > 1 -> "Quellen gespeichert."
+            else -> "Quelle gespeichert."
+        }
+        patch(fields, done) {
+            clearDraftsMatching(snapshot)
+            if (dirtyProviders.isNotEmpty()) loadModels()
+        }
+    }
+
+    private fun clearDraftsMatching(snapshot: SettingsDrafts) {
+        _drafts.update { current ->
+            current.copy(
+                userName = if (current.userName == snapshot.userName) null else current.userName,
+                homeTopics = if (current.homeTopics == snapshot.homeTopics) null else current.homeTopics,
+                providers = current.providers.filter { (id, d) -> snapshot.providers[id] != d },
+            )
+        }
+    }
+
+    /** Begrüßungsname; Speichern auf Enter oder über die Speichern-Leiste. */
+    fun saveUserName(name: String) {
+        val current = values.value?.userName
+        if (current != null && name.trim() == current.trim()) {
+            _drafts.update { if (it.userName == name || it.userName?.trim() == current.trim()) it.copy(userName = null) else it }
+            return
+        }
+        patch(mapOf("homeUserName" to name.trim()), "Name gespeichert.") {
+            _drafts.update { if (it.userName == name || it.userName?.trim() == name.trim()) it.copy(userName = null) else it }
+        }
+    }
 
     fun setHomeArticle(on: Boolean) = patch(mapOf("homeArticle" to on))
 
-    fun saveHomeTopics(topics: String) = patch(mapOf("homeArticleTopics" to topics.trim()), "Themen gespeichert.")
+    fun saveHomeTopics(topics: String) {
+        val current = values.value?.homeTopics
+        if (current != null && topics.trim() == current.trim()) {
+            _drafts.update { if (it.homeTopics == topics || it.homeTopics?.trim() == current.trim()) it.copy(homeTopics = null) else it }
+            return
+        }
+        patch(mapOf("homeArticleTopics" to topics.trim()), "Themen gespeichert.") {
+            _drafts.update { if (it.homeTopics == topics || it.homeTopics?.trim() == topics.trim()) it.copy(homeTopics = null) else it }
+        }
+    }
 
     fun setRelatedPages(on: Boolean) = patch(mapOf("relatedPages" to on))
 
@@ -103,9 +221,20 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     }
 
     /** Eine Quelle speichern (`handleSaveSettings`); ein geleerter Schlüssel wird entfernt. */
-    fun saveProvider(changed: AiProvider) = editProviders("Quelle gespeichert.", refreshModels = true) { list ->
-        val clean = changed.copy(name = changed.name.trim().ifEmpty { changed.id }, base = aiCleanBase(changed.base))
-        list.map { if (it.id == changed.id) clean else it }
+    fun saveProvider(changed: AiProvider) {
+        val submitted = ProviderDraft(changed.name, changed.base, changed.key)
+        editProviders(
+            done = "Quelle gespeichert.",
+            refreshModels = true,
+            onSaved = {
+                _drafts.update { d ->
+                    if (d.providers[changed.id] == submitted) d.copy(providers = d.providers - changed.id) else d
+                }
+            },
+        ) { list ->
+            val clean = changed.copy(name = changed.name.trim().ifEmpty { changed.id }, base = aiCleanBase(changed.base))
+            list.map { if (it.id == changed.id) clean else it }
+        }
     }
 
     /** War die Quelle gewählt, rückt die nächste nach (`handleRemoveProvider`); sonst zeigte der Chat ins Leere. */
@@ -113,7 +242,9 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         val now = values.value ?: return
         val rest = now.providers.filter { it.id != id }
         val choice = if (now.providerId == id) mapOf("aiProviderId" to rest.firstOrNull()?.id.orEmpty(), "aiModel" to "") else emptyMap()
-        patch(mapOf("aiProviders" to providersJson(rest, keepEmptyKeys = false)) + choice, "Quelle entfernt.")
+        patch(mapOf("aiProviders" to providersJson(rest, keepEmptyKeys = false)) + choice, "Quelle entfernt.") {
+            _drafts.update { it.copy(providers = it.providers - id) }
+        }
     }
 
     /** „Quelle hinzufügen“ (`handleAddProvider`). */
@@ -138,13 +269,17 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     private fun editProviders(
         done: String?,
         refreshModels: Boolean = false,
+        onSaved: (() -> Unit)? = null,
         change: (List<AiProvider>) -> List<AiProvider>,
     ) {
         val list = values.value?.providers ?: return
         patch(
             fields = mapOf("aiProviders" to providersJson(change(list), keepEmptyKeys = false)),
             done = done,
-            afterSave = if (refreshModels) ::loadModels else null,
+            afterSave = {
+                onSaved?.invoke()
+                if (refreshModels) loadModels()
+            },
         )
     }
 
@@ -224,8 +359,8 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         viewModelScope.launch {
             runCatching { store.write { it.updateSettings(JSONObject(fields).toString()) } }
                 .onSuccess {
-                    done?.let { _messages.emit(it) }
                     afterSave?.invoke()
+                    done?.let { _messages.emit(it) }
                 }
                 .onFailure { _messages.emit("Speichern fehlgeschlagen.") }
         }

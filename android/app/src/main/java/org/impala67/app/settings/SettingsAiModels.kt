@@ -242,12 +242,14 @@ fun AiSourcesGroup(
 ) {
     val activeId = s.providerId.ifEmpty { s.providers.firstOrNull()?.id.orEmpty() }
     val syncKey = s.cfSyncKey.isNotBlank()
+    val drafts by vm.drafts.collectAsStateWithLifecycle()
     val presets = remember { aiProviderPresets() }
     SettingsGroup("Quellen", footnote = "Zugangsdaten werden erst mit Speichern übernommen.") {
         s.providers.forEach { p ->
             ProviderCard(
                 vm = vm,
                 p = p,
+                draft = drafts.providers[p.id],
                 active = p.id == activeId,
                 syncKey = syncKey,
                 focusTick = if (focusId == p.id) focusTick else 0,
@@ -271,19 +273,20 @@ fun AiSourcesGroup(
 private fun ProviderCard(
     vm: SettingsViewModel,
     p: AiProvider,
+    draft: ProviderDraft?,
     active: Boolean,
     syncKey: Boolean,
     focusTick: Int,
 ) {
-    var open by remember(p.id) { mutableStateOf(active) }
-    var name by remember(p) { mutableStateOf(p.name) }
-    var base by remember(p) { mutableStateOf(p.base) }
-    var key by remember(p) { mutableStateOf(p.key) }
+    val name = draft?.name ?: p.name
+    val base = draft?.base ?: p.base
+    val key = draft?.key ?: p.key
+    val dirty = name != p.name || base != p.base || key != p.key
+    var open by remember(p.id) { mutableStateOf(active || dirty) }
     var status by remember(p) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
     var confirmRemove by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val dirty = name != p.name || base != p.base || key != p.key
     val state = remember(p, syncKey) { aiSourceState(p.toStatusSource(), syncKey) }
     val label = p.name.ifEmpty { p.id }
 
@@ -324,13 +327,13 @@ private fun ProviderCard(
     }
     if (open) {
         Column(Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s1), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-            OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(name, { vm.setProviderDraft(p, it, base, key) }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
-                base, { base = it }, label = { Text("Server-URL") }, placeholder = { Text("https://…/v1") },
+                base, { vm.setProviderDraft(p, name, it, key) }, label = { Text("Server-URL") }, placeholder = { Text("https://…/v1") },
                 singleLine = true, modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                key, { key = it }, label = { Text("API-Key") }, placeholder = { Text("Optional") },
+                key, { vm.setProviderDraft(p, name, base, it) }, label = { Text("API-Key") }, placeholder = { Text("Optional") },
                 singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
             )
             status?.let { (ok, text) ->
@@ -351,7 +354,15 @@ private fun ProviderCard(
                             r == null -> false to "Test fehlgeschlagen."
                             r.ok -> true to "Verbunden · ${r.models} Modelle gefunden."
                             else -> {
-                                r.suggestedBase?.let { base = it }
+                                r.suggestedBase?.let { suggested ->
+                                    val latest = vm.drafts.value.providers[p.id]
+                                    vm.setProviderDraft(
+                                        p,
+                                        latest?.name ?: p.name,
+                                        suggested,
+                                        latest?.key ?: p.key,
+                                    )
+                                }
                                 false to (r.error ?: "Keine Verbindung.")
                             }
                         }

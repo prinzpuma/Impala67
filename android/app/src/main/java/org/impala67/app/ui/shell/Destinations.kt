@@ -97,7 +97,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
     entry<ChatRoute> { route ->
         val semantic = semanticIndex()
         val app = LocalContext.current.applicationContext
-        ChatView(viewModel { AiChatViewModel(app, store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
+        ChatView(viewModel { AiChatViewModel(app, store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") }, wide = true)
     }
     entry<ConflictsRoute> { ConflictsScreen(store, onDone = nav::back) }
 }

@@ -161,7 +161,11 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
 
     fun toggleArchive(archived: Boolean) {
         if (!archived) nav.closeTab(pageId)
-        scope.launch { store.write { if (archived) it.unarchivePage(pageId) else it.archivePage(pageId) } }
+        scope.launch {
+            runCatching { store.write { if (archived) it.unarchivePage(pageId) else it.archivePage(pageId) } }
+                .onSuccess { if (archived) nav.toast("Aus dem Archiv geholt") }
+                .onFailure { if (archived) nav.toast("Wiederherstellen fehlgeschlagen.") }
+        }
     }
 
     val subject = rememberPageSubject(menuOpen, pageId) { id -> store.write { it.pageSubject(id) } }
@@ -220,6 +224,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                     MenuEntry(R.drawable.ic_i_folder_move, "Verschieben nach…") { closeMenu(); openMove() }
                     HorizontalDivider(color = c.edgeSoft)
                     val isArchived = archived == true
+                    // funktion: shell.archiv-holen
                     MenuEntry(if (isArchived) R.drawable.ic_i_undo else R.drawable.ic_i_archive, if (isArchived) "Aus Archiv holen" else "Archivieren") {
                         closeMenu()
                         toggleArchive(isArchived)
