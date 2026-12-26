@@ -157,6 +157,7 @@ struct PageChrome: View {
                         }
                     }
                     Section {
+                        // funktion: shell.archiv-holen
                         MenuItem(isArchived ? "Aus Archiv holen" : "Archivieren", icon: isArchived ? "undo" : "archive") {
                             toggleArchive(isArchived: isArchived)
                         }
@@ -300,8 +301,9 @@ struct PageChrome: View {
     private func toggleArchive(isArchived: Bool) {
         model.flush()
         if isArchived {
-            attempt("unarchivePage", { try store.core.unarchivePage(id: model.pageId) })
-            model.showToast("Wiederhergestellt.", style: .success)
+            if attempt("unarchivePage", { try store.core.unarchivePage(id: model.pageId) }) != nil {
+                model.showToast("Aus dem Archiv geholt", style: .success)
+            }
         } else {
             attempt("archivePage", { try store.core.archivePage(id: model.pageId) })
             model.showToast("Seite archiviert.", style: .success)

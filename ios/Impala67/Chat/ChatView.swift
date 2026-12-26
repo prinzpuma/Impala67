@@ -57,6 +57,17 @@ struct ChatView: View {
             .onChange(of: chat.messages.count) { withAnimation(.smooth) { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: chat.chatId) { proxy.scrollTo("end", anchor: .bottom) }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if wide {
+                ChatFullHead()
+                    .padding(.horizontal, Space.s6)
+                    .padding(.top, Space.s3)
+                    .padding(.bottom, Space.s1)
+                    .frame(maxWidth: 760)
+                    .frame(maxWidth: .infinity)
+                    .background(Impala.panel)
+            }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Composer(input: input, focused: $focused, activePageId: activePageId)
                 .padding(.horizontal, wide ? Space.s6 : Space.s2)
@@ -77,6 +88,64 @@ struct ChatView: View {
         }
         .animation(.bouncy(duration: 0.35), value: chat.notice)
         .environment(chat)
+    }
+}
+
+// funktion: lernen.vollbild-kopf
+/// Kopf des Vollbild-Chats (`web/render-chat.js` `.chat-full-head`): Titel „✦ …“ und KI-Status-Chip.
+private struct ChatFullHead: View {
+    @Environment(ChatModel.self) private var chat
+    @Environment(ImpalaStore.self) private var store
+    @Environment(ShellModel.self) private var shell
+    @State private var chatTitle = ""
+
+    private struct TitleKey: Hashable {
+        let chatId: String
+        let rev: Int
+    }
+
+    var body: some View {
+        let displayTitle = chatTitle.isEmpty ? "Neuer Chat" : chatTitle
+        let statusChat = shell.chat
+        let state = statusChat.online
+        HStack(spacing: Space.s2) {
+            Text("✦ \(displayTitle)")
+                .font(.system(size: TextSize.md, weight: .semibold))
+                .foregroundStyle(Impala.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 0)
+            Button {
+                if state == false { shell.sheet = .settings } else { statusChat.refreshModels(force: true) }
+            } label: {
+                HStack(spacing: Space.s1) {
+                    Circle()
+                        .fill(state == true ? Impala.success : state == false ? Impala.danger : Impala.text2.opacity(0.5))
+                        .frame(width: 7, height: 7)
+                    Text(state == true ? "KI online" : state == false ? "KI offline" : "KI …")
+                        .font(.system(size: TextSize.xs))
+                        .foregroundStyle(Impala.text2)
+                        .contentTransition(.opacity)
+                }
+                .padding(.horizontal, Space.s2)
+                .padding(.vertical, 2)
+                .background(Impala.surface, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("KI-Status")
+            .accessibilityValue(state == true ? "KI online" : state == false ? "KI offline" : "KI wird geprüft")
+            .animation(.smooth, value: state)
+        }
+        .frame(minHeight: 28)
+        .onAppear { statusChat.refreshModels() }
+        .task(id: TitleKey(chatId: chat.chatId, rev: store.chatsRevision)) {
+            let id = chat.chatId
+            let core = store.core
+            let loaded = await Task.detached(priority: .utility) {
+                core.chat(id: id)?.title.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            }.value
+            if !Task.isCancelled { chatTitle = loaded }
+        }
     }
 }
 

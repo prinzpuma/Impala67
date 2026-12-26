@@ -64,8 +64,16 @@ final class ShellModel {
     /// Eigener Chat je Tab `chat:<id>` (wie `viewModel {}` je Ziel in Android): Laufen, Entwurf und Eingabe
     /// bleiben beim Tabwechsel erhalten und kommen dem Panel-Chat nicht in die Quere.
     @ObservationIgnored private var tabChats: [String: ChatModel] = [:]
+    private static let sidebarCollapsedKey = "impala67SidebarCollapsed"
     /// Seitenleiste ein-/ausgeklappt (☰ wie `#btnSidebarToggle`).
-    var columns: NavigationSplitViewVisibility = .all
+    // funktion: shell.seitenleiste-merken
+    var columns: NavigationSplitViewVisibility = UserDefaults.standard.bool(forKey: ShellModel.sidebarCollapsedKey) ? .detailOnly : .all {
+        didSet {
+            if columns != oldValue {
+                UserDefaults.standard.set(columns == .detailOnly, forKey: Self.sidebarCollapsedKey)
+            }
+        }
+    }
 
     // MARK: Toasts
 

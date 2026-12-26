@@ -20,9 +20,15 @@ struct Impala67App: App {
                 if let store = app.store {
                     RootView().environment(store).environment(app.sync).environment(app.drive)
                 } else if let startError = app.startError {
-                    ContentUnavailableView("Start fehlgeschlagen", systemImage: "exclamationmark.triangle", description: Text(startError))
+                    ContentUnavailableView {
+                        Label("Start fehlgeschlagen", systemImage: "exclamationmark.triangle")
+                    } description: {
+                        Text(startError)
+                    } actions: {
+                        Button("Erneut versuchen") { app.retryOpen() }
+                    }
                 } else {
-                    ProgressView()
+                    BootSplashView { app.retryOpen() }
                 }
             }
             .tint(AppAccent(rawValue: accent)?.color ?? Impala.accent)
@@ -47,6 +53,50 @@ struct Impala67App: App {
     }
 }
 
+/// Startbildschirm während der Kern öffnet; nach 12 s erscheint ein Hinweis mit „Neu laden“.
+// funktion: shell.boot-splash
+private struct BootSplashView: View {
+    let onRetry: () -> Void
+    @State private var slow = false
+    @State private var attempt = 0
+
+    var body: some View {
+        ZStack {
+            Impala.panel.ignoresSafeArea()
+            VStack(spacing: Space.s4) {
+                Text("Impala67")
+                    .font(Impala.readFont(size: TextSize.lg, weight: .semibold))
+                    .foregroundStyle(Impala.text)
+                ProgressView()
+                if slow {
+                    VStack(spacing: Space.s2) {
+                        Text("Laden dauert ungewöhnlich lange…")
+                            .font(.system(size: TextSize.sm))
+                            .foregroundStyle(Impala.text2)
+                            .multilineTextAlignment(.center)
+                        Button("Neu laden") {
+                            slow = false
+                            attempt += 1
+                            onRetry()
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(.top, Space.s2)
+                }
+            }
+            .padding(Space.s6)
+        }
+        .task(id: attempt) {
+            do {
+                try await Task.sleep(for: .seconds(12))
+                slow = true
+            } catch {
+                // Abgebrochen (Ansicht geschlossen oder Neustart ausgelöst).
+            }
+        }
+    }
+}
+
 /// Kern, Sync und Drive für die ganze App – auch für einen Hintergrundstart ohne Fenster.
 @MainActor @Observable
 final class AppModel {
@@ -59,6 +109,7 @@ final class AppModel {
     private(set) var drive: DriveController?
     private(set) var startError: String?
     @ObservationIgnored private var opening: Task<Void, Never>?
+    @ObservationIgnored private var openingGeneration = 0
     /// Fenster sichtbar (letztes `onForeground` ohne folgendes `onBackground`).
     @ObservationIgnored private var isForeground = false
 
@@ -69,11 +120,13 @@ final class AppModel {
         if let opening { return await opening.value }
         Profiler.shared.start()
         let started = Date()
+        let gen = openingGeneration
         let task = Task {
             do {
                 let core = try await Task.detached(priority: .userInitiated) {
                     try ImpalaCore.open(dbPath: Self.databaseURL().path)
                 }.value
+                guard !Task.isCancelled, openingGeneration == gen, store == nil else { return }
                 // Wie `boot-ready` der PWA: auffällig ab 1,5 s.
                 Profiler.shared.operation("boot.core-open", durationMs: Date().timeIntervalSince(started) * 1000, thresholdMs: 1500)
                 let store = ImpalaStore(core: core)
@@ -86,12 +139,27 @@ final class AppModel {
                 // jetzt nachholen, damit Sync, Drive und OCR starten.
                 if isForeground { onForeground() }
             } catch {
+                guard !Task.isCancelled, openingGeneration == gen else { return }
                 Profiler.shared.error("boot-error", String(describing: error), name: "boot.core-open")
                 startError = String(describing: error)
             }
         }
         opening = task
         await task.value
+        if openingGeneration == gen {
+            opening = nil
+        }
+    }
+
+    /// Bricht einen hängenden oder fehlgeschlagenen Start ab und versucht es erneut.
+    // funktion: shell.boot-splash
+    func retryOpen() {
+        guard store == nil else { return }
+        openingGeneration += 1
+        opening?.cancel()
+        opening = nil
+        startError = nil
+        Task { await open() }
     }
 
     func onForeground() {

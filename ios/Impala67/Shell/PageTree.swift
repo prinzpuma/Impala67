@@ -116,9 +116,17 @@ struct PageTree: View {
             MenuItem("Verschieben nach…", icon: "folder-move") { moving = page }
         }
         Section {
-            MenuItem("Archivieren", icon: "archive") {
-                shell.close(page.id)
-                attempt("archivePage", { try store.core.archivePage(id: page.id) })
+            let isArchived = rows.archivedPages.contains(page.id)
+            // funktion: shell.archiv-holen
+            MenuItem(isArchived ? "Aus Archiv holen" : "Archivieren", icon: isArchived ? "undo" : "archive") {
+                if isArchived {
+                    if attempt("unarchivePage", { try store.core.unarchivePage(id: page.id) }) != nil {
+                        shell.showToast("Aus dem Archiv geholt", style: .success)
+                    }
+                } else {
+                    shell.close(page.id)
+                    attempt("archivePage", { try store.core.archivePage(id: page.id) })
+                }
             }
             MenuItem("Löschen", icon: "trash", role: .destructive) {
                 shell.close(page.id)
@@ -322,6 +330,8 @@ struct TreeRows: RandomAccessCollection {
     private var open: [String: Bool] = [:]
     /// Seiten mit Datenbankansicht („Als Vorlesungsübersicht“), für das ⋯-Menü.
     private(set) var dbPages: Set<String> = []
+    /// Archivierte Seitenwurzeln, für „Aus Archiv holen“ im ⋯-Menü.
+    private(set) var archivedPages: Set<String> = []
 
     var startIndex: Int { rows.startIndex }
     var endIndex: Int { rows.endIndex }
@@ -335,6 +345,7 @@ struct TreeRows: RandomAccessCollection {
     static func read(_ core: ImpalaCore) -> TreeRows {
         var t = TreeRows()
         t.open = core.treeOpen()
+        t.archivedPages = Set(core.archivedPages().map(\.id))
         for r in core.sidebarTreeRows() {
             switch r.kind {
             case "head":
