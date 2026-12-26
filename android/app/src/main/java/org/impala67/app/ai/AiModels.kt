@@ -14,13 +14,22 @@ import org.impala67.app.settings.DevicePrefs
 import org.json.JSONObject
 import uniffi.impala_ffi.AiModel
 
-/** Gewählte Quelle, Modell und Denkaufwand aus den Kern-Einstellungen (`aiProviderId`, `aiModel`, `thinkingEnabled`). */
+/** Gewählte Quelle, Modell und Denkaufwand aus den Kern-Einstellungen (`aiProviderId`, `aiModel`, `thinkingEnabled`, `thinkingLevel`). */
 data class AiChoice(
     val providers: List<Pair<String, String>>,
     val providerId: String,
     val model: String,
     val thinkingEnabled: Boolean,
+    val thinkingLevel: String = "auto",
 ) {
+    /** Effektive Denkaufwand-Stufe (`"auto"`, `"reduced"`, `"off"`), passend zu `thinkingEnabled` im Kern. */
+    val thinkingMode: String
+        get() = when {
+            thinkingEnabled -> "auto"
+            thinkingLevel == "off" -> "off"
+            else -> "reduced"
+        }
+
     /** Wie `currentModelLabel` in render.js. */
     val label: String
         get() {
@@ -33,7 +42,7 @@ data class AiChoice(
         }
 
     /** Schlüssel, bei dessen Änderung der Assistent neu gebaut wird. */
-    val key get() = "$providerId::$model::$thinkingEnabled"
+    val key get() = "$providerId::$model::$thinkingMode"
 }
 
 /** Live-Modelle aller Quellen (`S.availableModels`), 30 s zwischengespeichert wie in ai.js. */
@@ -60,7 +69,16 @@ fun ModelMenuState.status(choice: AiChoice?): AiStatus = when {
 class AiModels(private val store: ImpalaStore, private val prefs: DevicePrefs, private val scope: CoroutineScope) {
     val choice: StateFlow<AiChoice?> = store.query(scope, Touches.settings) { core ->
         val s = core.storedSettings()
-        AiChoice(s.providers.map { it.id to it.name.ifEmpty { it.id } }, s.providerId, s.model, s.thinkingEnabled)
+        val thinkingLevel = runCatching {
+            (JSONObject(core.settingsJson()).opt("thinkingLevel") as? String)?.trim().orEmpty()
+        }.getOrDefault("").ifEmpty { "auto" }
+        AiChoice(
+            s.providers.map { it.id to it.name.ifEmpty { it.id } },
+            s.providerId,
+            s.model,
+            s.thinkingEnabled,
+            thinkingLevel,
+        )
     }
 
     val favorites: StateFlow<Set<String>> = prefs.favModels.stateIn(scope, SharingStarted.Eagerly, emptySet())
@@ -83,6 +101,9 @@ class AiModels(private val store: ImpalaStore, private val prefs: DevicePrefs, p
     fun select(providerId: String, model: String) = patch(JSONObject().put("aiProviderId", providerId).put("aiModel", model))
 
     fun setThinking(enabled: Boolean) = patch(JSONObject().put("thinkingEnabled", enabled))
+
+    fun setThinkingMode(enabled: Boolean, level: String) =
+        patch(JSONObject().put("thinkingEnabled", enabled).put("thinkingLevel", level))
 
     fun toggleFavorite(providerId: String, model: String) {
         scope.launch { prefs.toggleFavModel("$providerId::$model") }

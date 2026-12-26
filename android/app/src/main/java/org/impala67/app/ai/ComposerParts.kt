@@ -115,6 +115,7 @@ fun AttachMenu(expanded: Boolean, heftOpen: Boolean, onDismiss: () -> Unit, onFi
 private enum class MenuPage { ROOT, MODELS, THINKING }
 
 /** Modellmenü (render.js `modelMenuInnerHtml`): Wurzel „Modell ›“ / „Denkaufwand ›“ und die zwei Unterseiten. */
+// funktion: lernen.modellwahl
 @Composable
 fun ModelMenu(models: AiModels, expanded: Boolean, onDismiss: () -> Unit) {
     val choice by models.choice.collectAsStateWithLifecycle()
@@ -124,12 +125,18 @@ fun ModelMenu(models: AiModels, expanded: Boolean, onDismiss: () -> Unit) {
     val close = { page = MenuPage.ROOT; onDismiss() }
     val c = Impala.colors
     val ch = choice ?: return
+    val thinkingMode = ch.thinkingMode
+    val thinkingLabel = when (thinkingMode) {
+        "auto" -> "Automatisch"
+        "off" -> "Aus"
+        else -> "Reduziert"
+    }
     DropdownMenu(expanded, close) {
         when (page) {
             MenuPage.ROOT -> {
                 DropdownMenuItem(text = { RootRow("Modell", ch.label) }, onClick = { page = MenuPage.MODELS; models.refresh() })
                 DropdownMenuItem(
-                    text = { RootRow("Denkaufwand", if (ch.thinkingEnabled) "Automatisch" else "Reduziert") },
+                    text = { RootRow("Denkaufwand", thinkingLabel) },
                     onClick = { page = MenuPage.THINKING },
                 )
             }
@@ -141,11 +148,15 @@ fun ModelMenu(models: AiModels, expanded: Boolean, onDismiss: () -> Unit) {
                     Modifier.padding(horizontal = Space.s3, vertical = Space.s1).widthIn(max = 260.dp),
                     color = c.text2, fontSize = TextSize.xs,
                 )
-                listOf(true to "Automatisch", false to "Reduziert").forEach { (v, label) ->
+                listOf(
+                    Triple("auto", "Automatisch", true),
+                    Triple("reduced", "Reduziert", false),
+                    Triple("off", "Aus", false),
+                ).forEach { (mode, label, enabled) ->
                     DropdownMenuItem(
                         text = { Text(label) },
-                        trailingIcon = { if (v == ch.thinkingEnabled) Text("✓", color = c.accent) },
-                        onClick = { models.setThinking(v); close() },
+                        trailingIcon = { if (mode == thinkingMode) Text("✓", color = c.accent) },
+                        onClick = { models.setThinkingMode(enabled, mode); close() },
                     )
                 }
             }

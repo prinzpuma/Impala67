@@ -1,10 +1,13 @@
 package org.impala67.app.settings
 
 import android.content.ClipData
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -60,8 +63,32 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
     var syncKey by remember(ui.syncKey) { mutableStateOf(ui.syncKey) }
     var confirmPurge by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
+    var decodingQr by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val busy = ui.state == SyncUiState.CONNECTING || ui.state == SyncUiState.SYNCING
+    suspend fun applyPairing(text: String) {
+        val pairing = parseSyncPairing(text) ?: return toast("Ungültige Verbindungsdaten im QR-Code.")
+        url = pairing.url
+        syncKey = pairing.key
+        toast("Kopplungscode erkannt. Verbinde…")
+        val error = cloud.configure(pairing.url, pairing.key)
+        toast(if (error == null) "Cloudflare-Sync erfolgreich gekoppelt!" else "Verbindung fehlgeschlagen. Bitte URL und Schlüssel prüfen.")
+    }
+    val pickQrImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            decodingQr = true
+            try {
+                when (val result = decodeQrImport(context, uri)) {
+                    is QrDecodeResult.Unreadable -> toast("Bild konnte nicht geladen werden.")
+                    is QrDecodeResult.NotFound -> toast("Kein QR-Code im Bild gefunden.")
+                    is QrDecodeResult.Found -> applyPairing(result.text)
+                }
+            } finally {
+                decodingQr = false
+            }
+        }
+    }
     // Andere URL oder anderer Schlüssel eingetippt: neu verbinden, sonst liefe der Sync still mit den alten Daten weiter.
     val edited = url.trim() != ui.url.trim() || syncKey.trim() != ui.syncKey.trim()
     val syncOnly = ui.active && !edited
@@ -117,20 +144,21 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
         )
         // QR-Kopplung wie settings.js (`handleCfScanPairing`, `handleCfPairing`).
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.s4), horizontalArrangement = Arrangement.End) {
-            OutlinedButton(enabled = !busy, onClick = {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = Space.s4),
+            horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(Space.s2),
+        ) {
+            OutlinedButton(enabled = !busy && !decodingQr, onClick = {
                 scope.launch {
                     val text = scanQrCode(context) ?: return@launch
-                    val pairing = parseSyncPairing(text) ?: return@launch toast("Ungültige Verbindungsdaten im QR-Code.")
-                    url = pairing.url
-                    syncKey = pairing.key
-                    toast("Kopplungscode erkannt. Verbinde…")
-                    val error = cloud.configure(pairing.url, pairing.key)
-                    toast(if (error == null) "Cloudflare-Sync erfolgreich gekoppelt!" else "Verbindung fehlgeschlagen. Bitte URL und Schlüssel prüfen.")
+                    applyPairing(text)
                 }
             }) { Text("QR-Code scannen") }
+            OutlinedButton(enabled = !busy && !decodingQr, onClick = {
+                pickQrImage.launch("image/*")
+            }) { Text("QR aus Foto / Screenshot") }
             if (url.isNotBlank() && syncKey.isNotBlank()) {
-                Spacer(Modifier.size(Space.s2))
                 OutlinedButton(onClick = { showPairing = true }) { Text("Gerät koppeln (QR-Code)") }
             }
         }
@@ -195,14 +223,21 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
     }
 }
 
+/** „Verbindung unterbrochen“ (`SyncPhase::Retrying`) oder „Offline · wartet“ (`SyncPhase::Offline`) vom Kern. */
+private fun CloudSyncUi.isInterrupted(): Boolean =
+    label == "Verbindung unterbrochen" || label == "Offline · wartet"
+
 /** Statuspunkt, Titel und Beschreibung. */
+// funktion: einstellungen.cloudflare-zustand
 @Composable
 private fun StatusBlock(ui: CloudSyncUi) {
-    val dot: Color = when (ui.state) {
-        SyncUiState.CONNECTED -> Impala.colors.accent
-        SyncUiState.CONNECTING, SyncUiState.SYNCING -> Impala.colors.warn
-        SyncUiState.ERROR -> MaterialTheme.colorScheme.error
-        SyncUiState.DISCONNECTED -> Impala.colors.text2
+    val interrupted = ui.isInterrupted()
+    val dot: Color = when {
+        interrupted -> Impala.colors.warn
+        ui.state == SyncUiState.CONNECTED -> Impala.colors.accent
+        ui.state == SyncUiState.CONNECTING || ui.state == SyncUiState.SYNCING -> Impala.colors.warn
+        ui.state == SyncUiState.ERROR -> MaterialTheme.colorScheme.error
+        else -> Impala.colors.text2
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
@@ -212,6 +247,14 @@ private fun StatusBlock(ui: CloudSyncUi) {
         Column(Modifier.padding(start = Space.s3).weight(1f)) {
             Text(ui.label, style = MaterialTheme.typography.titleSmall)
             Text(ui.detail, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
+            if (interrupted) {
+                Text(
+                    "Lokale Änderungen bleiben gespeichert und werden automatisch nachgesendet.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Impala.colors.warn,
+                    modifier = Modifier.padding(top = Space.s1),
+                )
+            }
         }
     }
 }
