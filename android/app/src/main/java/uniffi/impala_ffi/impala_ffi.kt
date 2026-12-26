@@ -26259,6 +26259,8 @@ data class SidebarRowInfo (
     var `collapsed`: kotlin.Boolean
     , 
     var `section`: kotlin.String
+    , 
+    var `isDb`: kotlin.Boolean
     
 ){
     
@@ -26285,6 +26287,7 @@ public object FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer<SidebarRowI
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
         )
     }
 
@@ -26298,7 +26301,8 @@ public object FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer<SidebarRowI
             FfiConverterUInt.allocationSize(value.`depth`) +
             FfiConverterBoolean.allocationSize(value.`hasKids`) +
             FfiConverterBoolean.allocationSize(value.`collapsed`) +
-            FfiConverterString.allocationSize(value.`section`)
+            FfiConverterString.allocationSize(value.`section`) +
+            FfiConverterBoolean.allocationSize(value.`isDb`)
     )
 
     override fun write(value: SidebarRowInfo, buf: ByteBuffer) {
@@ -26312,6 +26316,7 @@ public object FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer<SidebarRowI
             FfiConverterBoolean.write(value.`hasKids`, buf)
             FfiConverterBoolean.write(value.`collapsed`, buf)
             FfiConverterString.write(value.`section`, buf)
+            FfiConverterBoolean.write(value.`isDb`, buf)
     }
 }
 

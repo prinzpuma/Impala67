@@ -207,6 +207,7 @@ pub struct SidebarRowInfo {
     pub has_kids: bool,
     pub collapsed: bool,
     pub section: String,
+    pub is_db: bool,
 }
 
 #[uniffi::export]
@@ -303,17 +304,28 @@ impl ImpalaCore {
         let state = inner.model.state();
         impala_model::library::sidebar_tree_rows(state)
             .into_iter()
-            .map(|r| SidebarRowInfo {
-                row_id: r.row_id,
-                kind: r.kind,
-                title: r.title,
-                collapse_key: r.collapse_key,
-                workspace_id: r.workspace_id,
-                page: r.page_id.as_deref().and_then(|id| state.pages.get(id)).map(summary),
-                depth: r.depth as u32,
-                has_kids: r.has_kids,
-                collapsed: r.collapsed,
-                section: r.section,
+            .map(|r| {
+                let page_ref = r.page_id.as_deref().and_then(|id| state.pages.get(id));
+                SidebarRowInfo {
+                    row_id: r.row_id,
+                    kind: r.kind,
+                    title: r.title,
+                    collapse_key: r.collapse_key,
+                    workspace_id: r.workspace_id,
+                    page: page_ref.map(summary),
+                    depth: r.depth as u32,
+                    has_kids: r.has_kids,
+                    collapsed: r.collapsed,
+                    section: r.section,
+                    is_db: page_ref.is_some_and(|p| {
+                        !p.is_heft()
+                            && p.extra
+                                .get("db")
+                                .and_then(|d| d.get("schema"))
+                                .and_then(serde_json::Value::as_array)
+                                .is_some()
+                    }),
+                }
             })
             .collect()
     }

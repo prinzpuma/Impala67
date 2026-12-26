@@ -21029,10 +21029,11 @@ public struct SidebarRowInfo: Equatable, Hashable {
     public var hasKids: Bool
     public var collapsed: Bool
     public var section: String
+    public var isDb: Bool
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(rowId: String, kind: String, title: String, collapseKey: String?, workspaceId: String?, page: PageSummary?, depth: UInt32, hasKids: Bool, collapsed: Bool, section: String) {
+    public init(rowId: String, kind: String, title: String, collapseKey: String?, workspaceId: String?, page: PageSummary?, depth: UInt32, hasKids: Bool, collapsed: Bool, section: String, isDb: Bool) {
         self.rowId = rowId
         self.kind = kind
         self.title = title
@@ -21043,6 +21044,7 @@ public struct SidebarRowInfo: Equatable, Hashable {
         self.hasKids = hasKids
         self.collapsed = collapsed
         self.section = section
+        self.isDb = isDb
     }
 
     
@@ -21070,7 +21072,8 @@ public struct FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer {
                 depth: FfiConverterUInt32.read(from: &buf), 
                 hasKids: FfiConverterBool.read(from: &buf), 
                 collapsed: FfiConverterBool.read(from: &buf), 
-                section: FfiConverterString.read(from: &buf)
+                section: FfiConverterString.read(from: &buf), 
+                isDb: FfiConverterBool.read(from: &buf)
         )
     }
 
@@ -21085,6 +21088,7 @@ public struct FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer {
         FfiConverterBool.write(value.hasKids, into: &buf)
         FfiConverterBool.write(value.collapsed, into: &buf)
         FfiConverterString.write(value.section, into: &buf)
+        FfiConverterBool.write(value.isDb, into: &buf)
     }
 }
 

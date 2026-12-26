@@ -43,18 +43,19 @@ impl<H: SessionHandle> SyncAdapter<H> {
 
 impl<H: SessionHandle> SyncStore for SyncAdapter<H> {
     async fn load_state(&self) -> SyncState {
-        let session = self.handle.read();
-        let get = |k: &str| session.storage.meta(&self.key(k)).ok().flatten();
-        let num = |k: &str| get(k).and_then(|v| v.parse().ok()).unwrap_or(0);
-        SyncState {
-            last_synced_seq: num("recv"),
-            last_uploaded_seq: num("send"),
-            generation: num("gen"),
-            // Beschädigt: leer, die Blobs werden einmal neu geprüft.
-            ignored_blobs: get("ignored")
-                .and_then(|v| serde_json::from_str::<BTreeMap<String, String>>(&v).ok())
-                .unwrap_or_default(),
-        }
+        self.handle.with_storage(|storage| {
+            let get = |k: &str| storage.meta(&self.key(k)).ok().flatten();
+            let num = |k: &str| get(k).and_then(|v| v.parse().ok()).unwrap_or(0);
+            SyncState {
+                last_synced_seq: num("recv"),
+                last_uploaded_seq: num("send"),
+                generation: num("gen"),
+                // Beschädigt: leer, die Blobs werden einmal neu geprüft.
+                ignored_blobs: get("ignored")
+                    .and_then(|v| serde_json::from_str::<BTreeMap<String, String>>(&v).ok())
+                    .unwrap_or_default(),
+            }
+        })
     }
 
     async fn save_state(&mut self, s: &SyncState) -> Result<(), StoreError> {
@@ -69,17 +70,17 @@ impl<H: SessionHandle> SyncStore for SyncAdapter<H> {
     }
 
     async fn max_seq(&self) -> Result<u64, StoreError> {
-        self.handle.read().storage.max_seq().map_err(store_err)
+        self.handle.with_storage(|st| st.max_seq()).map_err(store_err)
     }
 
     async fn events_after(&self, after_seq: u64, up_to_seq: u64) -> Result<Vec<Value>, StoreError> {
         let up_to = (up_to_seq != u64::MAX).then_some(up_to_seq);
-        let events = self.handle.read().storage.events_after(after_seq, up_to, None).map_err(store_err)?;
+        let events = self.handle.with_storage(|st| st.events_after(after_seq, up_to, None)).map_err(store_err)?;
         Ok(events.into_iter().map(Value::Object).collect())
     }
 
     fn filter_for_upload(&self, events: Vec<Value>) -> Vec<Value> {
-        if self.handle.read().allow_secrets() {
+        if self.handle.with_state(|s| s.settings.get("syncSecrets") != Some(Value::Bool(false))) {
             return events;
         }
         events
@@ -105,19 +106,21 @@ impl<H: SessionHandle> SyncStore for SyncAdapter<H> {
 
     fn page_texts(&self) -> PageTexts {
         let mut texts = PageTexts::default();
-        for (id, page) in self.handle.read().model.state().pages.iter() {
-            texts.add_page(id);
-            page.for_each_text(|t| texts.add_text(t));
-        }
+        self.handle.with_state(|state| {
+            for (id, page) in state.pages.iter() {
+                texts.add_page(id);
+                page.for_each_text(|t| texts.add_text(t));
+            }
+        });
         texts
     }
 
     async fn blob_ids(&self) -> Result<Vec<String>, StoreError> {
-        self.handle.read().storage.blob_keys().map_err(store_err)
+        self.handle.with_storage(|st| st.blob_keys()).map_err(store_err)
     }
 
     async fn get_blob(&self, id: &str) -> Result<Option<LocalBlob>, StoreError> {
-        let blob = self.handle.read().storage.blob(id).map_err(store_err)?;
+        let blob = self.handle.with_storage(|st| st.blob(id)).map_err(store_err)?;
         Ok(blob.map(|b| LocalBlob { meta: b.meta.unwrap_or_else(|| json!({})), data: b.bytes }))
     }
 

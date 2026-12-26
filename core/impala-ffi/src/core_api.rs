@@ -188,19 +188,20 @@ impl ImpalaCore {
     /// liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
     /// während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
     pub fn save_checkpoint(&self) -> Result<CheckpointResult, CoreError> {
-        let _ = self.lock().compact_local(false);
-        // Lernplan an neue Bewertungen anpassen, wenn fällig: rechnen unter der Lesesperre.
-        let adapted = self.read_locked().model.state().adapt_plan();
+        if self.with_storage(|st| st.compact_due()).unwrap_or(false) {
+            let _ = self.lock().compact_local(false);
+        }
+        // Lernplan an neue Bewertungen anpassen, wenn fällig: rechnen ohne Sperre.
+        let adapted = self.read().model.state().adapt_plan();
         if let Some(event) = adapted {
             self.lock().run_events([event])?;
         }
-        // Prüfen und Serialisieren (bei einem großen geänderten Heft der teure Teil) unter der
-        // Lesesperre: Die Oberfläche liest derweil weiter. Geschrieben wird danach exklusiv; hat
-        // sich dazwischen etwas geändert, bereitet `commit_checkpoint` neu vor.
-        let prepared = {
-            let inner = self.read_locked();
-            inner.model.prepare_checkpoint(&inner.storage)?
-        };
+        // Prüfen und Serialisieren (bei einem großen geänderten Heft der teure Teil) komplett
+        // außerhalb der Kern-Sperre: Die Oberfläche liest und schreibt derweil weiter. Geschrieben
+        // wird danach exklusiv; hat sich dazwischen etwas geändert, bereitet `commit_checkpoint`
+        // neu vor.
+        let snapshot = self.read_locked().model.checkpoint_snapshot();
+        let prepared = self.with_storage(|st| snapshot.prepare(st))?;
         let saved = match prepared {
             CheckpointPrep::Done(result) => result,
             CheckpointPrep::Draft(draft) => {

@@ -73,6 +73,141 @@ pub enum CheckpointPrep {
     Draft(Box<CheckpointDraft>),
 }
 
+/// Unveränderlicher Schnappschuss für [`CheckpointSnapshot::prepare`] außerhalb der Kern-Sperre.
+/// Alle großen Teile von [`State`] sind geteilt (CoW).
+#[derive(Debug)]
+pub struct CheckpointSnapshot {
+    revision: u64,
+    base_seq: u64,
+    replay_ordered: bool,
+    applied_after_load: HashSet<String>,
+    checkpoint_info: Option<CheckpointInfo>,
+    blob_sizes: BTreeMap<String, usize>,
+    dirty_blobs: BTreeSet<String>,
+    order_complete: bool,
+    order: OrderTimes,
+    state: State,
+}
+
+struct CheckpointInputs<'a> {
+    revision: u64,
+    base_seq: u64,
+    replay_ordered: bool,
+    applied_after_load: &'a HashSet<String>,
+    checkpoint_info: Option<&'a CheckpointInfo>,
+    blob_sizes: &'a BTreeMap<String, usize>,
+    dirty_blobs: &'a BTreeSet<String>,
+    order_complete: bool,
+    order: &'a OrderTimes,
+    state: &'a State,
+}
+
+impl CheckpointSnapshot {
+    /// Prüft und serialisiert den Checkpoint aus diesem Schnappschuss (nur lesend auf `storage`).
+    pub fn prepare<S: Storage + ?Sized>(&self, storage: &S) -> Result<CheckpointPrep, Error> {
+        CheckpointInputs {
+            revision: self.revision,
+            base_seq: self.base_seq,
+            replay_ordered: self.replay_ordered,
+            applied_after_load: &self.applied_after_load,
+            checkpoint_info: self.checkpoint_info.as_ref(),
+            blob_sizes: &self.blob_sizes,
+            dirty_blobs: &self.dirty_blobs,
+            order_complete: self.order_complete,
+            order: &self.order,
+            state: &self.state,
+        }
+        .prepare(storage)
+    }
+}
+
+impl CheckpointInputs<'_> {
+    fn prepare<S: Storage + ?Sized>(&self, storage: &S) -> Result<CheckpointPrep, Error> {
+        if !self.replay_ordered {
+            return Ok(CheckpointPrep::Done(CheckpointSave::OutOfOrder));
+        }
+        let current = storage.log_info()?;
+        // Nur die IDs, portionsweise gelesen: Nach einem großen Import liegt fast das ganze Log hier.
+        let mut after = self.base_seq;
+        while after < current.max_seq {
+            let page = storage.events_after(after, Some(current.max_seq), Some(CHECKPOINT_SCAN))?;
+            let Some(last) = page.last() else { break };
+            let next_after = impala_storage::js::seq_of(last.get("seq"));
+            if next_after <= after {
+                break;
+            }
+            after = next_after;
+            for ev in &page {
+                let Some(v) = ev.get("id").filter(|v| js::truthy(v)) else { continue };
+                let known = match v {
+                    Value::String(id) => self.applied_after_load.contains(id),
+                    other => self.applied_after_load.contains(&js::to_string(other)),
+                };
+                if !known {
+                    return Ok(CheckpointPrep::Done(CheckpointSave::Stale));
+                }
+            }
+        }
+        if self.checkpoint_info.is_some_and(|ci| {
+            ci.format == checkpoint::FORMAT
+                && ci.max_seq == current.max_seq
+                && ci.event_count == current.count
+                && ci.last_event_id == current.last_event_id
+        }) {
+            return Ok(CheckpointPrep::Done(CheckpointSave::Unchanged));
+        }
+        let mut sizes: Object = self.blob_sizes.iter().map(|(h, n)| (h.clone(), Value::from(*n))).collect();
+        for (h, d) in self.state.hefte.blobs.iter() {
+            if !sizes.get(h).and_then(Value::as_u64).is_some_and(|n| n > 0) {
+                sizes.insert(h.clone(), Value::from(js::len16(d)));
+            }
+        }
+        let dirty: Vec<(String, String)> = self
+            .dirty_blobs
+            .iter()
+            .filter_map(|h| self.state.hefte.blobs.get(h).map(|d| (h.clone(), d.clone())))
+            .collect();
+        // Direkt als Text: Ein `Value`-Baum des ganzen Zustands (mehrere MB) kostete mehr als das
+        // Schreiben selbst und wurde gleich danach doch nur zu Text.
+        let state = serde_json::to_string(&CoreOnly(self.state))
+            .map_err(|_| Error::Json("Zustand nicht serialisierbar".into()))?;
+        // Unveränderte Hefte, die schon gespeichert liegen, behalten ihren Teil (kein Neuschreiben,
+        // kein Lesen); nur geänderte werden serialisiert.
+        let hefte: Vec<HeftPart> = if self.state.hefte.ids().next().is_none() {
+            Vec::new()
+        } else {
+            let existing: HashSet<String> =
+                if self.state.hefte.ids().any(|id| self.state.hefte.stored_hash(id).is_some()) {
+                    storage.part_hashes(PartKind::HeftDoc)?.into_iter().collect()
+                } else {
+                    HashSet::new()
+                };
+            self.state
+                .hefte
+                .ids()
+                .map(|id| match self.state.hefte.stored_hash(id) {
+                    Some(h) if existing.contains(h) => {
+                        HeftPart { page_id: id.clone(), hash: h.to_owned(), json: String::new() }
+                    }
+                    _ => checkpoint::heft_part(id, self.state.hefte.get(id).expect("Heft vorhanden")),
+                })
+                .collect()
+        };
+        let times = self.order_complete.then(|| order::times_to_json(self.order));
+        Ok(CheckpointPrep::Draft(Box::new(CheckpointDraft {
+            revision: self.revision,
+            base_seq: self.base_seq,
+            scanned_to: after,
+            current,
+            state,
+            sizes,
+            dirty,
+            times,
+            hefte,
+        })))
+    }
+}
+
 /// Ergebnis von [`Model::dispatch`]: ID und bereits serialisierte Log-Form (für den Sync).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dispatched {
@@ -547,92 +682,39 @@ impl Model {
         }
     }
 
+    /// Schnappschuss für [`CheckpointSnapshot::prepare`] außerhalb der Kern-Sperre.
+    pub fn checkpoint_snapshot(&self) -> CheckpointSnapshot {
+        CheckpointSnapshot {
+            revision: self.revision,
+            base_seq: self.base_seq,
+            replay_ordered: self.replay_ordered,
+            applied_after_load: self.applied_after_load.clone(),
+            checkpoint_info: self.checkpoint_info.clone(),
+            blob_sizes: self.blob_sizes.clone(),
+            dirty_blobs: self.dirty_blobs.clone(),
+            order_complete: self.order_complete,
+            order: self.order.clone(),
+            state: self.state.clone(),
+        }
+    }
+
     /// Erster Teil von [`Model::save_checkpoint`], nur lesend: prüfen und serialisieren (bei einem
     /// großen geänderten Heft der teure Teil). Währenddessen darf die Sitzung weiter gelesen werden;
     /// geschrieben wird danach mit [`Model::commit_checkpoint`].
     pub fn prepare_checkpoint<S: Storage + ?Sized>(&self, storage: &S) -> Result<CheckpointPrep, Error> {
-        if !self.replay_ordered {
-            return Ok(CheckpointPrep::Done(CheckpointSave::OutOfOrder));
-        }
-        let current = storage.log_info()?;
-        // Nur die IDs, portionsweise gelesen: Nach einem großen Import liegt fast das ganze Log hier.
-        let mut after = self.base_seq;
-        while after < current.max_seq {
-            let page = storage.events_after(after, Some(current.max_seq), Some(CHECKPOINT_SCAN))?;
-            let Some(last) = page.last() else { break };
-            let next_after = impala_storage::js::seq_of(last.get("seq"));
-            if next_after <= after {
-                break;
-            }
-            after = next_after;
-            for ev in &page {
-                let Some(v) = ev.get("id").filter(|v| js::truthy(v)) else { continue };
-                let known = match v {
-                    Value::String(id) => self.applied_after_load.contains(id),
-                    other => self.applied_after_load.contains(&js::to_string(other)),
-                };
-                if !known {
-                    return Ok(CheckpointPrep::Done(CheckpointSave::Stale));
-                }
-            }
-        }
-        if self.checkpoint_info.as_ref().is_some_and(|ci| {
-            ci.format == checkpoint::FORMAT
-                && ci.max_seq == current.max_seq
-                && ci.event_count == current.count
-                && ci.last_event_id == current.last_event_id
-        }) {
-            return Ok(CheckpointPrep::Done(CheckpointSave::Unchanged));
-        }
-        let mut sizes: Object = self.blob_sizes.iter().map(|(h, n)| (h.clone(), Value::from(*n))).collect();
-        for (h, d) in self.state.hefte.blobs.iter() {
-            if !sizes.get(h).and_then(Value::as_u64).is_some_and(|n| n > 0) {
-                sizes.insert(h.clone(), Value::from(js::len16(d)));
-            }
-        }
-        let dirty: Vec<(String, String)> = self
-            .dirty_blobs
-            .iter()
-            .filter_map(|h| self.state.hefte.blobs.get(h).map(|d| (h.clone(), d.clone())))
-            .collect();
-        // Direkt als Text: Ein `Value`-Baum des ganzen Zustands (mehrere MB) kostete mehr als das
-        // Schreiben selbst und wurde gleich danach doch nur zu Text.
-        let state = serde_json::to_string(&CoreOnly(&self.state))
-            .map_err(|_| Error::Json("Zustand nicht serialisierbar".into()))?;
-        // Unveränderte Hefte, die schon gespeichert liegen, behalten ihren Teil (kein Neuschreiben,
-        // kein Lesen); nur geänderte werden serialisiert.
-        let hefte: Vec<HeftPart> = if self.state.hefte.ids().next().is_none() {
-            Vec::new()
-        } else {
-            let existing: HashSet<String> =
-                if self.state.hefte.ids().any(|id| self.state.hefte.stored_hash(id).is_some()) {
-                    storage.part_hashes(PartKind::HeftDoc)?.into_iter().collect()
-                } else {
-                    HashSet::new()
-                };
-            self.state
-                .hefte
-                .ids()
-                .map(|id| match self.state.hefte.stored_hash(id) {
-                    Some(h) if existing.contains(h) => {
-                        HeftPart { page_id: id.clone(), hash: h.to_owned(), json: String::new() }
-                    }
-                    _ => checkpoint::heft_part(id, self.state.hefte.get(id).expect("Heft vorhanden")),
-                })
-                .collect()
-        };
-        let times = self.order_complete.then(|| order::times_to_json(&self.order));
-        Ok(CheckpointPrep::Draft(Box::new(CheckpointDraft {
+        CheckpointInputs {
             revision: self.revision,
             base_seq: self.base_seq,
-            scanned_to: after,
-            current,
-            state,
-            sizes,
-            dirty,
-            times,
-            hefte,
-        })))
+            replay_ordered: self.replay_ordered,
+            applied_after_load: &self.applied_after_load,
+            checkpoint_info: self.checkpoint_info.as_ref(),
+            blob_sizes: &self.blob_sizes,
+            dirty_blobs: &self.dirty_blobs,
+            order_complete: self.order_complete,
+            order: &self.order,
+            state: &self.state,
+        }
+        .prepare(storage)
     }
 
     /// Zweiter Teil von [`Model::save_checkpoint`]: einen vorbereiteten Checkpoint schreiben. Hat

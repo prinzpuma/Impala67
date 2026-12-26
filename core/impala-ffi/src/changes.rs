@@ -141,6 +141,14 @@ impl impala_app::SessionHandle for CoreHandle {
     fn write(&self) -> SessionWrite<'_> {
         SessionWrite(guard(&self.0))
     }
+
+    fn with_storage<T>(&self, f: impl FnOnce(&impala_storage::SqliteStorage) -> T) -> T {
+        self.0.with_storage(f)
+    }
+
+    fn with_state<T>(&self, f: impl FnOnce(&impala_model::State) -> T) -> T {
+        f(self.0.view().model.state())
+    }
 }
 
 /// Rückruf der App. Kommt aus dem aufrufenden Thread oder dem Sync-Thread: schnell zurückkehren

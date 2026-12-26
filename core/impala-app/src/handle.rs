@@ -17,6 +17,12 @@ pub trait SessionHandle: Clone + Send + Sync + 'static {
         Self: 'a;
     fn read(&self) -> Self::Read<'_>;
     fn write(&self) -> Self::Write<'_>;
+    fn with_storage<T>(&self, f: impl FnOnce(&impala_storage::SqliteStorage) -> T) -> T {
+        f(&self.read().storage)
+    }
+    fn with_state<T>(&self, f: impl FnOnce(&impala_model::State) -> T) -> T {
+        f(self.read().model.state())
+    }
 }
 
 /// Einfachster Griff (Tests): Sperre ohne Änderungsmeldung.
