@@ -379,34 +379,66 @@ private struct ContextChip: View {
     }
 }
 
-/// Modellmenü (render.js `modelMenuInnerHtml`): Modelle je Quelle, Denkaufwand, Einstellungen.
+/// Modellmenü (render.js `modelMenuInnerHtml`): Favoriten, Modelle je Quelle, Denkaufwand, Einstellungen.
+// funktion: lernen.modellwahl
 struct ModelMenu: View {
     @Environment(ShellModel.self) private var shell
     @Environment(ImpalaStore.self) private var store
+    @AppStorage(AiSettings.favModelsKey) private var favModelsRaw = ""
 
     var body: some View {
         let chat = shell.chat
         let _ = store.settingsRevision
         let s = chat.settings
+        let favSet = AiSettings.parseFavorites(favModelsRaw)
+        let favLive = chat.models.filter { favSet.contains(AiSettings.modelKey($0)) }
+        let thinkingMode = s.thinkingMode
         Menu {
+            if !favLive.isEmpty {
+                Section("Favoriten ★") {
+                    ForEach(favLive, id: \.self) { m in
+                        modelMenuItem(m, active: isActive(m, s), favorite: true, chat: chat)
+                    }
+                }
+            }
             Section("Verfügbare Modelle") {
                 if chat.modelsLoading { Text("Modelle werden aktualisiert…") }
                 ForEach(s.sources) { src in
-                    let list = chat.models.filter { $0.providerId == src.id }
+                    let list = chat.models.filter { $0.providerId == src.id && !favSet.contains(AiSettings.modelKey($0)) }
                     if !list.isEmpty {
                         Menu(src.label) {
                             ForEach(list, id: \.self) { m in
-                                Button { chat.select(m) } label: {
-                                    if m.providerId == s.activeId && m.id == s.model { Label(modelName(m.id), systemImage: "checkmark") } else { Text(modelName(m.id)) }
-                                }
+                                modelMenuItem(m, active: isActive(m, s), favorite: false, chat: chat)
                             }
                         }
                     }
                 }
                 if chat.models.isEmpty && !chat.modelsLoading { Text("Gerade ist kein Modell erreichbar oder geladen.") }
             }
+            Section("Denkaufwand") {
+                thinkingMenuItem("Automatisch", mode: "auto", activeMode: thinkingMode) {
+                    chat.setThinkingMode(enabled: true, level: "auto")
+                }
+                thinkingMenuItem("Reduziert", mode: "reduced", activeMode: thinkingMode) {
+                    chat.setThinkingMode(enabled: false, level: "reduced")
+                }
+                thinkingMenuItem("Aus", mode: "off", activeMode: thinkingMode) {
+                    chat.setThinkingMode(enabled: false, level: "off")
+                }
+            }
             Section {
-                Toggle("Gedankengang (Denkaufwand)", isOn: Binding(get: { s.thinkingEnabled }, set: { chat.setThinking($0) }))
+                if !s.model.isEmpty {
+                    let current = AiModel(id: s.model, providerId: s.activeId)
+                    let isCurrentFav = favSet.contains(AiSettings.modelKey(current))
+                    Button {
+                        chat.toggleFavorite(current)
+                    } label: {
+                        Label(
+                            isCurrentFav ? "Aus Favoriten entfernen" : "Als Favorit merken",
+                            systemImage: isCurrentFav ? "star.slash" : "star"
+                        )
+                    }
+                }
                 Button("Modell-Liste neu laden") { chat.refreshModels(force: true) }
                 Button("KI-Einstellungen …") { shell.sheet = .settings }
             }
@@ -423,6 +455,38 @@ struct ModelMenu: View {
         }
         .menuOrder(.fixed)
         .onAppear { chat.refreshModels() }
+    }
+
+    @ViewBuilder
+    private func modelMenuItem(_ m: AiModel, active: Bool, favorite: Bool, chat: ChatModel) -> some View {
+        Button {
+            chat.select(m)
+        } label: {
+            if active && favorite {
+                Label("\(modelName(m.id)) ★", systemImage: "checkmark")
+            } else if active {
+                Label(modelName(m.id), systemImage: "checkmark")
+            } else if favorite {
+                Label(modelName(m.id), systemImage: "star.fill")
+            } else {
+                Text(modelName(m.id))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func thinkingMenuItem(_ title: String, mode: String, activeMode: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            if activeMode == mode {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
+            }
+        }
+    }
+
+    private func isActive(_ m: AiModel, _ s: AiSettings) -> Bool {
+        m.providerId == s.activeId && m.id == s.model
     }
 
     private func modelName(_ id: String) -> String { id == "impala-ai" ? "Impala AI" : id }

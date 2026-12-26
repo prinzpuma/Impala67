@@ -43,13 +43,15 @@ struct AiSource: Identifiable, Equatable {
 }
 
 /// KI-Einstellungen aus dem Kern (`aiProviders`, `aiProviderId`, `aiModel`, `thinkingEnabled`,
-/// `alwaysSendTools`, `customInstructions`) plus Schlüssel aus dem Schlüsselbund. Geschrieben wird nur über
-/// `updateSettings` – ohne Schlüssel (fehlendes `key` lässt einen vorhandenen im Kern unangetastet).
+/// `thinkingLevel`, `alwaysSendTools`, `customInstructions`) plus Schlüssel aus dem Schlüsselbund.
+/// Modell-Favoriten (`impala67FavModels`) bleiben wie in der PWA und `SettingsAi.swift` bewusst lokal.
+/// Geschrieben wird nur über `updateSettings` – ohne Schlüssel (fehlendes `key` lässt einen vorhandenen im Kern unangetastet).
 struct AiSettings: Equatable {
     var sources: [AiSource]
     var providerId: String
     var model: String
     var thinkingEnabled: Bool
+    var thinkingLevel: String
     var alwaysSendTools: Bool
     var customInstructions: String
     /// Sync-Schlüssel für „Impala AI“ (Cloudflare-Worker).
@@ -60,6 +62,9 @@ struct AiSettings: Equatable {
 
     static func read(_ core: ImpalaCore) -> AiSettings {
         let s = core.storedSettings()
+        let raw = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any]
+        let rawLevel = (raw?["thinkingLevel"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let thinkingLevel = rawLevel.isEmpty ? "auto" : rawLevel
         var sources = s.providers.map {
             AiSource(id: $0.id, name: $0.name, base: $0.base, key: AiKeychain.key($0.id) ?? $0.key)
         }
@@ -71,10 +76,17 @@ struct AiSettings: Equatable {
             providerId: s.providerId,
             model: s.model,
             thinkingEnabled: s.thinkingEnabled,
+            thinkingLevel: thinkingLevel,
             alwaysSendTools: s.alwaysSendTools,
             customInstructions: s.customInstructions,
             syncKey: s.cfSyncKey
         )
+    }
+
+    /// Effektive Denkaufwand-Stufe (`"auto"`, `"reduced"`, `"off"`), passend zu `thinkingEnabled` im Kern.
+    var thinkingMode: String {
+        if thinkingEnabled { return "auto" }
+        return thinkingLevel == "off" ? "off" : "reduced"
     }
 
     var activeId: String { providerId.isEmpty ? sources.first?.id ?? "" : providerId }
@@ -94,6 +106,46 @@ struct AiSettings: Equatable {
         let list = sources.map { ["id": $0.id, "name": $0.name, "base": $0.base, "key": $0.key] }
         let data = (try? JSONSerialization.data(withJSONObject: list)) ?? Data("[]".utf8)
         return String(decoding: data, as: UTF8.self)
+    }
+
+    // MARK: Favoriten (lokal wie `impala67FavModels` in state.js und SettingsAi.swift)
+
+    static let favModelsKey = "impala67FavModels"
+
+    static func modelKey(providerId: String, model: String) -> String {
+        "\(providerId)::\(model)"
+    }
+
+    static func modelKey(_ model: AiModel) -> String {
+        modelKey(providerId: model.providerId, model: model.id)
+    }
+
+    static func parseFavorites(_ raw: String) -> Set<String> {
+        Set(raw.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty })
+    }
+
+    static func encodeFavorites(_ set: Set<String>) -> String {
+        set.sorted().joined(separator: ",")
+    }
+
+    static func favoriteModels() -> Set<String> {
+        parseFavorites(UserDefaults.standard.string(forKey: favModelsKey) ?? "")
+    }
+
+    var favoriteModels: Set<String> { Self.favoriteModels() }
+
+    @discardableResult
+    static func toggleFavorite(providerId: String, model: String) -> Set<String> {
+        var set = favoriteModels()
+        let key = modelKey(providerId: providerId, model: model)
+        if !set.insert(key).inserted { set.remove(key) }
+        UserDefaults.standard.set(encodeFavorites(set), forKey: favModelsKey)
+        return set
+    }
+
+    @discardableResult
+    static func toggleFavorite(_ model: AiModel) -> Set<String> {
+        toggleFavorite(providerId: model.providerId, model: model.id)
     }
 
     // MARK: Schreiben

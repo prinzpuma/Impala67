@@ -284,6 +284,16 @@ final class ChatModel {
 
     func setThinking(_ on: Bool) { AiSettings.patch(core, ["thinkingEnabled": on]) }
 
+    func setThinkingMode(enabled: Bool, level: String? = nil) {
+        var values: [String: Any] = ["thinkingEnabled": enabled]
+        if let level { values["thinkingLevel"] = level }
+        AiSettings.patch(core, values)
+    }
+
+    func toggleFavorite(_ model: AiModel) {
+        AiSettings.toggleFavorite(model)
+    }
+
     func show(_ text: String) {
         notice = text
         Task { try? await Task.sleep(for: .seconds(2.2)); if notice == text { notice = nil } }

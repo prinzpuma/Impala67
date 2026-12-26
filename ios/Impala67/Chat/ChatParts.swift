@@ -14,7 +14,7 @@ struct ChatMessageRow: View {
             }
         case "assistant":
             if message.mid == nil || message.mid != chat.refining { AssistantMessage(message: message) }
-        case "edit": EditCard(summary: message.summary ?? "KI-Änderungen", undone: message.undone == true, enabled: !chat.running) {
+        case "edit": EditCard(message: message, enabled: !chat.running) {
             if let mid = message.mid { chat.undo(mid) }
         }
         case "question": QuestionCard(message: message) { option in if let mid = message.mid { chat.answer(mid, option: option) } }
@@ -237,31 +237,54 @@ private struct ThinkLive: View {
     }
 }
 
-/// Änderungs-Karte mit „Rückgängig“ (`editCardHtml`).
+// funktion: lernen.aenderungskarte
+/// Änderungs-Karte mit „Änderungen anzeigen“ (Seiten-Diff) und „Rückgängig“ (`editCardHtml`).
 private struct EditCard: View {
-    let summary: String
-    let undone: Bool
+    let message: ChatMessage
     let enabled: Bool
     let onUndo: () -> Void
+    @State private var changeSet: ChatChangeSet?
+    @State private var presentedChanges: ChatChangeSet?
+
+    private struct ParseKey: Hashable {
+        let mid: String?
+        let extraLength: Int
+    }
 
     var body: some View {
+        let summary = message.summary ?? "KI-Änderungen"
+        let undone = message.undone == true
         VStack(alignment: .leading, spacing: Space.s1) {
             Text(summary).font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.text)
-            HStack {
+            if let changes = changeSet {
                 Text(undone ? "Rückgängig gemacht" : "Atomar gespeichert")
                     .font(.system(size: TextSize.xs))
                     .foregroundStyle(Impala.text2)
                     .contentTransition(.opacity)
-                Spacer()
-                Button(action: onUndo) {
-                    Text("↺ Rückgängig")
-                        .font(.system(size: TextSize.xs, weight: .medium))
-                        .foregroundStyle(undone ? Impala.text2.opacity(0.4) : Impala.accent)
-                        .padding(.horizontal, Space.s2)
-                        .padding(.vertical, Space.s1)
+                HStack(spacing: Space.s2) {
+                    Button { presentedChanges = changes } label: {
+                        Text("Änderungen anzeigen")
+                            .font(.system(size: TextSize.xs, weight: .medium))
+                            .foregroundStyle(Impala.text)
+                            .lineLimit(1)
+                            .padding(.horizontal, Space.s2)
+                            .padding(.vertical, Space.s1)
+                            .background(Impala.surfaceHover, in: RoundedRectangle(cornerRadius: Radius.xs, style: .continuous))
+                    }
+                    .pressable()
+                    Spacer(minLength: Space.s2)
+                    undoButton(undone: undone)
                 }
-                .pressable()
-                .disabled(undone || !enabled)
+                .padding(.top, 2)
+            } else {
+                HStack {
+                    Text(undone ? "Rückgängig gemacht" : "Atomar gespeichert")
+                        .font(.system(size: TextSize.xs))
+                        .foregroundStyle(Impala.text2)
+                        .contentTransition(.opacity)
+                    Spacer()
+                    undoButton(undone: undone)
+                }
             }
         }
         .padding(Space.s3)
@@ -269,6 +292,34 @@ private struct EditCard: View {
         .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Impala.edge))
         .animation(.smooth, value: undone)
         .sensoryFeedback(.impact(weight: .light), trigger: undone)
+        .task(id: ParseKey(mid: message.mid, extraLength: message.extraJson.utf8.count)) {
+            let extra = message.extraJson
+            guard extra.utf8.count > 2 else { changeSet = nil; return }
+            let parsed = await Task.detached(priority: .userInitiated) { ChatChangeSet.parse(extraJson: extra) }.value
+            if !Task.isCancelled { changeSet = parsed }
+        }
+        .sheet(item: $presentedChanges) { changes in
+            ChatDiffSheet(
+                title: summary,
+                changes: changes,
+                undone: undone,
+                canUndo: !undone && enabled,
+                onUndo: onUndo
+            )
+        }
+    }
+
+    private func undoButton(undone: Bool) -> some View {
+        Button(action: onUndo) {
+            Text("↺ Rückgängig")
+                .font(.system(size: TextSize.xs, weight: .medium))
+                .foregroundStyle(undone ? Impala.text2.opacity(0.4) : Impala.accent)
+                .lineLimit(1)
+                .padding(.horizontal, Space.s2)
+                .padding(.vertical, Space.s1)
+        }
+        .pressable()
+        .disabled(undone || !enabled)
     }
 }
 
