@@ -15,14 +15,17 @@ struct PageTree: View {
     /// Sichtbare Zeilen; im Hintergrund gelesen, denn `TreeRows.read` fragt den Kern je Zeile ab und
     /// lief sonst bei jedem Speichern einer Notiz auf dem Hauptthread.
     @State private var rows = TreeRows()
+    /// Sofortige lokale Rückmeldung beim Auf-/Zuklappen, bis der Kern (`setTreeOpen`) bestätigt.
+    @State private var optimisticOpen: [String: Bool] = [:]
 
     var body: some View {
+        let visible = displayedRows
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
-                ForEach(rows) { row in
+                ForEach(visible) { row in
                     switch row.kind {
                     case let .head(title, collapseKey, workspaceId):
-                        TreeHead(title: title, collapsed: collapseKey.map { rows.isCollapsed($0) }, onToggle: { if let k = collapseKey { toggle(k) } }) {
+                        TreeHead(title: title, collapsed: collapseKey.map { isCollapsed($0) }, onToggle: { if let k = collapseKey { toggle(k) } }) {
                             workspaceId.map { ws in NewPageMenu(label: "Neue Seite in \(title)") { create($0, parent: nil, workspace: ws) } }
                         }
                         // Auf den Kopf ziehen = Wurzel dieses Arbeitsbereichs.
@@ -32,7 +35,7 @@ struct PageTree: View {
                     case let .page(page, depth, hasKids):
                         TreePageRow(
                             page: page, depth: depth, hasKids: hasKids,
-                            collapsed: rows.isCollapsed(page.id),
+                            collapsed: isCollapsed(page.id),
                             active: shell.active == page.id,
                             tabOpen: tabsPosition == AppTabsPosition.sidebar.rawValue && shell.tabs.contains(page.id),
                             ns: highlight,
@@ -49,7 +52,11 @@ struct PageTree: View {
                             guard id != page.id else { return }
                             dropped {
                                 store.core.dropPage(id, onto: page, zone: zone)
-                                if zone == .into { let id = page.id; store.write("setTreeOpen") { try $0.setTreeOpen(key: id, open: true) } }
+                                if zone == .into {
+                                    let id = page.id
+                                    optimisticOpen[id] = true
+                                    store.write("setTreeOpen") { try $0.setTreeOpen(key: id, open: true) }
+                                }
                             }
                         }
                     case let .empty(workspaceId):
@@ -66,14 +73,17 @@ struct PageTree: View {
                 }
             }
             // Auf-/Zuklappen und neue Seiten: Zeilen gleiten statt zu springen (der Kern meldet asynchron).
-            .animation(.snappy(duration: 0.28), value: rows.map(\.id))
+            .animation(.snappy(duration: 0.28), value: visible.map(\.id))
             .animation(.smooth(duration: 0.3), value: shell.active)
         }
         .scrollIndicators(.hidden)
         .task(id: [store.pageMetaRevision, store.uiRevision]) {
             let core = store.core
             let next = await Task.detached(priority: .userInitiated) { TreeRows.read(core) }.value
-            if !Task.isCancelled { rows = next }
+            if !Task.isCancelled {
+                rows = next
+                optimisticOpen = optimisticOpen.filter { key, wantOpen in next.isCollapsed(key) == wantOpen }
+            }
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: drops)
         .sheet(item: $moving) { MovePageSheet(page: $0) }
@@ -135,9 +145,50 @@ struct PageTree: View {
         }
     }
 
+    private func isCollapsed(_ key: String) -> Bool {
+        if let o = optimisticOpen[key] { return !o }
+        return rows.isCollapsed(key)
+    }
+
+    private var displayedRows: [TreeRows.Row] {
+        guard optimisticOpen.values.contains(false) else { return Array(rows) }
+        var result: [TreeRows.Row] = []
+        result.reserveCapacity(rows.count)
+        var hideHead = false
+        var hideDepth: Int?
+        for row in rows {
+            switch row.kind {
+            case let .head(_, collapseKey, _):
+                hideDepth = nil
+                if let k = collapseKey, optimisticOpen[k] == false {
+                    hideHead = true
+                } else {
+                    hideHead = false
+                }
+                result.append(row)
+            case let .page(page, depth, _):
+                if hideHead { continue }
+                if let hd = hideDepth {
+                    if depth > hd { continue }
+                    hideDepth = nil
+                }
+                result.append(row)
+                if optimisticOpen[page.id] == false {
+                    hideDepth = depth
+                }
+            case .empty:
+                if hideHead { continue }
+                hideDepth = nil
+                result.append(row)
+            }
+        }
+        return result
+    }
+
     private func toggle(_ key: String) {
-        let open = rows.isCollapsed(key)
-        store.write("setTreeOpen") { try $0.setTreeOpen(key: key, open: open) }
+        let nextOpen = isCollapsed(key)
+        optimisticOpen[key] = nextOpen
+        store.write("setTreeOpen") { try $0.setTreeOpen(key: key, open: nextOpen) }
     }
 
     /// Abgelegt: Kern verschiebt, Zeilen gleiten an ihren Platz, kurze Haptik.
@@ -148,7 +199,10 @@ struct PageTree: View {
 
     private func create(_ choice: NewPageChoice, parent: String?, workspace: String?) {
         let id = store.core.createNew(choice, parent: parent, workspace: workspace)
-        if let parent { store.write("setTreeOpen") { try $0.setTreeOpen(key: parent, open: true) } }
+        if let parent {
+            optimisticOpen[parent] = true
+            store.write("setTreeOpen") { try $0.setTreeOpen(key: parent, open: true) }
+        }
         if let id { shell.open(id) }
     }
 }
@@ -353,7 +407,7 @@ struct TreeRows: RandomAccessCollection {
             case "page":
                 if let p = r.page {
                     t.rows.append(Row(id: r.rowId, kind: .page(p, depth: Int(r.depth), hasKids: r.hasKids)))
-                    if p.kind != .heft, core.pageDb(id: p.id) != nil { t.dbPages.insert(p.id) }
+                    if r.isDb { t.dbPages.insert(p.id) }
                 }
             case "empty":
                 if let ws = r.workspaceId {
