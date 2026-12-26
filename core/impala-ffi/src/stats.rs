@@ -14,23 +14,32 @@ use std::sync::Arc;
 use crate::ImpalaCore;
 use crate::zone::{DeviceZone, local_zone};
 
+/// Erzeugt `impl From<$from> for $to` für Spiegel-Records mit gleichnamigen Feldern:
+/// `f` (direkt), `f as T` (Cast), `f: into` (`.into()`), `f: vec`/`opt`/`opt_vec`, `f: opt_as T`.
+macro_rules! map_from {
+    ($from:ty => $to:ident { $($f:ident $(as $ty:ty)? $(: $k:ident $($kty:ty)?)?),+ $(,)? }) => {
+        impl From<$from> for $to {
+            fn from(src: $from) -> Self {
+                $to { $($f: $crate::stats::map_from!(@f src, $f $(as $ty)? $(: $k $($kty)?)?)),+ }
+            }
+        }
+    };
+    (@f $s:ident, $f:ident as $ty:ty) => { $s.$f as $ty };
+    (@f $s:ident, $f:ident : into) => { $s.$f.into() };
+    (@f $s:ident, $f:ident : vec) => { $s.$f.into_iter().map(Into::into).collect() };
+    (@f $s:ident, $f:ident : opt) => { $s.$f.map(Into::into) };
+    (@f $s:ident, $f:ident : opt_vec) => { $s.$f.map(|v| v.into_iter().map(Into::into).collect()) };
+    (@f $s:ident, $f:ident : opt_as $ty:ty) => { $s.$f.map(|v| v as $ty) };
+    (@f $s:ident, $f:ident) => { $s.$f };
+}
+pub(crate) use map_from;
+
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct BestandRecord {
     pub neu: u32,
     pub lernen: u32,
     pub wiederholen: u32,
     pub ausgesetzt: u32,
-}
-
-impl From<Bestand> for BestandRecord {
-    fn from(b: Bestand) -> Self {
-        BestandRecord {
-            neu: b.neu as u32,
-            lernen: b.lernen as u32,
-            wiederholen: b.wiederholen as u32,
-            ausgesetzt: b.ausgesetzt as u32,
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -42,22 +51,10 @@ pub struct DeckRowRecord {
     pub rate: Option<f64>,
 }
 
-impl From<DeckRow> for DeckRowRecord {
-    fn from(d: DeckRow) -> Self {
-        DeckRowRecord { name: d.name, n: d.n as u32, due: d.due as u32, reif: d.reif as u32, rate: d.rate }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct SeriesDayRecord {
     pub date: String,
     pub n: u32,
-}
-
-impl From<SeriesDay> for SeriesDayRecord {
-    fn from(s: SeriesDay) -> Self {
-        SeriesDayRecord { date: s.date, n: s.n as u32 }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -66,22 +63,10 @@ pub struct PeakDayRecord {
     pub n: u32,
 }
 
-impl From<PeakDay> for PeakDayRecord {
-    fn from(p: PeakDay) -> Self {
-        PeakDayRecord { date: p.date, n: p.n as u32 }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ForecastDayRecord {
     pub day_offset: u32,
     pub n: u32,
-}
-
-impl From<ForecastDay> for ForecastDayRecord {
-    fn from(f: ForecastDay) -> Self {
-        ForecastDayRecord { day_offset: f.day_offset as u32, n: f.n as u32 }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -93,22 +78,10 @@ pub struct HardCardRecord {
     pub stability: f64,
 }
 
-impl From<HardCard> for HardCardRecord {
-    fn from(h: HardCard) -> Self {
-        HardCardRecord { id: h.id, front: h.front, deck: h.deck, lapses: h.lapses, stability: h.stability }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct RetentionBucketRecord {
     pub n: u32,
     pub rate: Option<f64>,
-}
-
-impl From<RetentionBucket> for RetentionBucketRecord {
-    fn from(b: RetentionBucket) -> Self {
-        RetentionBucketRecord { n: b.n as u32, rate: b.rate }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -119,23 +92,11 @@ pub struct RetentionRecord {
     pub day14: RetentionBucketRecord,
 }
 
-impl From<RetentionStats> for RetentionRecord {
-    fn from(r: RetentionStats) -> Self {
-        RetentionRecord { day1: r.day1.into(), day3: r.day3.into(), day7: r.day7.into(), day14: r.day14.into() }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct HeatmapCellRecord {
     pub date: String,
     pub n: u32,
     pub level: u32,
-}
-
-impl From<HeatmapCell> for HeatmapCellRecord {
-    fn from(c: HeatmapCell) -> Self {
-        HeatmapCellRecord { date: c.date, n: c.n as u32, level: c.level as u32 }
-    }
 }
 
 /// Kennzahl-Kachel.
@@ -194,39 +155,24 @@ pub struct StatsTexts {
     pub retention_rows: Vec<StatsRetentionTexts>,
 }
 
-impl From<stats_text::Heading> for StatsHeading {
-    fn from(h: stats_text::Heading) -> Self {
-        StatsHeading { title: h.title, note: h.note }
-    }
-}
-
-impl From<stats_text::StatsTexts> for StatsTexts {
-    fn from(t: stats_text::StatsTexts) -> Self {
-        let tile = |t: stats_text::Tile| StatsTile { label: t.label, value: t.value, note: t.note };
-        let hard = |c: stats_text::HardTexts| StatsHardTexts { title: c.title, note: c.note };
-        let deck = |d: stats_text::DeckTexts| StatsDeckTexts { name: d.name, mature: d.mature, rate: d.rate };
-        let row = |r: stats_text::RetentionTexts| StatsRetentionTexts {
-            label: r.label,
-            reviews: r.reviews,
-            correct: r.correct,
-        };
-        StatsTexts {
-            lead: t.lead,
-            tiles: t.tiles.into_iter().map(tile).collect(),
-            year: t.year.into(),
-            activity: t.activity.into(),
-            forecast: t.forecast.into(),
-            forecast_days: t.forecast_days,
-            stock: t.stock.into(),
-            hard: t.hard.into(),
-            hard_cards: t.hard_cards.into_iter().map(hard).collect(),
-            decks: t.decks.into(),
-            deck_rows: t.deck_rows.into_iter().map(deck).collect(),
-            retention: t.retention.into(),
-            retention_rows: t.retention_rows.into_iter().map(row).collect(),
-        }
-    }
-}
+map_from!(Bestand => BestandRecord { neu as u32, lernen as u32, wiederholen as u32, ausgesetzt as u32 });
+map_from!(DeckRow => DeckRowRecord { name, n as u32, due as u32, reif as u32, rate });
+map_from!(SeriesDay => SeriesDayRecord { date, n as u32 });
+map_from!(PeakDay => PeakDayRecord { date, n as u32 });
+map_from!(ForecastDay => ForecastDayRecord { day_offset as u32, n as u32 });
+map_from!(HardCard => HardCardRecord { id, front, deck, lapses, stability });
+map_from!(RetentionBucket => RetentionBucketRecord { n as u32, rate });
+map_from!(RetentionStats => RetentionRecord { day1: into, day3: into, day7: into, day14: into });
+map_from!(HeatmapCell => HeatmapCellRecord { date, n as u32, level as u32 });
+map_from!(stats_text::Tile => StatsTile { label, value, note });
+map_from!(stats_text::Heading => StatsHeading { title, note });
+map_from!(stats_text::DeckTexts => StatsDeckTexts { name, mature, rate });
+map_from!(stats_text::HardTexts => StatsHardTexts { title, note });
+map_from!(stats_text::RetentionTexts => StatsRetentionTexts { label, reviews, correct });
+map_from!(stats_text::StatsTexts => StatsTexts {
+    lead, tiles: vec, year: into, activity: into, forecast: into, forecast_days,
+    stock: into, hard: into, hard_cards: vec, decks: into, deck_rows: vec, retention: into, retention_rows: vec,
+});
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct LearningStats {
@@ -266,16 +212,16 @@ impl LearningStats {
             faellig: s.faellig as u32,
             reif: s.reif as u32,
             gelernt: s.gelernt as u32,
-            decks: s.decks.into_iter().map(DeckRowRecord::from).collect(),
-            series: s.series.into_iter().map(SeriesDayRecord::from).collect(),
+            decks: s.decks.into_iter().map(Into::into).collect(),
+            series: s.series.into_iter().map(Into::into).collect(),
             peak: s.peak.into(),
-            forecast: s.forecast.into_iter().map(ForecastDayRecord::from).collect(),
+            forecast: s.forecast.into_iter().map(Into::into).collect(),
             streak_current: s.streak_current as u32,
             streak_longest: s.streak_longest as u32,
-            hard: s.hard.into_iter().map(HardCardRecord::from).collect(),
+            hard: s.hard.into_iter().map(Into::into).collect(),
             think_ms: s.think_ms,
             retention: s.retention.into(),
-            heatmap: s.heatmap.into_iter().map(HeatmapCellRecord::from).collect(),
+            heatmap: s.heatmap.into_iter().map(Into::into).collect(),
             texts,
         }
     }

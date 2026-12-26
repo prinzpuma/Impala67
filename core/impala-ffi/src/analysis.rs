@@ -3,12 +3,14 @@
 use std::collections::HashSet;
 
 use impala_model::analysis::{
-    GoalAnalysis, HomeAnalysis as CoreHomeAnalysis, PatternData as CorePatternData, compute_goal as core_compute_goal,
+    self as m, GoalAnalysis, HomeAnalysis as CoreHomeAnalysis, PatternData as CorePatternData,
+    compute_goal as core_compute_goal,
 };
 
 use std::sync::Arc;
 
 use crate::ImpalaCore;
+use crate::stats::map_from;
 use crate::zone::{DeviceZone, local_zone};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -23,23 +25,6 @@ pub struct Goal {
     pub text: String,
     pub warn: bool,
     pub reach_day: Option<i32>,
-}
-
-impl From<GoalAnalysis> for Goal {
-    fn from(g: GoalAnalysis) -> Self {
-        Goal {
-            goal_min: g.goal_min as i32,
-            days: g.days,
-            done: g.done,
-            today: g.today as i32,
-            pace: g.pace,
-            need: g.need,
-            left: g.left as i32,
-            text: g.text,
-            warn: g.warn,
-            reach_day: g.reach_day.map(|d| d as i32),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -92,45 +77,6 @@ pub struct HomeAnalysis {
     pub action_deck: Option<String>,
 }
 
-impl From<impala_model::analysis::SubjectRow> for SubjectRow {
-    fn from(r: impala_model::analysis::SubjectRow) -> Self {
-        SubjectRow { subject: r.subject, now: r.now, before: r.before, delta: r.delta, deck: r.deck }
-    }
-}
-
-impl From<impala_model::analysis::TimeSlot> for Slot {
-    fn from(s: impala_model::analysis::TimeSlot) -> Self {
-        Slot { label: s.label, hint: s.hint, n: s.n as i32, rate: s.rate }
-    }
-}
-
-impl From<CoreHomeAnalysis> for HomeAnalysis {
-    fn from(a: CoreHomeAnalysis) -> Self {
-        HomeAnalysis {
-            goal: a.goal.into(),
-            subjects: Subjects {
-                rows: a.subjects.rows.into_iter().map(Into::into).collect(),
-                worst: a.subjects.worst.map(Into::into),
-                text: a.subjects.text,
-            },
-            time: BestTime {
-                slots: a.time.slots.into_iter().map(Into::into).collect(),
-                best: a.time.best.map(Into::into),
-                text: a.time.text,
-            },
-            forecast: DueWeek {
-                counts: a.forecast.counts.into_iter().map(|c| c as i32).collect(),
-                labels: a.forecast.labels,
-                peak: a.forecast.peak.map_or(-1, |p| p as i32),
-                text: a.forecast.text,
-            },
-            headline: a.headline,
-            action: a.action,
-            action_deck: a.action_deck,
-        }
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct RateRow {
     pub label: String,
@@ -169,25 +115,27 @@ pub struct PatternData {
     pub empty: bool,
 }
 
-impl From<CorePatternData> for PatternData {
-    fn from(p: CorePatternData) -> Self {
-        PatternData {
-            position: p.position.into_iter().map(|r| RateRow { label: r.label, n: r.n as i32, rate: r.rate }).collect(),
-            timer: p.timer.into_iter().map(|r| RateRow { label: r.label, n: r.n as i32, rate: r.rate }).collect(),
-            hours: p.hours.map(|hrs| {
-                hrs.into_iter().map(|h| HourRate { hour: h.hour as i32, n: h.n as i32, rate: h.rate }).collect()
-            }),
-            experiments: p
-                .experiments
-                .into_iter()
-                .map(|e| ExpRow { label: e.label, n: e.n as i32, average: e.average })
-                .collect(),
-            problems: p
-                .problems
-                .into_iter()
-                .map(|pr| ProblemPage { page_id: pr.page_id, minutes: pr.minutes as i32, lost: pr.lost as i32 })
-                .collect(),
-            empty: p.empty,
+map_from!(GoalAnalysis => Goal {
+    goal_min as i32, days, done, today as i32, pace, need, left as i32, text, warn, reach_day: opt_as i32,
+});
+map_from!(m::SubjectRow => SubjectRow { subject, now, before, delta, deck });
+map_from!(m::SubjectsAnalysis => Subjects { rows: vec, worst: opt, text });
+map_from!(m::TimeSlot => Slot { label, hint, n as i32, rate });
+map_from!(m::BestTimeAnalysis => BestTime { slots: vec, best: opt, text });
+map_from!(CoreHomeAnalysis => HomeAnalysis { goal: into, subjects: into, time: into, forecast: into, headline, action, action_deck });
+map_from!(m::RateRow => RateRow { label, n as i32, rate });
+map_from!(m::HourRate => HourRate { hour as i32, n as i32, rate });
+map_from!(m::ExpRow => ExpRow { label, n as i32, average });
+map_from!(m::ProblemPage => ProblemPage { page_id, minutes as i32, lost as i32 });
+map_from!(CorePatternData => PatternData { position: vec, timer: vec, hours: opt_vec, experiments: vec, problems: vec, empty });
+
+impl From<m::ForecastAnalysis> for DueWeek {
+    fn from(f: m::ForecastAnalysis) -> Self {
+        DueWeek {
+            counts: f.counts.into_iter().map(|c| c as i32).collect(),
+            labels: f.labels,
+            peak: f.peak.map_or(-1, |p| p as i32),
+            text: f.text,
         }
     }
 }
