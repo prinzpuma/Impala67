@@ -121,7 +121,7 @@ fun PageSketch(
     val strokeImage = cached?.image ?: layer?.image
     LaunchedEffect(key, sig, layer) {
         val img = layer?.image
-        if (key != null && sig != null && img != null && layer.shows(data) && HeftThumbnailCache.get(key, sig) == null) {
+        if (data != null && key != null && sig != null && img != null && layer.shows(data) && HeftThumbnailCache.get(key, sig) == null) {
             // Eigene unveränderliche Kopie: PageStrokeLayer nutzt wiederverwendbare Puffer.
             val copy = withContext(Dispatchers.Default) {
                 runCatching { img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)?.apply { prepareToDraw() }?.asImageBitmap() }.getOrNull()
