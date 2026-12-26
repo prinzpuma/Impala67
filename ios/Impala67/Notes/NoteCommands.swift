@@ -316,9 +316,11 @@ extension NoteModel {
 
     // MARK: Inline-Formate und Links
 
-    func format(_ f: InlineFormat) {
+    func format(_ f: InlineFormat) { format(before: f.markers.before, after: f.markers.after) }
+
+    func format(before: String, after: String) {
         guard let b = activeBlock, b.isText, !b.isCode else { return }
-        let (text, caret) = wrapMarkers(b.text, selection.location, NSMaxRange(selection), f.markers.before, f.markers.after)
+        let (text, caret) = wrapMarkers(b.text, selection.location, NSMaxRange(selection), before, after)
         setTextAt(b.id, text, caret)
     }
 

@@ -578,9 +578,15 @@ final class NoteModel {
         }
     }
 
-    /// Letzte Blockfarbe erneut anwenden (⇧⌘H / „Farbe wiederholen“).
+    /// Letzte Farbe auf den ganzen Block anwenden (Menü „Farbe wiederholen“).
     func repeatLastColor(_ id: String) {
         setColor(id, lastBlockColor.name, background: lastBlockColor.background)
+    }
+
+    /// ⇧⌘H: letzte Farbe auf den markierten Text (`colorWrap` in web/editor.js), ohne Auswahl auf den Block.
+    func repeatColorShortcut(_ id: String) {
+        guard selection.length > 0, activeId == id, let name = lastBlockColor.name else { return repeatLastColor(id) }
+        format(before: lastBlockColor.background ? "{bg-\(name)}" : "{\(name)}", after: "{/}")
     }
 
     func deleteActive() {

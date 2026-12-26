@@ -26,7 +26,7 @@ struct BlockTextView: UIViewRepresentable {
     let onKey: (BlockKey) -> Void
     /// Bilder in der Zwischenablage (ohne Text) werden nicht in den Text, sondern als Bildblock eingefügt.
     let onPasteImages: ([(data: Data, mime: String)]) -> Void
-    /// Letzte Blockfarbe erneut anwenden (⇧⌘H).
+    /// Letzte Farbe erneut anwenden, auf die Auswahl oder den Block (⇧⌘H).
     let onRepeatColor: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
