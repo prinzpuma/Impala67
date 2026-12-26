@@ -37,17 +37,19 @@ struct CloseButton: View {
 }
 
 /// Befehls-Menü wie die PWA (`web/search.js`): ohne Suchtext „Zuletzt bearbeitet“ (6), Chats (3) und
-/// Aktionen; mit Suchtext Seiten (Volltext, auch Archiv), Chats (Titel oder Inhalt, 5) und passende Aktionen.
+/// Aktionen; mit Suchtext Seiten (Volltext, auch Archiv), Chats (Titel oder Inhalt, 5), Einstellungen (4) und passende Aktionen.
 // funktion: shell.palette-gruppen
+// funktion: shell.palette-einstellungen
 private struct SearchSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppTheme.key) private var theme = AppTheme.system.rawValue
     @AppStorage("impala67LibMode") private var libMode = LibraryMode.notion.rawValue
     @State private var query = ""
     /// Ergebnisse der letzten Suche (im Hintergrund gelesen; der Kern hat nur eine Sperre) samt Suchtext.
-    @State private var found = Found(query: "", pages: [], chats: [])
+    @State private var found = Found(query: "", pages: [], chats: [], settings: [])
 
     private struct Action: Identifiable {
         let id: String
@@ -60,6 +62,7 @@ private struct SearchSheet: View {
         let query: String
         let pages: [PalettePageHit]
         let chats: [ChatInfo]
+        let settings: [SettingsItemDef]
     }
 
     /// Suche entprellt (~150 ms wie die PWA) im Hintergrund; leerer Text zeigt sofort „Zuletzt bearbeitet“.
@@ -74,7 +77,8 @@ private struct SearchSheet: View {
         let loaded = await Task.detached(priority: .userInitiated) { () -> Found in
             let pages = core.palettePages(query: text, recentLimit: 6)
             let chats = core.paletteChats(query: text, includeMessages: true, limit: ql.isEmpty ? 3 : 5)
-            return Found(query: ql, pages: pages, chats: chats)
+            let settings = ql.isEmpty ? [] : searchSettings(query: ql, limit: 4, platform: .ios)
+            return Found(query: ql, pages: pages, chats: chats, settings: settings)
         }.value
         if !Task.isCancelled { found = loaded }
     }
@@ -83,6 +87,7 @@ private struct SearchSheet: View {
         let ql = query.trimmingCharacters(in: .whitespaces).lowercased()
         let pages = found.pages
         let chats = found.chats
+        let settings = found.settings
         let allActions = actions()
         let matchedActionIds = Set(
             searchFilterActions(
@@ -133,6 +138,33 @@ private struct SearchSheet: View {
                     }
                 }
             }
+            if !settings.isEmpty {
+                Section("Einstellungen") {
+                    ForEach(settings, id: \.id) { item in
+                        Button {
+                            UserDefaults.standard.set(item.section, forKey: "impala67SettingsLastSection")
+                            shell.sheet = .settings
+                        } label: {
+                            HStack(spacing: Space.s3) {
+                                Icon(SettingsSection(rawValue: item.section)?.icon ?? "sliders", size: 16)
+                                    .foregroundStyle(Impala.text2)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.label)
+                                        .font(.system(size: TextSize.md, weight: .medium))
+                                        .foregroundStyle(Impala.text)
+                                    if !item.description.isEmpty {
+                                        Text(item.description)
+                                            .font(.system(size: TextSize.sm))
+                                            .foregroundStyle(Impala.text2)
+                                            .lineLimit(1)
+                                    }
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                    }
+                }
+            }
             if !acts.isEmpty {
                 Section("Aktionen") {
                     ForEach(acts) { a in
@@ -145,7 +177,7 @@ private struct SearchSheet: View {
         }
         .overlay {
             // Erst wenn die Ergebnisse zum Suchtext gehören (sonst blitzt „Keine Ergebnisse“ während des Entprellens auf).
-            if !ql.isEmpty && found.query == ql && pages.isEmpty && chats.isEmpty && acts.isEmpty { ContentUnavailableView.search(text: query) }
+            if !ql.isEmpty && found.query == ql && pages.isEmpty && chats.isEmpty && settings.isEmpty && acts.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .task(id: query) { await runSearch() }
         .onDisappear { shell.searchInNewTab = false }
@@ -164,7 +196,7 @@ private struct SearchSheet: View {
     /// `actionItems()` in search.js.
     private func actions() -> [Action] {
         let due = Int(shell.cards.overview?.today.open ?? 0)
-        let light = theme == AppTheme.light.rawValue
+        let isDark = theme == AppTheme.dark.rawValue || (theme == AppTheme.system.rawValue && colorScheme == .dark)
         return [
             Action(id: "new-page", icon: "plus", label: "Neue Seite") {
                 dismiss()
@@ -174,8 +206,8 @@ private struct SearchSheet: View {
                 dismiss(); shell.openCards(.review(deck: nil))
             },
             Action(id: "manage-cards", icon: "cards", label: "Karten verwalten") { dismiss(); shell.openCards(.decks) },
-            Action(id: "toggle-theme", icon: light ? "moon" : "sun", label: light ? "Dunkles Design" : "Helles Design") {
-                theme = light ? AppTheme.dark.rawValue : AppTheme.light.rawValue
+            Action(id: "toggle-theme", icon: isDark ? "sun" : "moon", label: isDark ? "Helles Design" : "Dunkles Design") {
+                theme = isDark ? AppTheme.light.rawValue : AppTheme.dark.rawValue
             },
             Action(id: "open-archive", icon: "archive", label: "Archiv in Bibliothek öffnen") {
                 libMode = LibraryMode.archive.rawValue

@@ -127,13 +127,26 @@ struct BlockMenuItems: View {
                 Button(t.label) { model.turnInto(id, t) }
             }
         } label: { Label { Text("Umwandeln in") } icon: { Icon("rotate") } }
+        // funktion: editor.blockfarbe
         Menu {
             Section("Text") {
-                ForEach(blockColors, id: \.self) { n in Button(colorLabel(n)) { model.setColor(id, n, background: false) } }
+                ForEach(blockColors, id: \.self) { n in
+                    Button(colorLabel(n)) {
+                        model.lastBlockColor = (n, false)
+                        model.setColor(id, n, background: false)
+                    }
+                }
             }
             Section("Hintergrund") {
-                ForEach(blockColors, id: \.self) { n in Button(colorLabel(n)) { model.setColor(id, n, background: true) } }
+                ForEach(blockColors, id: \.self) { n in
+                    Button(colorLabel(n)) {
+                        model.lastBlockColor = (n, true)
+                        model.setColor(id, n, background: true)
+                    }
+                }
             }
+            Divider()
+            Button("Farbe wiederholen") { model.repeatLastColor(id) }
             Button("Farbe entfernen") { model.setColor(id, nil, background: false) }
         } label: { Label { Text("Farbe") } icon: { Icon("palette") } }
         Divider()
@@ -223,7 +236,8 @@ struct BlockInput: View {
             onBlur: { model.blurred(id, token: $0) },
             wants: { model.wants($0, id: id, text: $1) },
             onKey: { model.handle($0, id: id) },
-            onPasteImages: { images in Task { await model.insertImages(images, after: id) } }
+            onPasteImages: { images in Task { await model.insertImages(images, after: id) } },
+            onRepeatColor: block.isText && !block.isCode ? { model.repeatLastColor(id) } : nil
         )
     }
 }

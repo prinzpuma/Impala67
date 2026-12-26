@@ -7,7 +7,7 @@ struct PageTree: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
-    @State private var renaming: PageSummary?
+    @State private var renaming: String?
     @State private var renameText = ""
     @State private var moving: PageSummary?
     @State private var drops = 0
@@ -33,6 +33,7 @@ struct PageTree: View {
                             if let ws = workspaceId { dropped { store.core.dropPage(id, toWorkspace: ws) } }
                         }
                     case let .page(page, depth, hasKids):
+                        let isRenaming = renaming == page.id && row.id.hasPrefix("tree:")
                         TreePageRow(
                             page: page, depth: depth, hasKids: hasKids,
                             collapsed: isCollapsed(page.id),
@@ -42,13 +43,15 @@ struct PageTree: View {
                             onOpen: { shell.open(page.id) },
                             onToggle: { toggle(page.id) },
                             menu: { menu(page) },
-                            onAddChild: { create($0, parent: page.id, workspace: nil) }
+                            onAddChild: { create($0, parent: page.id, workspace: nil) },
+                            isRenaming: isRenaming,
+                            renameText: $renameText,
+                            onCommitRename: { commitRename(page) },
+                            onCancelRename: cancelRename
                         )
                         // Halten öffnet das Menü, Halten und Ziehen hebt die Zeile an (System-Ziehen).
-                        .onDrag { TreeDragItem.page.provider(page.id) } preview: {
-                            TreeDragPreview(title: PageStyle.title(page)) { PageIcon(page: page) }
-                        }
-                        .treeDrop(enabled: true, zones: true) { id, zone in
+                        .modifier(TreePageDrag(enabled: !isRenaming, page: page))
+                        .treeDrop(enabled: !isRenaming, zones: true) { id, zone in
                             guard id != page.id else { return }
                             dropped {
                                 store.core.dropPage(id, onto: page, zone: zone)
@@ -87,13 +90,6 @@ struct PageTree: View {
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: drops)
         .sheet(item: $moving) { MovePageSheet(page: $0) }
-        .alert("Umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Titel", text: $renameText)
-            Button("Abbrechen", role: .cancel) {}
-            Button("Speichern") {
-                if let p = renaming, renameText != p.title { attempt("updatePage", { try store.core.updatePage(id: p.id, title: renameText, content: nil) }) }
-            }
-        }
     }
 
     /// Seiten-⋯-Menü wie `pageMenuHtml` in render.js (gleiche Punkte und Gruppen, „Fach“ als Untermenü).
@@ -101,7 +97,7 @@ struct PageTree: View {
     private func menu(_ page: PageSummary) -> some View {
         Section {
             MenuItem("In neuem Tab öffnen", icon: "external") { shell.openNewTab(page.id) }
-            MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = page }
+            MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = page.id }
             MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
                 try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
             }
@@ -205,6 +201,19 @@ struct PageTree: View {
         }
         if let id { shell.open(id) }
     }
+
+    private func commitRename(_ page: PageSummary) {
+        guard renaming == page.id else { return }
+        renaming = nil
+        let next = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !next.isEmpty, next != page.title else { return }
+        let id = page.id
+        store.write("updatePage") { try $0.updatePage(id: id, title: next, content: nil) }
+    }
+
+    private func cancelRename() {
+        renaming = nil
+    }
 }
 
 /// „+“ mit Auswahl Notiz/Heft und den Vorlagen darunter (wie `openTemplatePicker` der PWA).
@@ -272,6 +281,7 @@ private struct TreeHead<Trailing: View>: View {
 }
 
 /// Seitenzeile (`.row`): Einzug und Höhe aus `TreeRowLayout`, aktiv mit Akzent-Tönung; Halten öffnet das Menü.
+// funktion: shell.umbenennen-inline
 private struct TreePageRow<MenuContent: View>: View {
     let page: PageSummary
     let depth: Int
@@ -284,8 +294,14 @@ private struct TreePageRow<MenuContent: View>: View {
     let onToggle: () -> Void
     @ViewBuilder let menu: () -> MenuContent
     let onAddChild: (NewPageChoice) -> Void
+    var isRenaming: Bool = false
+    var renameText: Binding<String> = .constant("")
+    var onCommitRename: (() -> Void)? = nil
+    var onCancelRename: (() -> Void)? = nil
 
     @Environment(\.colorScheme) private var scheme
+    @FocusState private var renameFocused: Bool
+    @State private var didFocus = false
 
     var body: some View {
         let resolved = PageStyle.resolve(page, hasKids: hasKids)
@@ -302,32 +318,69 @@ private struct TreePageRow<MenuContent: View>: View {
                 }
             }
             .frame(width: 20, height: 20)
-            Text(PageStyle.title(page))
-                .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
-                .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if tabOpen {
-                Circle()
-                    .fill(Impala.accent)
-                    .frame(width: 6, height: 6)
-                    .padding(.horizontal, 4)
-            }
-            if active {
-                Menu {
-                    menu()
-                } label: {
-                    Icon("dots", size: 14)
-                        .foregroundStyle(Impala.text2)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
+            if isRenaming {
+                TextField("Titel", text: renameText)
+                    .font(.system(size: TextSize.sm))
+                    .foregroundStyle(Impala.text)
+                    .textFieldStyle(.plain)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                            .fill(Impala.panel)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Radius.xs, style: .continuous)
+                            .strokeBorder(Impala.accent, lineWidth: 1)
+                    )
+                    .focused($renameFocused)
+                    .submitLabel(.done)
+                    .autocorrectionDisabled()
+                    .onSubmit { onCommitRename?() }
+                    .onKeyPress(.escape, phases: .down) { _ in
+                        onCancelRename?()
+                        return .handled
+                    }
+                    .onChange(of: renameFocused) { _, focused in
+                        if focused {
+                            didFocus = true
+                        } else if didFocus {
+                            onCommitRename?()
+                        }
+                    }
+                    .onAppear {
+                        didFocus = false
+                        Task { @MainActor in renameFocused = true }
+                    }
+            } else {
+                Text(PageStyle.title(page))
+                    .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
+                    .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if tabOpen {
+                    Circle()
+                        .fill(Impala.accent)
+                        .frame(width: 6, height: 6)
+                        .padding(.horizontal, 4)
                 }
-                .buttonStyle(.plain)
-                .hoverEffect(.highlight)
-                .accessibilityLabel("Weitere Optionen")
+                if active {
+                    Menu {
+                        menu()
+                    } label: {
+                        Icon("dots", size: 14)
+                            .foregroundStyle(Impala.text2)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .hoverEffect(.highlight)
+                    .accessibilityLabel("Weitere Optionen")
 
-                NewPageMenu(label: "Unterseite anlegen", create: onAddChild)
-                    .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                    NewPageMenu(label: "Unterseite anlegen", create: onAddChild)
+                        .transition(.opacity.combined(with: .scale(scale: 0.6)))
+                }
             }
         }
         .padding(.trailing, 2)
@@ -341,10 +394,40 @@ private struct TreePageRow<MenuContent: View>: View {
             }
         }
         .contentShape(RoundedRectangle(cornerRadius: Radius.sm))
-        .onTapGesture(perform: onOpen)
-        .contextMenu { menu() }
+        .modifier(TreePageInteractions(enabled: !isRenaming, onOpen: onOpen, menu: menu))
         .transition(.opacity.combined(with: .move(edge: .top)))
-        .hoverEffect(.highlight)
+    }
+}
+
+private struct TreePageDrag: ViewModifier {
+    let enabled: Bool
+    let page: PageSummary
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.onDrag { TreeDragItem.page.provider(page.id) } preview: {
+                TreeDragPreview(title: PageStyle.title(page)) { PageIcon(page: page) }
+            }
+        } else {
+            content
+        }
+    }
+}
+
+private struct TreePageInteractions<MenuContent: View>: ViewModifier {
+    let enabled: Bool
+    let onOpen: () -> Void
+    let menu: () -> MenuContent
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .onTapGesture(perform: onOpen)
+                .contextMenu { menu() }
+                .hoverEffect(.highlight)
+        } else {
+            content
+        }
     }
 }
 

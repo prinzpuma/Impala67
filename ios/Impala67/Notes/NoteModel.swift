@@ -26,6 +26,8 @@ final class NoteModel {
 
     /// Auswahl im aktiven Feld (UTF-16), für Umwandeln ohne Sprung und Inline-Formate.
     @ObservationIgnored var selection = NSRange(location: 0, length: 0)
+    /// Zuletzt gewählte Blockfarbe (⇧⌘H / „Farbe wiederholen“, Standard wie `lastColor` in web/editor.js).
+    @ObservationIgnored var lastBlockColor: (name: String?, background: Bool) = ("yellow", true)
     var caret: Int { selection.location }
     /// Offenes Slash- oder Link-Menü am aktiven Block.
     var menu: MenuQuery?
@@ -574,6 +576,11 @@ final class NoteModel {
                 return b.withKind(.callout(color: next, children: children))
             }
         }
+    }
+
+    /// Letzte Blockfarbe erneut anwenden (⇧⌘H / „Farbe wiederholen“).
+    func repeatLastColor(_ id: String) {
+        setColor(id, lastBlockColor.name, background: lastBlockColor.background)
     }
 
     func deleteActive() {

@@ -26,6 +26,8 @@ struct BlockTextView: UIViewRepresentable {
     let onKey: (BlockKey) -> Void
     /// Bilder in der Zwischenablage (ohne Text) werden nicht in den Text, sondern als Bildblock eingefügt.
     let onPasteImages: ([(data: Data, mime: String)]) -> Void
+    /// Letzte Blockfarbe erneut anwenden (⇧⌘H).
+    let onRepeatColor: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -48,6 +50,9 @@ struct BlockTextView: UIViewRepresentable {
     func updateUIView(_ v: BlockUITextView, context: Context) {
         let c = context.coordinator
         c.parent = self
+        v.onRepeatColor = onRepeatColor == nil ? nil : { [weak c] in
+            if let fn = c?.parent.onRepeatColor { fn() }
+        }
         // Neu setzen nur bei anderem Text oder anderer Schrift – sonst stört es Autokorrektur und Diktat.
         let style = "\(font.size)|\(font.weight.rawValue)|\(font.mono)|\(raw)|\(codeLanguage ?? "")"
         if v.text != text || c.style != style {
@@ -121,6 +126,7 @@ final class BlockUITextView: UITextView {
     var wants: ((BlockKey, String) -> Bool)?
     var onKey: ((BlockKey) -> Void)?
     var onPasteImages: (([(data: Data, mime: String)]) -> Void)?
+    var onRepeatColor: (() -> Void)?
     private var focusLater: (() -> Void)?
 
     /// Fokus mit dem Cursor an `position` (nil: ans Ende). Eine neue Zeile hängt oft noch nicht im Fenster;
@@ -178,7 +184,6 @@ final class BlockUITextView: UITextView {
         ("u", .command, .format(.underline), "Unterstrichen"),
         ("e", .command, .format(.code), "Code"),
         ("s", [.command, .shift], .format(.strike), "Durchgestrichen"),
-        ("h", [.command, .shift], .format(.highlight), "Markieren"),
         ("k", .command, .link, "Link einfügen"),
         ("z", .command, .undo, "Rückgängig"),
         ("z", [.command, .shift], .redo, "Wiederholen"),
@@ -198,11 +203,21 @@ final class BlockUITextView: UITextView {
             cmd.wantsPriorityOverSystemBehavior = true
             out.append(cmd)
         }
+        if onRepeatColor != nil {
+            let cmd = UIKeyCommand(title: "Farbe wiederholen", action: #selector(runRepeatColor(_:)),
+                                   input: "h", modifierFlags: [.command, .shift])
+            cmd.wantsPriorityOverSystemBehavior = true
+            out.append(cmd)
+        }
         return out + (super.keyCommands ?? [])
     }
 
     @objc private func runKey(_ sender: UIKeyCommand) {
         guard let i = sender.propertyList as? Int, Self.bindings.indices.contains(i) else { return }
         onKey?(Self.bindings[i].2)
+    }
+
+    @objc private func runRepeatColor(_ sender: UIKeyCommand) {
+        onRepeatColor?()
     }
 }
