@@ -1,5 +1,54 @@
 import Foundation
+import Observation
 import SwiftUI
+
+/// Merkt sich ungespeicherte Texteingaben über die offenen Einstellungs-Bereiche für die
+/// Speichern-Leiste und die Nachfrage „Änderungen verwerfen?“.
+@MainActor @Observable
+final class SettingsDrafts {
+    private struct Entry {
+        let id: String
+        let save: @MainActor () -> Void
+        let discard: @MainActor () -> Void
+    }
+
+    private var entries: [String: Entry] = [:]
+
+    var hasUnsaved: Bool { !entries.isEmpty }
+
+    func setDirty(
+        _ id: String,
+        dirty: Bool,
+        save: @escaping @MainActor () -> Void,
+        discard: @escaping @MainActor () -> Void
+    ) {
+        if dirty {
+            entries[id] = Entry(id: id, save: save, discard: discard)
+        } else {
+            entries.removeValue(forKey: id)
+        }
+    }
+
+    func clear(_ id: String) {
+        entries.removeValue(forKey: id)
+    }
+
+    func saveAll() {
+        let list = Array(entries.values)
+        for entry in list {
+            entry.save()
+        }
+        entries.removeAll()
+    }
+
+    func discardAll() {
+        let list = Array(entries.values)
+        entries.removeAll()
+        for entry in list {
+            entry.discard()
+        }
+    }
+}
 
 /// Einstellungen wie in der PWA: links die Bereiche samt Live-Suche, rechts ihr Inhalt im warmen Impala-Card-Design.
 /// Der zuletzt offene Bereich bleibt gemerkt (`impala67SettingsLastSection`).
@@ -7,6 +56,9 @@ struct SettingsSheet: View {
     @AppStorage("impala67SettingsLastSection") private var last = SettingsSection.general.rawValue
     @State private var selection: SettingsSection?
     @State private var searchQuery = ""
+    @State private var drafts = SettingsDrafts()
+    @State private var pendingAction: (() -> Void)?
+    @State private var showDiscardAlert = false
     @FocusState private var searchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
@@ -31,11 +83,105 @@ struct SettingsSheet: View {
             .keyboardShortcut("k", modifiers: .command)
             .opacity(0)
         }
+        .environment(drafts)
+        .interactiveDismissDisabled(drafts.hasUnsaved)
+        .animation(.snappy(duration: 0.2), value: drafts.hasUnsaved)
+        .alert("Änderungen verwerfen?", isPresented: $showDiscardAlert) {
+            Button("Verwerfen", role: .destructive) {
+                let action = pendingAction
+                pendingAction = nil
+                drafts.discardAll()
+                action?()
+            }
+            Button("Speichern") {
+                let action = pendingAction
+                pendingAction = nil
+                drafts.saveAll()
+                action?()
+            }
+            Button("Abbrechen", role: .cancel) {
+                pendingAction = nil
+            }
+        } message: {
+            Text("Du hast Änderungen noch nicht gespeichert.")
+        }
         .onAppear {
             selection = SettingsSection(rawValue: last) ?? .general
         }
         .onChange(of: selection) {
             if let selection { last = selection.rawValue }
+        }
+    }
+
+    private func guardUnsaved(_ action: @escaping () -> Void) {
+        if drafts.hasUnsaved {
+            pendingAction = action
+            showDiscardAlert = true
+        } else {
+            action()
+        }
+    }
+
+    private func requestDismiss() {
+        guardUnsaved { dismiss() }
+    }
+
+    private func requestSection(_ section: SettingsSection, lastKey: String? = nil) {
+        guard section != activeSection else { return }
+        guardUnsaved {
+            selection = section
+            last = lastKey ?? section.rawValue
+        }
+    }
+
+    private func requestSearchTarget(_ target: SettingsSection, lastKey: String) {
+        if target == activeSection {
+            searchQuery = ""
+            searchFocused = false
+            return
+        }
+        guardUnsaved {
+            selection = target
+            last = lastKey
+            searchQuery = ""
+            searchFocused = false
+        }
+    }
+
+    // funktion: einstellungen.speichern-leiste
+    @ViewBuilder
+    private var saveBar: some View {
+        if drafts.hasUnsaved {
+            HStack(spacing: Space.s3) {
+                Text("Ungespeicherte Änderungen")
+                    .font(.system(size: TextSize.sm))
+                    .foregroundStyle(Impala.text2)
+                Spacer(minLength: Space.s2)
+                HStack(spacing: Space.s2) {
+                    Button("Verwerfen") {
+                        drafts.discardAll()
+                    }
+                    .settingsButton(.secondary)
+                    .fixedSize()
+                    Button("Speichern") {
+                        drafts.saveAll()
+                    }
+                    .settingsButton(.primary)
+                    .fixedSize()
+                }
+            }
+            .padding(.horizontal, Space.s4)
+            .padding(.vertical, Space.s3)
+            .frame(maxWidth: 680)
+            .background(Impala.panel, in: RoundedRectangle(cornerRadius: Radius.lg))
+            .overlay(
+                RoundedRectangle(cornerRadius: Radius.lg)
+                    .strokeBorder(Impala.edgeSoft, lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
+            .padding(.horizontal, 16)
+            .padding(.bottom, Space.s3)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -57,8 +203,7 @@ struct SettingsSheet: View {
                 // Rechter Inhaltsbereich (.settings-main)
                 ScrollView {
                     SettingsDetail(section: activeSection) { s in
-                        selection = s
-                        last = s.rawValue
+                        requestSection(s)
                     }
                     .frame(maxWidth: 680, alignment: .leading)
                     .padding(.horizontal, 36)
@@ -66,13 +211,14 @@ struct SettingsSheet: View {
                     .padding(.bottom, 48)
                     .frame(maxWidth: .infinity)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Impala.panel)
             }
 
             // Schließen-Button oben rechts (.modal-x)
             Button {
-                dismiss()
+                requestDismiss()
             } label: {
                 Icon("x", size: 16)
                     .foregroundStyle(Impala.text2)
@@ -143,8 +289,7 @@ struct SettingsSheet: View {
                 VStack(spacing: 3) {
                     ForEach(SettingsSection.all) { s in
                         Button {
-                            selection = s
-                            last = s.rawValue
+                            requestSection(s)
                         } label: {
                             HStack(spacing: 10) {
                                 Icon(s.icon, size: 16)
@@ -181,10 +326,7 @@ struct SettingsSheet: View {
                                     SettingsDivider()
                                 }
                                 Button {
-                                    selection = item.target
-                                    last = item.section
-                                    searchQuery = ""
-                                    searchFocused = false
+                                    requestSearchTarget(item.target, lastKey: item.section)
                                 } label: {
                                     HStack(spacing: 8) {
                                         VStack(alignment: .leading, spacing: 2) {
@@ -256,7 +398,7 @@ struct SettingsSheet: View {
                 )
 
                 Button {
-                    dismiss()
+                    requestDismiss()
                 } label: {
                     Icon("x", size: 16)
                         .foregroundStyle(Impala.text2)
@@ -276,8 +418,7 @@ struct SettingsSheet: View {
                     ForEach(SettingsSection.all) { s in
                         let isSelected = activeSection == s
                         Button {
-                            selection = s
-                            last = s.rawValue
+                            requestSection(s)
                         } label: {
                             HStack(spacing: 6) {
                                 Icon(s.icon, size: 15)
@@ -320,10 +461,7 @@ struct SettingsSheet: View {
                                     SettingsDivider()
                                 }
                                 Button {
-                                    selection = item.target
-                                    last = item.section
-                                    searchQuery = ""
-                                    searchFocused = false
+                                    requestSearchTarget(item.target, lastKey: item.section)
                                 } label: {
                                     HStack(spacing: 12) {
                                         VStack(alignment: .leading, spacing: 2) {
@@ -358,12 +496,12 @@ struct SettingsSheet: View {
             } else {
                 ScrollView {
                     SettingsDetail(section: activeSection) { s in
-                        selection = s
-                        last = s.rawValue
+                        requestSection(s)
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 20)
                 }
+                .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
                 .background(Impala.panel)
             }
         }

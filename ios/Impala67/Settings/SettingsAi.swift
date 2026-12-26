@@ -545,6 +545,7 @@ private struct AiLocalSection: View {
 private struct AiBehaviorSection: View {
     let s: AiSettings
     @Environment(ImpalaStore.self) private var store
+    @Environment(SettingsDrafts.self) private var drafts
     @State private var instructions = ""
 
     var body: some View {
@@ -557,7 +558,7 @@ private struct AiBehaviorSection: View {
                 HStack {
                     Spacer()
                     Button("Speichern") {
-                        AiSettings.patch(store.core, ["customInstructions": instructions.trimmingCharacters(in: .whitespacesAndNewlines)])
+                        saveInstructions()
                     }
                     .settingsButton(.primary)
                     .disabled(instructions == s.customInstructions)
@@ -574,7 +575,40 @@ private struct AiBehaviorSection: View {
                 )
             )
         }
-        .onAppear { instructions = s.customInstructions }
-        .onChange(of: s.customInstructions) { instructions = s.customInstructions }
+        .onAppear {
+            instructions = s.customInstructions
+            syncDraft()
+        }
+        .onChange(of: s.customInstructions) {
+            instructions = s.customInstructions
+            syncDraft()
+        }
+        .onChange(of: instructions) {
+            syncDraft()
+        }
+        .onDisappear {
+            drafts.clear("ai.instructions")
+        }
+    }
+
+    private func syncDraft() {
+        drafts.setDirty(
+            "ai.instructions",
+            dirty: instructions != s.customInstructions,
+            save: { saveInstructions() },
+            discard: { discardInstructions() }
+        )
+    }
+
+    private func saveInstructions() {
+        let trimmed = instructions.trimmingCharacters(in: .whitespacesAndNewlines)
+        AiSettings.patch(store.core, ["customInstructions": trimmed])
+        instructions = trimmed
+        drafts.clear("ai.instructions")
+    }
+
+    private func discardInstructions() {
+        instructions = s.customInstructions
+        drafts.clear("ai.instructions")
     }
 }

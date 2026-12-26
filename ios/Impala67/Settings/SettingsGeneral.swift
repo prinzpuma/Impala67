@@ -3,6 +3,7 @@ import SwiftUI
 /// „Allgemein“ (settings-renderer.js `renderGeneral`): Start und Notizen.
 struct GeneralSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
+    @Environment(SettingsDrafts.self) private var drafts
     @AppStorage("impala67StartLibrary") private var startLibrary = false
     @State private var homeName = ""
     @State private var homeArticle = true
@@ -99,14 +100,17 @@ struct GeneralSettingsSections: View {
             relatedPages = s.relatedPages
             saved = (s.name, s.topics)
             loaded = true
+            syncDraft()
         }
         .task(id: "\(store.pageMetaRevision)|\(saved.topics)") {
             let (core, topics) = (store.core, saved.topics)
             let next = await Task.detached(priority: .utility) { core.topicSuggestions(topics: topics) }.value
             if !Task.isCancelled { topicSuggestions = next }
         }
+        .onChange(of: homeName) { syncDraft() }
+        .onChange(of: homeTopics) { syncDraft() }
         .onDisappear {
-            saveHome()
+            drafts.clear("general.home")
         }
     }
 
@@ -132,6 +136,21 @@ struct GeneralSettingsSections: View {
         saveHome()
     }
 
+    private func syncDraft() {
+        guard loaded else {
+            drafts.clear("general.home")
+            return
+        }
+        let name = homeName.trimmingCharacters(in: .whitespaces)
+        let topics = homeTopics.trimmingCharacters(in: .whitespaces)
+        drafts.setDirty(
+            "general.home",
+            dirty: name != saved.name || topics != saved.topics,
+            save: { saveHome() },
+            discard: { discardHome() }
+        )
+    }
+
     private func saveHome() {
         guard loaded else { return }
         let name = homeName.trimmingCharacters(in: .whitespaces)
@@ -140,8 +159,18 @@ struct GeneralSettingsSections: View {
         var patch: [String: Any] = [:]
         if name != saved.name { patch["homeUserName"] = name }
         if topics != saved.topics { patch["homeArticleTopics"] = topics }
-        guard !patch.isEmpty else { return }
-        AiSettings.patch(store.core, patch)
-        saved = (name, topics)
+        if !patch.isEmpty {
+            AiSettings.patch(store.core, patch)
+            saved = (name, topics)
+        }
+        homeName = name
+        homeTopics = topics
+        drafts.clear("general.home")
+    }
+
+    private func discardHome() {
+        homeName = saved.name
+        homeTopics = saved.topics
+        drafts.clear("general.home")
     }
 }
