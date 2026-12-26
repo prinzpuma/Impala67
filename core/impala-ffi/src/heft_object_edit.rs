@@ -3,6 +3,8 @@
 
 use impala_heft::object_edit::{self, ObjFrame, ObjGrip, ObjKind};
 
+use crate::stats::map_from;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum HeftObjKind {
     Image,
@@ -17,17 +19,8 @@ pub struct HeftObjFrame {
     pub h: f64,
 }
 
-impl From<HeftObjFrame> for ObjFrame {
-    fn from(f: HeftObjFrame) -> Self {
-        ObjFrame { x: f.x, y: f.y, w: f.w, h: f.h }
-    }
-}
-
-impl From<ObjFrame> for HeftObjFrame {
-    fn from(f: ObjFrame) -> Self {
-        HeftObjFrame { x: f.x, y: f.y, w: f.w, h: f.h }
-    }
-}
+map_from!(HeftObjFrame => ObjFrame { x, y, w, h });
+map_from!(ObjFrame => HeftObjFrame { x, y, w, h });
 
 impl From<HeftObjKind> for ObjKind {
     fn from(k: HeftObjKind) -> Self {

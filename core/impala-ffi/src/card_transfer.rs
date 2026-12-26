@@ -4,6 +4,7 @@
 use impala_model::command::{NewCard, card_deck};
 use impala_model::{ParsedCards as CoreParsedCards, PlainCard as CorePlainCard, card_transfer};
 
+use crate::stats::map_from;
 use crate::{CoreError, ImpalaCore};
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -13,17 +14,8 @@ pub struct PlainCard {
     pub deck: String,
 }
 
-impl From<CorePlainCard> for PlainCard {
-    fn from(c: CorePlainCard) -> Self {
-        Self { front: c.front, back: c.back, deck: c.deck }
-    }
-}
-
-impl From<PlainCard> for CorePlainCard {
-    fn from(c: PlainCard) -> Self {
-        Self { front: c.front, back: c.back, deck: c.deck }
-    }
-}
+map_from!(CorePlainCard => PlainCard { front, back, deck });
+map_from!(PlainCard => CorePlainCard { front, back, deck });
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ParsedCards {
@@ -32,11 +24,7 @@ pub struct ParsedCards {
     pub format: String,
 }
 
-impl From<CoreParsedCards> for ParsedCards {
-    fn from(p: CoreParsedCards) -> Self {
-        Self { cards: p.cards.into_iter().map(Into::into).collect(), errors: p.errors, format: p.format }
-    }
-}
+map_from!(CoreParsedCards => ParsedCards { cards: vec, errors, format });
 
 /// Impala-TXT-Format schreiben (`impala67-karten.txt`).
 #[uniffi::export]

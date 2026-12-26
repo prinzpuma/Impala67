@@ -74,11 +74,7 @@ pub struct DriveStatusView {
     pub detail: String,
 }
 
-impl From<status::StatusView> for DriveStatusView {
-    fn from(v: status::StatusView) -> Self {
-        DriveStatusView { state: v.state.into(), label: v.label, detail: v.detail }
-    }
-}
+crate::stats::map_from!(status::StatusView => DriveStatusView { state: into, label, detail });
 
 /// Anmeldezustand aus „Token gültig“ und „Sitzung bekannt“.
 #[uniffi::export]

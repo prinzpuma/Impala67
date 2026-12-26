@@ -3,11 +3,12 @@
 //! Kern (`impala_heft::edit`); die Methoden stehen in `heft_items.rs`.
 
 use impala_heft::HeftOp;
-use impala_heft::edit::{self, Change, EditError, ImageInput, StrokeInput, TextInput};
+use impala_heft::edit::{self, Change, EditError, ImageInput, Selection, StrokeInput, TextInput};
 use impala_heft::undo::inverse;
 
 use crate::heft::{HeftImage, HeftStroke, HeftText};
 use crate::heft_items::*;
+use crate::stats::map_from;
 use crate::view::StateReads;
 use crate::{CoreError, Inner, LAST_HEFT_PAGE, invalid, rule};
 
@@ -61,17 +62,8 @@ impl HeftChange {
     }
 }
 
-impl From<HeftSelection> for edit::Selection {
-    fn from(s: HeftSelection) -> Self {
-        edit::Selection { strokes: s.strokes, images: s.images, texts: s.texts }
-    }
-}
-
-impl From<edit::Selection> for HeftSelection {
-    fn from(s: edit::Selection) -> Self {
-        HeftSelection { strokes: s.strokes, images: s.images, texts: s.texts }
-    }
-}
+map_from!(HeftSelection => Selection { strokes, images, texts });
+map_from!(Selection => HeftSelection { strokes, images, texts });
 
 pub(crate) fn new_id() -> String {
     uuid::Uuid::new_v4().to_string()
