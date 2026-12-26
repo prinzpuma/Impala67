@@ -153,9 +153,16 @@ internal fun EditorViewModel.setBlockColor(id: String, name: String?, background
     }
 }
 
-/** Letzte Blockfarbe erneut anwenden (Strg+Shift+H / „Farbe wiederholen“). */
+/** Letzte Farbe auf den ganzen Block anwenden (Menü „Farbe wiederholen“). */
 internal fun EditorViewModel.repeatBlockColor(id: String) =
     setBlockColor(id, lastBlockColor.first, lastBlockColor.second)
+
+/** Strg+Shift+H: letzte Farbe auf den markierten Text (`colorWrap` in web/editor.js), ohne Auswahl auf den Block. */
+internal fun EditorViewModel.repeatColor(id: String) {
+    val (name, background) = lastBlockColor
+    if (selectionStart == selectionEnd || name == null) repeatBlockColor(id)
+    else formatInline(if (background) "{bg-$name}" else "{$name}", "{/}")
+}
 
 /** Kopie direkt darunter; auch verschachtelte Blöcke bekommen neue IDs. */
 internal fun EditorViewModel.duplicateBlock(id: String) { run(MdCommand.Duplicate(id)) }

@@ -237,7 +237,7 @@ struct BlockInput: View {
             wants: { model.wants($0, id: id, text: $1) },
             onKey: { model.handle($0, id: id) },
             onPasteImages: { images in Task { await model.insertImages(images, after: id) } },
-            onRepeatColor: block.isText && !block.isCode ? { model.repeatLastColor(id) } : nil
+            onRepeatColor: block.isText && !block.isCode ? { model.repeatColorShortcut(id) } : nil
         )
     }
 }

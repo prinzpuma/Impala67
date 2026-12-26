@@ -7,6 +7,7 @@ struct PageTree: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
+    /// Zeile (`fav:…` oder `tree:…`), deren Titel gerade bearbeitet wird: Favoriten stehen zweimal im Baum.
     @State private var renaming: String?
     @State private var renameText = ""
     @State private var moving: PageSummary?
@@ -33,7 +34,7 @@ struct PageTree: View {
                             if let ws = workspaceId { dropped { store.core.dropPage(id, toWorkspace: ws) } }
                         }
                     case let .page(page, depth, hasKids):
-                        let isRenaming = renaming == page.id && row.id.hasPrefix("tree:")
+                        let isRenaming = renaming == row.id
                         TreePageRow(
                             page: page, depth: depth, hasKids: hasKids,
                             collapsed: isCollapsed(page.id),
@@ -42,11 +43,11 @@ struct PageTree: View {
                             ns: highlight,
                             onOpen: { shell.open(page.id) },
                             onToggle: { toggle(page.id) },
-                            menu: { menu(page) },
+                            menu: { menu(page, row: row.id) },
                             onAddChild: { create($0, parent: page.id, workspace: nil) },
                             isRenaming: isRenaming,
                             renameText: $renameText,
-                            onCommitRename: { commitRename(page) },
+                            onCommitRename: { commitRename(page, row: row.id) },
                             onCancelRename: cancelRename
                         )
                         // Halten öffnet das Menü, Halten und Ziehen hebt die Zeile an (System-Ziehen).
@@ -94,10 +95,10 @@ struct PageTree: View {
 
     /// Seiten-⋯-Menü wie `pageMenuHtml` in render.js (gleiche Punkte und Gruppen, „Fach“ als Untermenü).
     @ViewBuilder
-    private func menu(_ page: PageSummary) -> some View {
+    private func menu(_ page: PageSummary, row: String) -> some View {
         Section {
             MenuItem("In neuem Tab öffnen", icon: "external") { shell.openNewTab(page.id) }
-            MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = page.id }
+            MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = row }
             MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
                 try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
             }
@@ -202,8 +203,8 @@ struct PageTree: View {
         if let id { shell.open(id) }
     }
 
-    private func commitRename(_ page: PageSummary) {
-        guard renaming == page.id else { return }
+    private func commitRename(_ page: PageSummary, row: String) {
+        guard renaming == row else { return }
         renaming = nil
         let next = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !next.isEmpty, next != page.title else { return }

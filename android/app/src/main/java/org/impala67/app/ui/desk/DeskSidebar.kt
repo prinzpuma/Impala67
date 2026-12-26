@@ -234,7 +234,7 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
             openNewTab = nav::openNewTab,
             addChild = { nav.askNewPage(parentId = it) },
             newPage = { ws -> nav.askNewPage(workspaceId = ws) },
-            rename = { renaming = it.id },
+            rename = { renaming = it },
             renamed = { p, title ->
                 renaming = null
                 if (title != null && title != p.title) scope.launch { store.write { it.updatePage(p.id, title, null) } }
@@ -265,7 +265,7 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
                     is DeskTreeItem.Page -> DeskTreePageRow(
                         item, item.page.id == nav.currentPageId, effectiveCollapsed(item.page.id),
                         isDb = t?.dbPages?.contains(item.page.id) == true,
-                        renaming = renaming == item.page.id && item.section == "tree",
+                        renaming = renaming == item.key,
                         tabOpen = tabsInSidebar && item.page.id in nav.tabs,
                         drag = drag, onToggle = { toggle(item.page.id) }, actions = actions,
                     )

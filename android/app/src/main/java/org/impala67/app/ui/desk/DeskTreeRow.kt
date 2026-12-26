@@ -71,7 +71,8 @@ data class DeskTreeActions(
     val openNewTab: (String) -> Unit,
     val addChild: (String) -> Unit,
     val newPage: (workspaceId: String) -> Unit,
-    val rename: (PageSummary) -> Unit,
+    /** Bekommt den Zeilenschlüssel: Ein Favorit steht zweimal im Baum, bearbeitet wird in der gewählten Zeile. */
+    val rename: (String) -> Unit,
     /** Inline-Umbenennen beendet: neuer Titel oder `null` (Esc). */
     val renamed: (PageSummary, String?) -> Unit,
     val favorite: (PageSummary) -> Unit,
@@ -198,7 +199,7 @@ fun DeskTreePageRow(
         }
         Box {
             RowButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
-            PageMenu(page, isDb, menuOpen, { menuOpen = false }, actions)
+            PageMenu(page, item.key, isDb, menuOpen, { menuOpen = false }, actions)
         }
         RowButton(R.drawable.ic_i_plus, "Unterseite anlegen") { actions.addChild(page.id) }
     }
@@ -232,7 +233,7 @@ private fun RenameField(initial: String, modifier: Modifier, onDone: (String?) -
 }
 
 @Composable
-private fun PageMenu(page: PageSummary, isDb: Boolean, open: Boolean, close: () -> Unit, actions: DeskTreeActions) {
+private fun PageMenu(page: PageSummary, rowKey: String, isDb: Boolean, open: Boolean, close: () -> Unit, actions: DeskTreeActions) {
     var panel by remember { mutableStateOf(PageMenuPanel.ROOT) }
     val subject = rememberPageSubject(open, page.id, actions.subjectOf)
     val done = { panel = PageMenuPanel.ROOT; close() }
@@ -242,7 +243,7 @@ private fun PageMenu(page: PageSummary, isDb: Boolean, open: Boolean, close: () 
             PageMenuPanel.SUBJECT -> SubjectPanel(subject, { panel = PageMenuPanel.ROOT }) { done(); actions.setSubject(page, it) }
             PageMenuPanel.ROOT -> {
                 MenuEntry(R.drawable.ic_i_external, "In neuem Tab öffnen") { done(); actions.openNewTab(page.id) }
-                MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { done(); actions.rename(page) }
+                MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { done(); actions.rename(rowKey) }
                 MenuEntry(R.drawable.ic_i_star, if (page.favorite) "Favorit entfernen" else "Zu Favoriten") { done(); actions.favorite(page) }
                 HorizontalDivider(color = Impala.colors.edgeSoft)
                 MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { done(); actions.duplicate(page) }

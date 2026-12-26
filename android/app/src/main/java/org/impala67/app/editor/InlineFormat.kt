@@ -87,7 +87,6 @@ internal fun EditorViewModel.handleFormatKey(e: KeyEvent): Boolean {
         !shift && e.key == Key.U -> formatInline(InlineFormat.Underline)
         !shift && e.key == Key.E -> formatInline(InlineFormat.Code)
         shift && e.key == Key.S -> formatInline(InlineFormat.Strike)
-        shift && e.key == Key.H -> formatInline(InlineFormat.Highlight)
         !shift && e.key == Key.K -> askLink()
         !shift && e.key == Key.Z -> undo()
         e.key == Key.Y || (shift && e.key == Key.Z) -> redo()
