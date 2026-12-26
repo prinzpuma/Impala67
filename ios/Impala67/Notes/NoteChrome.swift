@@ -138,12 +138,14 @@ struct PageChrome: View {
                             MenuItem("PDF herunterladen", icon: "download") { downloadPdf(pdfId: pdfId) }
                         }
                         if marks > 0 {
+                            // funktion: editor.karten-aus-markierungen
                             MenuItem("Karten aus Markierungen", icon: "cards", hint: "\(marks)") { cardsFromHighlights() }
                         }
                     }
                     Section {
                         MenuItem("Duplizieren", icon: "copy") { duplicate() }
                         MenuItem(summary?.isTemplate == true ? "Vorlage entfernen" : "Als Vorlage", icon: "template") { toggleTemplate() }
+                        // funktion: editor.vorlesungsuebersicht
                         MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
                             attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureColumns()) })
                         }

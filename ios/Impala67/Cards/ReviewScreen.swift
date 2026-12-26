@@ -82,6 +82,7 @@ private struct ReviewBody: View {
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3)) { model.flip() }
     }
 
+    // funktion: lernen.selbsteinschaetzung
     /// „Antwort zeigen“ bzw. die vier Bewertungen.
     private var actions: some View {
         HStack(spacing: Space.s2) {

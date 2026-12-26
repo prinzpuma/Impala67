@@ -45,6 +45,7 @@ import uniffi.impala_ffi.CoreException
 import uniffi.impala_ffi.wrapCloze
 
 private const val NEW_DECK = "\u0000new"
+private const val EMPTY_FRONT_ERROR = "Bitte eine Vorderseite eingeben."
 
 /**
  * Karten-Editor (`openCardEditor` in render-anki.js): Stapel, Vorder- und Rückseite, Lückentext.
@@ -123,7 +124,14 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
         if (deck == NEW_DECK) {
             OutlinedTextField(newDeck, { newDeck = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Name des neuen Stapels") })
         }
-        OutlinedTextField(front, { front = it }, Modifier.fillMaxWidth(), minLines = 3, label = { Text("Vorderseite") }, placeholder = { Text("Frage…") })
+        OutlinedTextField(
+            front,
+            {
+                front = it
+                if (error == EMPTY_FRONT_ERROR && it.text.trim().isNotEmpty()) error = null
+            },
+            Modifier.fillMaxWidth(), minLines = 3, label = { Text("Vorderseite") }, placeholder = { Text("Frage…") },
+        )
         OutlinedTextField(back, { back = it }, Modifier.fillMaxWidth(), minLines = 3, label = { Text("Rückseite") }, placeholder = { Text("Antwort…") })
         Text(
             "Lückentext: Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte.",
@@ -132,7 +140,8 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             TintButton({ front = wrapCloze(front) }, strong = false) { TintLabel("［…］ Lücke einfügen", strong = false) }
             TintButton({
-                run {
+                if (front.text.trim().isEmpty()) error = EMPTY_FRONT_ERROR
+                else run {
                     val n = store.write { it.createClozeCards(front.text, target, card?.pageId) }
                     if (n == 0u) throw CoreException.Invalid("Keine Lücke im Text — erst Text markieren und „Lücke einfügen“.")
                 }
@@ -140,8 +149,9 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
         }
         error?.let { Text(it, color = Impala.colors.danger, fontSize = TextSize.sm) }
         Row(Modifier.fillMaxWidth().padding(top = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+            // funktion: lernen.vorderseite-pflicht
             TintButton({
-                if (front.text.isBlank() && back.isBlank()) error = "Die Karte braucht eine Vorder- oder Rückseite."
+                if (front.text.trim().isEmpty()) error = EMPTY_FRONT_ERROR
                 else run {
                     store.write {
                         if (card == null) it.createCard(front.text, back, target, null)

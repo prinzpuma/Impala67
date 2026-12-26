@@ -102,7 +102,14 @@ struct CardEditorSheet: View {
         .interactiveDismissDisabled(dirty)
         .sensoryFeedback(.error, trigger: error) { _, now in now != nil }
         .onAppear(perform: load)
+        .onChange(of: front) { _, newValue in
+            if error == Self.emptyFrontError, !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                error = nil
+            }
+        }
     }
+
+    private static let emptyFrontError = "Bitte eine Vorderseite eingeben."
 
     /// Getippt und noch nicht gespeichert.
     private var dirty: Bool {
@@ -138,10 +145,10 @@ struct CardEditorSheet: View {
         return n.isEmpty ? (card?.deck ?? target.deck ?? Deck.standard) : n
     }
 
+    // funktion: lernen.vorderseite-pflicht
     private func save() {
-        guard !front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            error = "Die Karte braucht eine Vorder- oder Rückseite."
+        guard !front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            error = Self.emptyFrontError
             return
         }
         run {
@@ -154,6 +161,10 @@ struct CardEditorSheet: View {
     }
 
     private func saveCloze() {
+        guard !front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            error = Self.emptyFrontError
+            return
+        }
         run {
             let n = try store.core.createClozeCards(text: front, deck: targetDeck, pageId: card?.pageId)
             if n == 0 { throw CoreError.Invalid(reason: "Keine Lücke im Text — erst Text markieren und „Lücke einfügen“.") }
