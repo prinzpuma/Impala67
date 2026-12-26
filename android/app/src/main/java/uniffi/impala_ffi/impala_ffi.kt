@@ -1085,6 +1085,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_flatten_decks(
     ): Int
+    external fun uniffi_impala_ffi_checksum_func_backup_overview_view(
+    ): Int
     external fun uniffi_impala_ffi_checksum_func_drive_auto_sync_gate(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_drive_backup_view(
@@ -1257,7 +1259,11 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_format_mb(
     ): Int
+    external fun uniffi_impala_ffi_checksum_func_build_article_prompt(
+    ): Int
     external fun uniffi_impala_ffi_checksum_func_grade_tier(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_func_parse_article_response(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_pick_article_topic(
     ): Int
@@ -2754,6 +2760,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_flatten_decks(`decks`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_backup_overview_view(`level`: RustBuffer.ByValue,`sinceLabel`: RustBuffer.ByValue,`cloudflare`: Byte,`drive`: Byte,`lastDriveIso`: RustBuffer.ByValue,`lastDriveLabel`: RustBuffer.ByValue,`lastExportIso`: RustBuffer.ByValue,`lastExportLabel`: RustBuffer.ByValue,`nowMs`: Double,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_drive_auto_sync_gate(`reason`: RustBuffer.ByValue,`force`: Byte,`connected`: Byte,`online`: Byte,`editing`: Byte,`inFlight`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_drive_backup_view(`core`: Long,`cloudflareUploadedSeq`: RustBuffer.ByValue,`driveActive`: Byte,`nowMs`: Double,uniffi_out_err: Pointer, 
@@ -2926,8 +2934,12 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_format_mb(`bytes`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_build_article_prompt(`topic`: RustBuffer.ByValue,`focus`: RustBuffer.ByValue,`earlierTitles`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: Pointer, 
     ): Int
+    external fun uniffi_impala_ffi_fn_func_parse_article_response(`raw`: RustBuffer.ByValue,`fallbackTitle`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue,`historyFirstTopics`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_learning_time_cycle_goal(`current`: Int,uniffi_out_err: Pointer, 
@@ -3179,6 +3191,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_flatten_decks() and 0xFFFF) != 29943) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_func_backup_overview_view() and 0xFFFF) != 29595) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_drive_auto_sync_gate() and 0xFFFF) != 36797) {
@@ -3439,7 +3454,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_func_format_mb() and 0xFFFF) != 41731) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_impala_ffi_checksum_func_build_article_prompt() and 0xFFFF) != 29749) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_impala_ffi_checksum_func_grade_tier() and 0xFFFF) != 65423) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_func_parse_article_response() and 0xFFFF) != 42954) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_pick_article_topic() and 0xFFFF) != 24745) {
@@ -18248,6 +18269,49 @@ public object FfiConverterTypeArticleNoteItem: FfiConverterRustBuffer<ArticleNot
 
 
 
+data class ArticlePrompt (
+    var `system`: kotlin.String
+    , 
+    var `prompt`: kotlin.String
+    , 
+    var `topics`: List<kotlin.String>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeArticlePrompt: FfiConverterRustBuffer<ArticlePrompt> {
+    override fun read(buf: ByteBuffer): ArticlePrompt {
+        return ArticlePrompt(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ArticlePrompt) = (
+            FfiConverterString.allocationSize(value.`system`) +
+            FfiConverterString.allocationSize(value.`prompt`) +
+            FfiConverterSequenceString.allocationSize(value.`topics`)
+    )
+
+    override fun write(value: ArticlePrompt, buf: ByteBuffer) {
+            FfiConverterString.write(value.`system`, buf)
+            FfiConverterString.write(value.`prompt`, buf)
+            FfiConverterSequenceString.write(value.`topics`, buf)
+    }
+}
+
+
+
 /**
  * Notiz, aus der ein Tagesartikel entstand.
  */
@@ -18289,6 +18353,54 @@ public object FfiConverterTypeArticleSource: FfiConverterRustBuffer<ArticleSourc
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
+    }
+}
+
+
+
+data class BackupOverviewView (
+    var `tone`: DriveTone
+    , 
+    var `text`: kotlin.String
+    , 
+    var `action`: BackupOverviewAction
+    , 
+    var `label`: kotlin.String?
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBackupOverviewView: FfiConverterRustBuffer<BackupOverviewView> {
+    override fun read(buf: ByteBuffer): BackupOverviewView {
+        return BackupOverviewView(
+            FfiConverterTypeDriveTone.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeBackupOverviewAction.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BackupOverviewView) = (
+            FfiConverterTypeDriveTone.allocationSize(value.`tone`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterTypeBackupOverviewAction.allocationSize(value.`action`) +
+            FfiConverterOptionalString.allocationSize(value.`label`)
+    )
+
+    override fun write(value: BackupOverviewView, buf: ByteBuffer) {
+            FfiConverterTypeDriveTone.write(value.`tone`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterTypeBackupOverviewAction.write(value.`action`, buf)
+            FfiConverterOptionalString.write(value.`label`, buf)
     }
 }
 
@@ -25132,6 +25244,44 @@ public object FfiConverterTypePalettePageHit: FfiConverterRustBuffer<PalettePage
 
 
 
+data class ParsedArticle (
+    var `title`: kotlin.String
+    , 
+    var `body`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeParsedArticle: FfiConverterRustBuffer<ParsedArticle> {
+    override fun read(buf: ByteBuffer): ParsedArticle {
+        return ParsedArticle(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ParsedArticle) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`body`)
+    )
+
+    override fun write(value: ParsedArticle, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`body`, buf)
+    }
+}
+
+
+
 data class ParsedCards (
     var `cards`: List<PlainCard>
     , 
@@ -28318,6 +28468,41 @@ public object FfiConverterTypeAiTone: FfiConverterRustBuffer<AiTone> {
     override fun allocationSize(value: AiTone) = 4UL
 
     override fun write(value: AiTone, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class BackupOverviewAction {
+    
+    NOW,
+    EXPORT,
+    MANAGE;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBackupOverviewAction: FfiConverterRustBuffer<BackupOverviewAction> {
+    override fun read(buf: ByteBuffer) = try {
+        BackupOverviewAction.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: BackupOverviewAction) = 4UL
+
+    override fun write(value: BackupOverviewAction, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -34501,6 +34686,38 @@ public object FfiConverterOptionalTypePageSummary: FfiConverterRustBuffer<PageSu
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeParsedArticle: FfiConverterRustBuffer<ParsedArticle?> {
+    override fun read(buf: ByteBuffer): ParsedArticle? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeParsedArticle.read(buf)
+    }
+
+    override fun allocationSize(value: ParsedArticle?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeParsedArticle.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ParsedArticle?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeParsedArticle.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeSlot: FfiConverterRustBuffer<Slot?> {
     override fun read(buf: ByteBuffer): Slot? {
         if (buf.get().toInt() == 0) {
@@ -38367,6 +38584,28 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Kachel „Backup“ der Übersicht (gleiche Regeln wie `web/settings-action-state.js`).
+         */ fun `backupOverviewView`(`level`: DriveBackupLevel, `sinceLabel`: kotlin.String?, `cloudflare`: kotlin.Boolean, `drive`: kotlin.Boolean, `lastDriveIso`: kotlin.String?, `lastDriveLabel`: kotlin.String?, `lastExportIso`: kotlin.String?, `lastExportLabel`: kotlin.String?, `nowMs`: kotlin.Double): BackupOverviewView {
+            return FfiConverterTypeBackupOverviewView.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_backup_overview_view(
+    
+        
+        FfiConverterTypeDriveBackupLevel.lower(`level`),
+        FfiConverterOptionalString.lower(`sinceLabel`),
+        FfiConverterBoolean.lower(`cloudflare`),
+        FfiConverterBoolean.lower(`drive`),
+        FfiConverterOptionalString.lower(`lastDriveIso`),
+        FfiConverterOptionalString.lower(`lastDriveLabel`),
+        FfiConverterOptionalString.lower(`lastExportIso`),
+        FfiConverterOptionalString.lower(`lastExportLabel`),
+        FfiConverterDouble.lower(`nowMs`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Entscheidung vor einem automatischen Sync. `Background` erzwingt (kein Aufschieben mitten
          * in der Eingabe), ebenso `force` (Ende des Aufschiebens, siehe [`DriveTimerStep::Sync`]).
          */ fun `driveAutoSyncGate`(`reason`: DriveAutoReason, `force`: kotlin.Boolean, `connected`: kotlin.Boolean, `online`: kotlin.Boolean, `editing`: kotlin.Boolean, `inFlight`: kotlin.Boolean): DriveGate {
@@ -39677,6 +39916,23 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Prompt, System-Anweisung und bereinigte Themenliste für den Tagesartikel erzeugen.
+         */ fun `buildArticlePrompt`(`topic`: kotlin.String?, `focus`: kotlin.String?, `earlierTitles`: List<kotlin.String>, `notes`: List<ArticleNoteItem>): ArticlePrompt {
+            return FfiConverterTypeArticlePrompt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_build_article_prompt(
+    
+        
+        FfiConverterOptionalString.lower(`topic`),
+        FfiConverterOptionalString.lower(`focus`),
+        FfiConverterSequenceString.lower(`earlierTitles`),
+        FfiConverterSequenceTypeArticleNoteItem.lower(`notes`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Farb-Stufe einer Note (1..=5).
          */ fun `gradeTier`(`grade`: kotlin.Double): kotlin.UByte {
             return FfiConverterUByte.lift(
@@ -39685,6 +39941,21 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
         
         FfiConverterDouble.lower(`grade`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * KI-Antwort für den Tagesartikel in Überschrift und Markdown-Text aufteilen.
+         */ fun `parseArticleResponse`(`raw`: kotlin.String, `fallbackTitle`: kotlin.String): ParsedArticle? {
+            return FfiConverterOptionalTypeParsedArticle.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_parse_article_response(
+    
+        
+        FfiConverterString.lower(`raw`),
+        FfiConverterString.lower(`fallbackTitle`),_status)
 }
     )
     }

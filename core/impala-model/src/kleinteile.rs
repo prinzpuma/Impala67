@@ -353,6 +353,114 @@ pub fn article_history_meta(state: &State) -> (Vec<String>, Vec<String>, Vec<Str
     (first_topics, used_ids, recent_focuses)
 }
 
+pub const ARTICLE_SYSTEM_PROMPT: &str =
+    "Du schreibst kurze, gut lesbare Wissensartikel auf Deutsch für Lernende. Sachlich, anschaulich, ohne Floskeln.";
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArticlePromptNote {
+    pub title: String,
+    pub text: String,
+    pub archived: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArticlePrompt {
+    pub system: String,
+    pub prompt: String,
+    pub topics: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ParsedArticle {
+    pub title: String,
+    pub body: String,
+}
+
+/// Prompt, System-Anweisung und bereinigte Themenliste für den Tagesartikel erzeugen.
+pub fn build_article_prompt(
+    topic: Option<&str>,
+    focus: Option<&str>,
+    default_subject: &str,
+    earlier_titles: &[String],
+    notes: &[ArticlePromptNote],
+) -> ArticlePrompt {
+    let t = topic.filter(|s| !s.is_empty());
+    let f = focus.filter(|s| !s.is_empty());
+    let mut label: Vec<String> = Vec::new();
+    if let Some(tv) = t
+        && tv != default_subject
+    {
+        label.push(tv.to_owned());
+    }
+    if let Some(fv) = f
+        && t != Some(fv)
+        && fv != default_subject
+    {
+        label.push(fv.to_owned());
+    }
+
+    let subject = if !label.is_empty() { label.join(" – ") } else { t.or(f).unwrap_or("").to_owned() };
+    let topics = if !label.is_empty() {
+        label
+    } else if !subject.is_empty() {
+        vec![subject.clone()]
+    } else {
+        Vec::new()
+    };
+
+    let earlier = earlier_titles.iter().take(5).map(|title| format!("„{title}“")).collect::<Vec<_>>().join(", ");
+
+    let mut prompt = format!("Schreibe einen kurzen Artikel (250–400 Wörter) über: {subject}.\n");
+    if !notes.is_empty() {
+        prompt.push_str(
+            "Grundlage sind meine Notizen unten: Fasse ihre Kernaussagen verständlich zusammen und verknüpfe sie. \
+             Was nicht aus den Notizen stammt (Hintergrund, Beispiele, Zusammenhänge), schreibst du in einen eigenen Abschnitt „## Hintergrund“ am Ende. \
+             Widerspricht eine Notiz gesichertem Wissen, weise im Hintergrund kurz darauf hin. \
+             Archivierte Notizen sind älterer Stoff: höchstens am Rand als Verweis oder Zusammenhang erwähnen, nie zum Hauptthema machen.\n",
+        );
+    } else {
+        prompt.push_str("Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n");
+    }
+    if !earlier.is_empty() {
+        prompt.push_str(&format!("Frühere Artikel hießen {earlier} — wähle einen anderen Schwerpunkt oder Blickwinkel.\n"));
+    }
+    prompt.push_str(
+        "Format: Erste Zeile „# Überschrift“ — sie nennt das konkrete Thema (z. B. „Wechselstrom mit komplexen Zeigern“), nicht nur das Fach. \
+         Danach Markdown-Fließtext. Keine Einleitung wie „Hier ist dein Artikel“.",
+    );
+    for n in notes {
+        let kind = if n.archived { "Archivierte Notiz" } else { "Notiz" };
+        prompt.push_str(&format!("\n\n--- {kind}: {} ---\n{}", n.title, n.text));
+    }
+
+    ArticlePrompt { system: ARTICLE_SYSTEM_PROMPT.to_owned(), prompt, topics }
+}
+
+/// KI-Antwort für den Tagesartikel in Überschrift (`# ...`) und Markdown-Text aufteilen.
+pub fn parse_article_response(raw: &str, fallback_title: &str) -> Option<ParsedArticle> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let start = raw.trim_start();
+    if let Some(after_hash) = start.strip_prefix('#')
+        && after_hash.starts_with([' ', '\t'])
+    {
+        let (first_line, rest) = match after_hash.split_once('\n') {
+            Some((line, rest)) => (line, rest),
+            None => (after_hash, ""),
+        };
+        let heading = first_line.trim_start_matches([' ', '\t']).trim();
+        if !heading.is_empty() {
+            return Some(ParsedArticle { title: heading.to_owned(), body: rest.trim().to_owned() });
+        }
+    }
+    Some(ParsedArticle { title: fallback_title.to_owned(), body: trimmed.to_owned() })
+}
+
 // ---- c) Chat-Sitzungen ---------------------------------------------------------------------
 
 /// Sortierschlüssel einer Chat-Sitzung (`updated || created || ""`).
@@ -454,3 +562,83 @@ pub fn sorted_state_chats(state: &State) -> Vec<&ChatSession> {
     });
     out
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn build_prompt_with_notes_and_earlier_cap() {
+        let earlier: Vec<String> = (1..=7).map(|i| format!("Titel {i}")).collect();
+        let notes = vec![
+            ArticlePromptNote { title: "Zeiger".into(), text: "Komplexe Amplitude.".into(), archived: false },
+            ArticlePromptNote { title: "Alt".into(), text: "Älterer Stoff.".into(), archived: true },
+        ];
+        let built = build_article_prompt(Some("Physik"), Some("Elektrotechnik"), "Sonstiges", &earlier, &notes);
+
+        assert_eq!(built.system, ARTICLE_SYSTEM_PROMPT);
+        assert_eq!(built.topics, vec!["Physik", "Elektrotechnik"]);
+        assert!(built.prompt.starts_with("Schreibe einen kurzen Artikel (250–400 Wörter) über: Physik – Elektrotechnik.\n"));
+        assert!(built.prompt.contains("Grundlage sind meine Notizen unten:"));
+        assert!(built.prompt.contains("Frühere Artikel hießen „Titel 1“, „Titel 2“, „Titel 3“, „Titel 4“, „Titel 5“ — wähle einen anderen Schwerpunkt oder Blickwinkel.\n"));
+        assert!(!built.prompt.contains("Titel 6"));
+        assert!(built.prompt.contains("\n\n--- Notiz: Zeiger ---\nKomplexe Amplitude."));
+        assert!(built.prompt.contains("\n\n--- Archivierte Notiz: Alt ---\nÄlterer Stoff."));
+    }
+
+    #[test]
+    fn build_prompt_without_notes_and_filtering() {
+        let built = build_article_prompt(Some("Mathe"), Some("Mathe"), "Sonstiges", &[], &[]);
+        assert_eq!(built.topics, vec!["Mathe"]);
+        assert!(built.prompt.starts_with("Schreibe einen kurzen Artikel (250–400 Wörter) über: Mathe.\n"));
+        assert!(built.prompt.contains("Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n"));
+        assert!(!built.prompt.contains("Frühere Artikel hießen"));
+
+        let default_and_focus = build_article_prompt(Some("Sonstiges"), Some("Bio"), "Sonstiges", &[], &[]);
+        assert_eq!(default_and_focus.topics, vec!["Bio"]);
+        assert!(default_and_focus.prompt.contains("über: Bio.\n"));
+
+        let both_default = build_article_prompt(Some("Sonstiges"), Some("Sonstiges"), "Sonstiges", &[], &[]);
+        assert_eq!(both_default.topics, vec!["Sonstiges"]);
+        assert!(both_default.prompt.contains("über: Sonstiges.\n"));
+
+        let empty_topic = build_article_prompt(Some(""), Some("Geschichte"), "Sonstiges", &[], &[]);
+        assert_eq!(empty_topic.topics, vec!["Geschichte"]);
+        assert!(empty_topic.prompt.contains("über: Geschichte.\n"));
+
+        let none_both = build_article_prompt(None, None, "Sonstiges", &[], &[]);
+        assert!(none_both.topics.is_empty());
+        assert!(none_both.prompt.contains("über: .\n"));
+    }
+
+    #[test]
+    fn parse_response_cases() {
+        let with_heading = parse_article_response("  \n# Wechselstrom mit Zeigern\r\n\r\nAbsatz 1.\nAbsatz 2.  ", "Fallback").unwrap();
+        assert_eq!(with_heading.title, "Wechselstrom mit Zeigern");
+        assert_eq!(with_heading.body, "Absatz 1.\nAbsatz 2.");
+
+        let tab_heading = parse_article_response("#\tKurztitel\nInhalt", "Fallback").unwrap();
+        assert_eq!(tab_heading.title, "Kurztitel");
+        assert_eq!(tab_heading.body, "Inhalt");
+
+        let only_heading = parse_article_response("# Nur Titel", "Fallback").unwrap();
+        assert_eq!(only_heading.title, "Nur Titel");
+        assert_eq!(only_heading.body, "");
+
+        let no_heading = parse_article_response("  Text ohne Überschrift.  ", "Fallback").unwrap();
+        assert_eq!(no_heading.title, "Fallback");
+        assert_eq!(no_heading.body, "Text ohne Überschrift.");
+
+        let subheading = parse_article_response("## Abschnitt\nText", "Fallback").unwrap();
+        assert_eq!(subheading.title, "Fallback");
+        assert_eq!(subheading.body, "## Abschnitt\nText");
+
+        let empty_heading = parse_article_response("#   \nBody text", "Fallback").unwrap();
+        assert_eq!(empty_heading.title, "Fallback");
+        assert_eq!(empty_heading.body, "#   \nBody text");
+
+        assert!(parse_article_response("", "Fallback").is_none());
+        assert!(parse_article_response(" \t\r\n ", "Fallback").is_none());
+    }
+}
+

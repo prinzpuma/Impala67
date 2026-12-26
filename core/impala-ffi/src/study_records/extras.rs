@@ -22,6 +22,48 @@ pub struct ArticleNoteItem {
     pub archived: bool,
 }
 
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct ArticlePrompt {
+    pub system: String,
+    pub prompt: String,
+    pub topics: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct ParsedArticle {
+    pub title: String,
+    pub body: String,
+}
+
+/// Prompt, System-Anweisung und bereinigte Themenliste für den Tagesartikel erzeugen.
+#[uniffi::export]
+pub fn build_article_prompt(
+    topic: Option<String>,
+    focus: Option<String>,
+    earlier_titles: Vec<String>,
+    notes: Vec<ArticleNoteItem>,
+) -> ArticlePrompt {
+    let prompt_notes: Vec<impala_model::kleinteile::ArticlePromptNote> = notes
+        .into_iter()
+        .map(|n| impala_model::kleinteile::ArticlePromptNote { title: n.title, text: n.text, archived: n.archived })
+        .collect();
+    let built = impala_model::kleinteile::build_article_prompt(
+        topic.as_deref(),
+        focus.as_deref(),
+        "Sonstiges",
+        &earlier_titles,
+        &prompt_notes,
+    );
+    ArticlePrompt { system: built.system, prompt: built.prompt, topics: built.topics }
+}
+
+/// KI-Antwort für den Tagesartikel in Überschrift und Markdown-Text aufteilen.
+#[uniffi::export]
+pub fn parse_article_response(raw: String, fallback_title: String) -> Option<ParsedArticle> {
+    impala_model::kleinteile::parse_article_response(&raw, &fallback_title)
+        .map(|p| ParsedArticle { title: p.title, body: p.body })
+}
+
 #[uniffi::export]
 impl ImpalaCore {
     /// Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).

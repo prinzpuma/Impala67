@@ -170,3 +170,34 @@ fn lernzeit_auswertung() {
     let text = learning_time_home_nudge_text(1, 1800, 1800, 300, 15);
     assert_eq!(text, " Heute schon 30 Min gelernt.");
 }
+
+#[test]
+fn tagesartikel_prompt_und_parser() {
+    use super::extras::{ArticleNoteItem, build_article_prompt, parse_article_response};
+    let notes = vec![
+        ArticleNoteItem { id: "p1".into(), title: "Zeigerdiagramm".into(), text: "Komplexe Amplitude.".into(), archived: false },
+        ArticleNoteItem { id: "p2".into(), title: "Alte Mitschrift".into(), text: "Grundlagen.".into(), archived: true },
+    ];
+    let built = build_article_prompt(
+        Some("Elektrotechnik".into()),
+        Some("Sonstiges".into()),
+        vec!["Ohmscher Widerstand".into()],
+        notes,
+    );
+    assert_eq!(built.system, impala_model::kleinteile::ARTICLE_SYSTEM_PROMPT);
+    assert_eq!(built.topics, vec!["Elektrotechnik"]);
+    assert!(built.prompt.contains("über: Elektrotechnik.\n"));
+    assert!(built.prompt.contains("--- Notiz: Zeigerdiagramm ---\nKomplexe Amplitude."));
+    assert!(built.prompt.contains("--- Archivierte Notiz: Alte Mitschrift ---\nGrundlagen."));
+    assert!(built.prompt.contains("Frühere Artikel hießen „Ohmscher Widerstand“"));
+
+    let parsed = parse_article_response("# Wechselstrom\n\nText body.\n".into(), "Fallback".into()).unwrap();
+    assert_eq!(parsed.title, "Wechselstrom");
+    assert_eq!(parsed.body, "Text body.");
+
+    let no_heading = parse_article_response("Nur Text ohne Titel.".into(), "Fallback".into()).unwrap();
+    assert_eq!(no_heading.title, "Fallback");
+    assert_eq!(no_heading.body, "Nur Text ohne Titel.");
+
+    assert!(parse_article_response("   \n\t ".into(), "Fallback".into()).is_none());
+}

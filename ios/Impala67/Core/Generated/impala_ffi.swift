@@ -10677,6 +10677,64 @@ public func FfiConverterTypeArticleNoteItem_lift(_ buf: RustBuffer) throws -> Ar
 }
 
 
+public struct ArticlePrompt: Equatable, Hashable {
+    public var system: String
+    public var prompt: String
+    public var topics: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(system: String, prompt: String, topics: [String]) {
+        self.system = system
+        self.prompt = prompt
+        self.topics = topics
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ArticlePrompt: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArticlePrompt: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArticlePrompt {
+        return
+            try ArticlePrompt(
+                system: FfiConverterString.read(from: &buf), 
+                prompt: FfiConverterString.read(from: &buf), 
+                topics: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArticlePrompt, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.system, into: &buf)
+        FfiConverterString.write(value.prompt, into: &buf)
+        FfiConverterSequenceString.write(value.topics, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArticlePrompt_lift(_ buf: RustBuffer) throws -> ArticlePrompt {
+    return try FfiConverterTypeArticlePrompt.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeArticlePrompt_lower(_ value: ArticlePrompt) -> RustBuffer {
+    return FfiConverterTypeArticlePrompt.lower(value)
+}
+
+
 /**
  * Notiz, aus der ein Tagesartikel entstand.
  */
@@ -10735,6 +10793,68 @@ public func FfiConverterTypeArticleSource_lift(_ buf: RustBuffer) throws -> Arti
 #endif
 @Sendable public func FfiConverterTypeArticleSource_lower(_ value: ArticleSource) -> RustBuffer {
     return FfiConverterTypeArticleSource.lower(value)
+}
+
+
+public struct BackupOverviewView: Equatable, Hashable {
+    public var tone: DriveTone
+    public var text: String
+    public var action: BackupOverviewAction
+    public var label: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tone: DriveTone, text: String, action: BackupOverviewAction, label: String?) {
+        self.tone = tone
+        self.text = text
+        self.action = action
+        self.label = label
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension BackupOverviewView: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBackupOverviewView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BackupOverviewView {
+        return
+            try BackupOverviewView(
+                tone: FfiConverterTypeDriveTone.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                action: FfiConverterTypeBackupOverviewAction.read(from: &buf), 
+                label: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BackupOverviewView, into buf: inout [UInt8]) {
+        FfiConverterTypeDriveTone.write(value.tone, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterTypeBackupOverviewAction.write(value.action, into: &buf)
+        FfiConverterOptionString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBackupOverviewView_lift(_ buf: RustBuffer) throws -> BackupOverviewView {
+    return try FfiConverterTypeBackupOverviewView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBackupOverviewView_lower(_ value: BackupOverviewView) -> RustBuffer {
+    return FfiConverterTypeBackupOverviewView.lower(value)
 }
 
 
@@ -19587,6 +19707,60 @@ public func FfiConverterTypePalettePageHit_lift(_ buf: RustBuffer) throws -> Pal
 }
 
 
+public struct ParsedArticle: Equatable, Hashable {
+    public var title: String
+    public var body: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, body: String) {
+        self.title = title
+        self.body = body
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ParsedArticle: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeParsedArticle: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ParsedArticle {
+        return
+            try ParsedArticle(
+                title: FfiConverterString.read(from: &buf), 
+                body: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ParsedArticle, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.body, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeParsedArticle_lift(_ buf: RustBuffer) throws -> ParsedArticle {
+    return try FfiConverterTypeParsedArticle.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeParsedArticle_lower(_ value: ParsedArticle) -> RustBuffer {
+    return FfiConverterTypeParsedArticle.lower(value)
+}
+
+
 public struct ParsedCards: Equatable, Hashable {
     public var cards: [PlainCard]
     public var errors: [String]
@@ -23673,6 +23847,79 @@ public func FfiConverterTypeAiTone_lift(_ buf: RustBuffer) throws -> AiTone {
 #endif
 @Sendable public func FfiConverterTypeAiTone_lower(_ value: AiTone) -> RustBuffer {
     return FfiConverterTypeAiTone.lower(value)
+}
+
+
+
+
+public enum BackupOverviewAction: Equatable, Hashable {
+    
+    case now
+    case export
+    case manage
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension BackupOverviewAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBackupOverviewAction: FfiConverterRustBuffer {
+    typealias SwiftType = BackupOverviewAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BackupOverviewAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .now
+        
+        case 2: return .export
+        
+        case 3: return .manage
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: BackupOverviewAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .now:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .export:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .manage:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBackupOverviewAction_lift(_ buf: RustBuffer) throws -> BackupOverviewAction {
+    return try FfiConverterTypeBackupOverviewAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeBackupOverviewAction_lower(_ value: BackupOverviewAction) -> RustBuffer {
+    return FfiConverterTypeBackupOverviewAction.lower(value)
 }
 
 
@@ -29642,6 +29889,30 @@ fileprivate struct FfiConverterOptionTypePageSummary: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeParsedArticle: FfiConverterRustBuffer {
+    typealias SwiftType = ParsedArticle?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeParsedArticle.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeParsedArticle.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeSlot: FfiConverterRustBuffer {
     typealias SwiftType = Slot?
 
@@ -32949,6 +33220,25 @@ public func flattenDecks(decks: [DeckEntry], collapsed: [String]) -> [DeckEntry]
 })
 }
 /**
+ * Kachel „Backup“ der Übersicht (gleiche Regeln wie `web/settings-action-state.js`).
+ */
+public func backupOverviewView(level: DriveBackupLevel, sinceLabel: String?, cloudflare: Bool, drive: Bool, lastDriveIso: String?, lastDriveLabel: String?, lastExportIso: String?, lastExportLabel: String?, nowMs: Double) -> BackupOverviewView  {
+    return try!  FfiConverterTypeBackupOverviewView_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_backup_overview_view(
+        FfiConverterTypeDriveBackupLevel_lower(level),
+        FfiConverterOptionString.lower(sinceLabel),
+        FfiConverterBool.lower(cloudflare),
+        FfiConverterBool.lower(drive),
+        FfiConverterOptionString.lower(lastDriveIso),
+        FfiConverterOptionString.lower(lastDriveLabel),
+        FfiConverterOptionString.lower(lastExportIso),
+        FfiConverterOptionString.lower(lastExportLabel),
+        FfiConverterDouble.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+/**
  * Entscheidung vor einem automatischen Sync. `Background` erzwingt (kein Aufschieben mitten
  * in der Eingabe), ebenso `force` (Ende des Aufschiebens, siehe [`DriveTimerStep::Sync`]).
  */
@@ -33997,6 +34287,20 @@ public func formatMb(bytes: UInt64) -> String  {
 })
 }
 /**
+ * Prompt, System-Anweisung und bereinigte Themenliste für den Tagesartikel erzeugen.
+ */
+public func buildArticlePrompt(topic: String?, focus: String?, earlierTitles: [String], notes: [ArticleNoteItem]) -> ArticlePrompt  {
+    return try!  FfiConverterTypeArticlePrompt_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_build_article_prompt(
+        FfiConverterOptionString.lower(topic),
+        FfiConverterOptionString.lower(focus),
+        FfiConverterSequenceString.lower(earlierTitles),
+        FfiConverterSequenceTypeArticleNoteItem.lower(notes),uniffiCallStatus
+    )
+})
+}
+/**
  * Farb-Stufe einer Note (1..=5).
  */
 public func gradeTier(grade: Double) -> UInt8  {
@@ -34004,6 +34308,18 @@ public func gradeTier(grade: Double) -> UInt8  {
         uniffiCallStatus in
     uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(grade),uniffiCallStatus
+    )
+})
+}
+/**
+ * KI-Antwort für den Tagesartikel in Überschrift und Markdown-Text aufteilen.
+ */
+public func parseArticleResponse(raw: String, fallbackTitle: String) -> ParsedArticle?  {
+    return try!  FfiConverterOptionTypeParsedArticle.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_parse_article_response(
+        FfiConverterString.lower(raw),
+        FfiConverterString.lower(fallbackTitle),uniffiCallStatus
     )
 })
 }
@@ -34336,6 +34652,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_flatten_decks() != 29943) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_backup_overview_view() != 29595) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_drive_auto_sync_gate() != 36797) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34594,7 +34913,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_format_mb() != 41731) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_build_article_prompt() != 29749) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_grade_tier() != 65423) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_parse_article_response() != 42954) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_pick_article_topic() != 24745) {

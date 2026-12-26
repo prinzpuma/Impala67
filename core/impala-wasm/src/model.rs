@@ -1458,6 +1458,30 @@ pub fn choose_article_notes_js(
     Ok(text(&impala_model::kleinteile::choose_article_notes(&pool, &used, &focuses, &known)))
 }
 
+#[wasm_bindgen(js_name = buildArticlePrompt)]
+pub fn build_article_prompt_js(
+    topic: Option<String>,
+    focus: Option<String>,
+    default_subject: &str,
+    earlier_titles_json: &str,
+    notes_json: &str,
+) -> Result<String, JsError> {
+    let earlier: Vec<String> = parse(earlier_titles_json)?;
+    let notes: Vec<impala_model::kleinteile::ArticlePromptNote> = parse(notes_json)?;
+    Ok(text(&impala_model::kleinteile::build_article_prompt(
+        topic.as_deref(),
+        focus.as_deref(),
+        default_subject,
+        &earlier,
+        &notes,
+    )))
+}
+
+#[wasm_bindgen(js_name = parseArticleResponse)]
+pub fn parse_article_response_js(raw: &str, fallback_title: &str) -> Option<String> {
+    impala_model::kleinteile::parse_article_response(raw, fallback_title).map(|p| text(&p))
+}
+
 #[wasm_bindgen(js_name = normalizeChatSession)]
 pub fn normalize_chat_session_js(raw_json: &str, now: &str) -> Result<Option<String>, JsError> {
     let raw: Value = parse(raw_json)?;
