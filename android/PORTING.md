@@ -95,7 +95,7 @@ Standard-Komponenten von selbst passen.
 - **Kamera-Loch**: Flächen laufen bis an den Rand durch, nur ihr Inhalt rückt ein (`DeskShell`, `column`). Quer
   rückt neben einem mittigen Loch auch der Inhalt nicht ein, nur bei Loch in der Ecke oder Notch (`DeskInsets.kt`).
 - Hover-Zustände entfallen (Touch); Ripple + Formwechsel beim Drücken.
-- Meldungen (`U.toast`) als Snackbar.
+- Meldungen (`U.toast`) als farbige, schwebende Meldung (`ImpalaToast`) mit optionalem Aktionsknopf wie in der PWA.
 
 ## 6. Bauen und prüfen
 
@@ -123,7 +123,7 @@ Android und iPad mit erfundenen Daten (`tools/ansichten`); `node tools/ansichten
 | Heft-Zeichnen (`heft*.js`) | `androidx.ink` + Heft-FFI (`heftPage`, `heftApply` …) |
 | Handschrift-Text (PWA ohne eigene Erkennung) | ML Kit Digital Ink |
 | Scanner (`heft-scan*.js`) | ML Kit Document Scanner oder eigener Scanner (Kern `scan_*`) |
-| QR (`qr-scanner.js`) | Google-Codescanner |
+| QR (`qr-scanner.js`) | Google-Codescanner; QR aus Foto/Screenshot über `zxing-core` |
 | Sync-WebSocket, Hintergrund | OkHttp-WebSocket, WorkManager (`sync/BackgroundWork.kt`) |
 | Drive-Anmeldung | Google Identity (`drive.appdata`) |
 | Diktat (`voice.js`) | `SpeechRecognizer` |

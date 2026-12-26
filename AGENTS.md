@@ -52,7 +52,7 @@ Vor jeder Änderung klären, wo sie landen muss:
 ## 4. Code-Qualität und Sicherheit
 
 - **Ursachen lösen, nicht Symptome**: Keine doppelten Regeln oder Sonderfälle nebeneinander. Einfachste Lösung zuerst (KISS), nichts auf Vorrat bauen (YAGNI).
-- **Dateigrößen**: Neue, in sich geschlossene Logik in kleine, testbare Module auslagern. Schon zu groß, nicht weiter wachsen lassen: `web/editor.js`, `web/settings.js`, `web/render.js`, `web/heft-scanner-ui.js`, `core/impala-heft/src/worksheet.rs`, `ios/Impala67/Settings/SettingsSheet.swift`, `ios/Impala67/Notes/NoteEditor.swift`.
+- **Dateigrößen**: Neue, in sich geschlossene Logik in kleine, testbare Module auslagern. Schon zu groß, nicht weiter wachsen lassen: `web/editor.js`.
 - **Umbau und Verhalten trennen**: Beim Umbauen bleibt das Verhalten gleich; Fehlerbehebungen und neue Funktionen kommen in einen eigenen Commit. Vor dem Löschen prüfen, dass es keine Aufrufer mehr gibt (auch `data-*`-Aktionen und dynamische Importe).
 - **Sicherheit & Geheimnisse**: Keine API-Schlüssel, Tokens oder `web/config.local.js` committen. KI-Schlüssel bleiben nur lokal im Browser.
 - **Rückwärtskompatibilität**: Lokale IndexedDB-Daten dürfen durch Updates nie verloren gehen oder ungefragt inkompatibel werden.

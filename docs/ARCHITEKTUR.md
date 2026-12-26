@@ -1,6 +1,6 @@
 # Impala67 – Architektur
 
-Stand: 15.11.2026 · ca. 40.000 Zeilen in `web/*.js`, 138 Module (ohne Zyklen im Import-Graphen).
+Stand: 26.12.2026 · ca. 40.300 Zeilen in `web/*.js`, 183 Module (ohne Zyklen im Import-Graphen).
 Diese Datei beschreibt, **wie die PWA gebaut ist**. Kern und native Apps: `docs/NATIV-PLAN.md`. Regeln stehen in `AGENTS.md`, Sync-Details im Skill `cloudflare-sync-v4`.
 
 ---
@@ -93,7 +93,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | `app.js` | Event-Verkabelung (`wireEvents`), Dialoge, Teilen-Empfang, Karten-Bewertung |
 | `app-click-chat.js`, `app-click-anki.js`, `app-click-pages.js`, `app-click-buttons.js` | zentrale Klick-Handler je Bereich |
 | `app-sidebar-events.js`, `app-dialogs.js`, `app-ui.js`, `platform.js` | Sidebar-Drag/Umbenennen, Dialoge/Seiten-Flows, UI-Helfer, Touch-Erkennung |
-| `render.js` | Sidebar, Tabs, Home, Chat-Ansicht, Modals |
+| `render.js` | Sidebar, Tabs, Home, Chat-Ansicht, Modals (ausgelagert: `render-model-menu.js`, `render-sidebar.js`, `render-modals.js`, `render-chat.js`) |
 | `conflict-ui.js` | Konflikt-Dialog (aus `render.js`) |
 | `render-anki.js` | Karteikarten-Oberfläche |
 | `tabs.js` | Tabs, Vor/Zurück |
@@ -104,7 +104,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 ### Editor (Tastatur)
 | Datei | Aufgabe |
 |---|---|
-| `editor.js` | Block-Editor (contenteditable): Blöcke, Caret, Undo, Slash-Menü, Tastatur, Drag & Drop |
+| `editor.js` | Block-Editor (contenteditable): Blöcke, Caret, Undo, Slash-Menü, Tastatur, Drag & Drop (ausgelagert: `editor-selection.js`, `editor-media.js`, `editor-actions.js`) |
 | `editor-keys.js` | Text-, Tabellen- und Code-Tasten (wann sie gelten; die Wirkung in Textblöcken steht im Kern) |
 | `editor-inline.js` | Inline-Markdown, KaTeX-Hydrierung, Caret-Berechnung |
 | `editor-markdown.js` | Markdown ↔ Blöcke (Hülle um den Rust-Kern) |
@@ -115,7 +115,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | `heft.js` | Heft-Oberfläche: Rendern, Zoom/Kacheln, Lasso, Undo, Menüs |
 | `heft-input.js` | Stift-Eingabe, Radierer, Lasso-Griffe, Formerkennung |
 | `heft-import.js`, `heft-storage.js` | Datei-/Bild-/PDF-Import, Blob-Referenzen, Altbestand-Migration, Verlauf |
-| `heft-scanner-ui.js` | Scanner-Oberfläche (Kamera, Live-Prüfung, Nachbearbeitung, Android-Google-Scanner) |
+| `heft-scanner-ui.js` | Scanner-Oberfläche (Kamera, Live-Prüfung, Nachbearbeitung, Android-Google-Scanner; ausgelagert: `heft-scanner-helpers.js`, `heft-scanner-camera.js`, `heft-scanner-edit.js`) |
 | `heft-document-core.js`, `heft-pages-core.js`, `heft-geometry.js`, `heft-tools.js` | reine Logik (Diff, Seiten, Geometrie, Werkzeug-Einstellungen) |
 | `heft-export.js` | PDF/PNG-Export |
 | `heft-scan.js` | Scanner-Bildverarbeitung (Randerkennung, Entzerrung) |
@@ -140,10 +140,10 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 ### Einstellungen
 | Datei | Aufgabe |
 |---|---|
-| `settings.js` | Logik + Aktionen aller Einstellungen (Theme, Sync-Kopplung, Drive, KI-Anbieter, Backup, Home-Layout) |
+| `settings.js` | Logik + Aktionen aller Einstellungen (Theme, Sync-Kopplung, Drive, KI-Anbieter, Backup, Home-Layout; ausgelagert: `settings-ai.js`, `settings-cloud.js`, `settings-update.js`) |
 | `settings-schema.js`, `settings-renderer.js`, `settings-ui.js`, `settings-action-state.js` | Zugriff auf den Kern-Katalog, HTML, Bausteine, Button-Zustände |
 
-**Aufteilung (alle drei Versionen):** Der Kern (`core/impala-search/src/settings_catalog.rs`) kennt Abschnitte, Reihenfolge, Namen, Erklärtexte, Suchwörter und Verfügbarkeit je Plattform, dazu die Suche und die Standardwerte der synchronisierten Einstellungen (`stored_settings()`). Die Oberfläche kennt nur Bedienelemente, Auswahloptionen, Gerätewerte (Theme, Dichte …) und Live-Zustände; Zeilen holen Name und Text über die Katalog-ID.
+**Aufteilung (alle drei Versionen):** Der Kern (`core/impala-search/src/settings_catalog.rs`) kennt Abschnitte, Reihenfolge, Namen, Erklärtexte, Suchwörter und Verfügbarkeit je Plattform, dazu die Suche und die Standardwerte der synchronisierten Einstellungen (`stored_settings()`). `backup_overview_view` liegt in `core/impala-drive`, Tagesartikel-Prompt und -Parser in `core/impala-model`. Die Oberfläche kennt nur Bedienelemente, Auswahloptionen, Gerätewerte (Theme, Dichte …) und Live-Zustände; Zeilen holen Name und Text über die Katalog-ID.
 
 ### Plattform & Infrastruktur
 `util.js` (Helfer `U`; bündelt `asset-loader.js` (Nachladen), `dom-morph.js` (`U.morph`), `overlay.js` (Toast, Bestätigung, `U.closeOverlay` als einziger Schließweg für `#overlay`), `md-html.js` (Markdown, Bereinigen), `rich-content.js` (KaTeX, highlight.js, Mermaid), `file-io.js` (Downloads, ZIP, Base64), `scroll-anchor.js` (Scroll-Anker, Animation)), `html-escape.js` (einziges HTML-Escape), `event-bus.js` (Entkopplung statt Import-Zyklen), `cooperative.js`, `platform.js`, `performance-profiler*.js`, `optional-modules.js` (CDN-Nachladen), `mcp-bridge.js` (Live-Bridge), `service-worker.js`, `updater.js`, `types.js` (nur JSDoc-Typen).

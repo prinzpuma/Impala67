@@ -27,15 +27,15 @@ ios/
    ├─ App/        Einstieg (AppModel: Kern, Sync, Drive), Checkpoint, Hintergrund-Sync, Profiler, DevBridge
    ├─ Core/       ImpalaStore (Änderungs-Meldungen → Revisionen), Generated/ (Swift-Bindings, nie von Hand ändern)
    ├─ Theme/      Farben, Maße, Icon, Liquid Glass
-   ├─ Shell/      Seitenleiste, Seitenbaum, Tab-Leiste, Suche, Papierkorb, PageOps
+   ├─ Shell/      Seitenleiste, Seitenbaum, Tab-Leiste, ToastOverlay, Suche, Papierkorb, PageOps
    ├─ Library/    Bibliothek (Notion, GoodNotes-Regal, Archiv), PDFKit-Ansicht
    ├─ Home/       Startseite, Lernzeit, Tagesartikel
    ├─ Graph/      Wissensgraph als Landkarte (gleiche Maße wie web/graph-map.js)
-   ├─ Notes/      Notiz-Editor (NoteModel, BlockOps, InlineMarkdown, RichView), MarkdownView
+   ├─ Notes/      Notiz-Editor (NoteEditor, NoteBlockList, NoteChrome, NoteCover, NoteFooter, NoteModel, BlockOps, InlineMarkdown, RichView), MarkdownView
    ├─ Cards/      Karteikarten: Stapelbaum, Übersicht, Lernen, Editor, Statistik, Import/Export
-   ├─ Chat/       KI-Chat (ChatModel = Rückrufe des Rust-Assistenten), Panel, Liste
+   ├─ Chat/       KI-Chat (ChatModel = Rückrufe des Rust-Assistenten), Panel, Liste, ChatDiffSheet
    ├─ Sync/       Cloudflare-Sync, QR-Kopplung, Konflikte, Drive-Backup
-   ├─ Settings/   Einstellungen wie die PWA (Bereiche links, Inhalt rechts)
+   ├─ Settings/   Einstellungen wie die PWA (SettingsSheet + Settings* je Bereich, GradesSheet)
    └─ Heft/       PencilKit-Heft
 ```
 
