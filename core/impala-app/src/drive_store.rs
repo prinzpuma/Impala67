@@ -68,11 +68,11 @@ impl<H: SessionHandle> DriveStore for DriveAdapter<H> {
     }
 
     async fn max_seq(&self) -> Result<u64, StoreError> {
-        self.handle.read().storage.max_seq().map_err(store_err)
+        self.handle.with_storage(|st| st.max_seq()).map_err(store_err)
     }
 
     async fn events_between(&self, after: u64, up_to: u64) -> Result<Vec<Value>, StoreError> {
-        let events = self.handle.read().storage.events_after(after, Some(up_to), None).map_err(store_err)?;
+        let events = self.handle.with_storage(|st| st.events_after(after, Some(up_to), None)).map_err(store_err)?;
         Ok(events.into_iter().map(Value::Object).collect())
     }
 
@@ -93,20 +93,26 @@ impl<H: SessionHandle> DriveStore for DriveAdapter<H> {
     }
 
     async fn known_ids(&self, ids: &[String]) -> Result<Vec<String>, StoreError> {
-        self.handle.read().storage.known_ids(ids).map(|s| s.into_iter().collect()).map_err(store_err)
+        self.handle.with_storage(|st| st.known_ids(ids)).map(|s| s.into_iter().collect()).map_err(store_err)
     }
 
     async fn export_snapshot(&self, redact_secrets: bool, exported_at: &str) -> Result<String, StoreError> {
         let opts = ExportOptions { include_blobs: false, redact_secrets, exported_at: exported_at.to_owned() };
-        self.handle.read().storage.export_all(&opts).map_err(store_err)
+        // Eigene Verbindung: Das ganze Log zu lesen dauert bei vielen Daten über eine Sekunde; solange
+        // sollen weder Änderungen noch das Lesen von Dateien warten.
+        match self.handle.with_storage(|st| st.reopen()) {
+            Some(st) => st.export_all(&opts),
+            None => self.handle.with_storage(|st| st.export_all(&opts)),
+        }
+        .map_err(store_err)
     }
 
     async fn blob_ids(&self) -> Result<Vec<String>, StoreError> {
-        self.handle.read().storage.blob_keys().map_err(store_err)
+        self.handle.with_storage(|st| st.blob_keys()).map_err(store_err)
     }
 
     async fn get_blob(&self, id: &str) -> Result<Option<LocalBlob>, StoreError> {
-        let blob = self.handle.read().storage.blob(id).map_err(store_err)?;
+        let blob = self.handle.with_storage(|st| st.blob(id)).map_err(store_err)?;
         Ok(blob.map(|b| LocalBlob { meta: b.meta.unwrap_or(Value::Null), data: b.bytes }))
     }
 

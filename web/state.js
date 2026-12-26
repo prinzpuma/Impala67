@@ -300,13 +300,15 @@ export const STATE = (() => {
 		}
 		const entry = { events: [...events], promise: null };
 		_reorder = entry;
-		const run = enqueue(async () => {
+		// PERF: Das ganze Log spielt ein Worker ab; hier bleibt das Laden seines Checkpoints samt der Events, die
+		// inzwischen dazukamen. Bis dahin geht die Bedienung weiter. Scheitert er, lädt load() das ganze Log selbst.
+		const run = DB.sortedCheckpoint().catch(() => false).then(() => enqueue(async () => {
 			const { events: changed } = _reorder;
 			_reorder = null;
 			await load();
 			notifyChange("syncImport", { payload: { count: changed.length, reordered: true } });
 			emitRemoteApplied(changed);
-		});
+		}));
 		entry.promise = run.catch((err) => { _reorder = null; console.warn("[state] Sortiertes Neuladen fehlgeschlagen:", err); });
 		return entry.promise;
 	}

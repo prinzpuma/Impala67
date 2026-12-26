@@ -182,6 +182,38 @@ fn verspaetetes_fremd_event_wird_sortiert_nachgeladen() {
 }
 
 #[test]
+fn daneben_geladener_stand_enthaelt_auch_spaetere_aenderungen() {
+    let path = std::env::temp_dir().join(format!("impala-app-{}.db", uuid::Uuid::new_v4()));
+    let mut s = Session::open(SqliteStorage::open(&path).unwrap()).unwrap();
+    s.dispatch("pageCreate", json!({ "id": "p", "title": "A", "content": "neu" })).unwrap();
+    s.model.save_checkpoint(&mut s.storage).unwrap();
+    let late = |id: &str| json!({ "app": "impala67", "events": [remote_update(id, "p", "alt", "2000-01-01T00:00:00.000Z")] });
+    s.import_remote(&late("f1"), u64::MAX, "test", true).unwrap();
+    assert!(s.take_unsettled());
+    let aside = || load_aside(s.storage.reopen().unwrap(), "2026-01-01T00:00:00.000Z").unwrap();
+    let (loaded, outdated) = (aside(), aside());
+    // Während des Ladens gespeichert.
+    s.dispatch("pageUpdate", json!({ "id": "p", "patch": { "title": "B" } })).unwrap();
+    s.dispatch("pageCreate", json!({ "id": "q", "title": "Q", "content": "" })).unwrap();
+    s.adopt(loaded).unwrap();
+    assert!(s.model.replay_ordered() && !s.take_unsettled());
+    assert!(s.take_changes().everything);
+    let state = |s: &Session| serde_json::to_value(s.model.state()).unwrap();
+    let adopted = state(&s);
+    assert_eq!(s.model.state().pages.get("p").unwrap().title(), "B");
+    assert_eq!(s.model.save_checkpoint(&mut s.storage).unwrap(), impala_model::CheckpointSave::Written);
+    s.reload().unwrap();
+    assert_eq!(state(&s), adopted, "wie frisch geladen");
+    // Inzwischen verdichtet: Der alte Stand passt nicht mehr zum Log.
+    s.storage.clear_pages().unwrap();
+    assert!(s.adopt(outdated).is_err());
+    drop(s);
+    for end in ["", "-wal", "-shm"] {
+        let _ = std::fs::remove_file(format!("{}{end}", path.display()));
+    }
+}
+
+#[test]
 fn sync_ablage_ueber_geteilte_sitzung() {
     use impala_sync::{SyncState, SyncStore};
     let handle = Arc::new(std::sync::RwLock::new(Session::open_in_memory().unwrap()));

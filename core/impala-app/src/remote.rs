@@ -3,9 +3,9 @@
 
 use std::collections::HashSet;
 
-use impala_model::LogEvent;
+use impala_model::{LoadReport, LogEvent, Model};
 use impala_model::conflict::{self, Conflict, ImportContext, Merged};
-use impala_storage::{Error, ImportOptions, Storage, StorageExt};
+use impala_storage::{Error, ImportOptions, SqliteStorage, Storage, StorageExt};
 use serde_json::Value;
 
 use crate::Session;
@@ -122,4 +122,34 @@ impl Session {
         }
         reloaded
     }
+
+    /// Muss nach Importen sortiert neu geladen werden? Fragt einmal je Durchgang (Merker wird gelöscht).
+    pub fn take_unsettled(&mut self) -> bool {
+        std::mem::take(&mut self.remote_imported) && !self.model.replay_ordered()
+    }
+
+    /// Einen daneben geladenen Stand ([`load_aside`]) übernehmen, samt der Events, die seither ins Log
+    /// kamen. `Err`: Das Log wurde inzwischen verdichtet oder ersetzt, der Stand passt nicht mehr.
+    /// Liefert das alte Modell, damit der Aufrufer es außerhalb der Sperre freigibt.
+    pub fn adopt(&mut self, (mut model, report): (Model, LoadReport)) -> Result<Model, Error> {
+        let tail = self.storage.events_after(report.max_seq, None, None)?;
+        if report.count + tail.len() as u64 != self.storage.log_info()?.count {
+            return Err(Error::Backend("Log inzwischen geändert".into()));
+        }
+        model.apply_remote(tail.into_iter().filter_map(LogEvent::from_object_owned).collect());
+        // Verworfener Checkpoint: Der Stand daneben durfte nur lesen, also hier wegräumen.
+        if !report.checkpoint_used {
+            let _ = self.storage.clear_checkpoint(true);
+        }
+        // Kam währenddessen wieder etwas außer der Reihe, bleibt ein weiterer Durchgang nötig.
+        self.remote_imported |= !model.replay_ordered();
+        let old = self.replace_model(model, report);
+        self.note_everything(true);
+        Ok(old)
+    }
+}
+
+/// Zustand sortiert aus dem Log laden, ohne die Sitzung zu berühren (eigene Verbindung).
+pub fn load_aside(mut storage: SqliteStorage, now: &str) -> Result<(Model, LoadReport), Error> {
+    storage.on_snapshot(|st| Model::load(st, now))
 }

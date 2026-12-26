@@ -110,6 +110,15 @@ impl SqliteStorage {
         Self::open(path).ok()
     }
 
+    /// `f` auf einem festen Stand der Datei: Was andere Verbindungen währenddessen schreiben, sieht `f`
+    /// nicht, und sie warten nicht (WAL). `f` darf nur lesen.
+    pub fn on_snapshot<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, Error>) -> Result<T, Error> {
+        self.conn().execute_batch("BEGIN").map_err(db)?;
+        let out = f(self);
+        self.conn().execute_batch("ROLLBACK").map_err(db)?;
+        out
+    }
+
     fn conn(&self) -> MutexGuard<'_, Connection> {
         self.conn.lock().unwrap_or_else(|e| e.into_inner())
     }

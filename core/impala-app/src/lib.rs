@@ -20,7 +20,7 @@ pub use conflicts::open_conflicts;
 pub use drive_store::{DriveAdapter, DriveClock};
 pub use error::AppError;
 pub use handle::SessionHandle;
-pub use remote::RemoteImport;
+pub use remote::{RemoteImport, load_aside};
 pub use storage_care::storage_check;
 pub use sync_store::SyncAdapter;
 
@@ -29,7 +29,7 @@ use impala_model::clock::Clock;
 use std::sync::{Arc, Mutex};
 
 use impala_model::search::{NoteHit, NoteSearch};
-use impala_model::{Dispatched, Model};
+use impala_model::{Dispatched, LoadReport, Model};
 use impala_storage::{Error, SqliteStorage, Storage};
 use serde_json::{Value, json};
 
@@ -120,8 +120,15 @@ impl Session {
     pub fn reload(&mut self) -> Result<(), Error> {
         let now = self.clock.now();
         let (model, report) = Model::load(&mut self.storage, &now)?;
+        self.replace_model(model, report);
+        self.note_everything(false);
+        Ok(())
+    }
+
+    /// Geladenes Modell einsetzen; liefert das bisherige.
+    fn replace_model(&mut self, model: Model, report: LoadReport) -> Model {
         self.clock.observe(&report.max_time);
-        self.model = model;
+        let old = std::mem::replace(&mut self.model, model);
         *self.search.lock().unwrap_or_else(|e| e.into_inner()) = NoteSearch::new();
         self.load = LoadSummary {
             event_count: report.count,
@@ -130,8 +137,7 @@ impl Session {
             checkpoint_used: report.checkpoint_used,
             checkpoint_reject: report.reject_reason.map(str::to_owned),
         };
-        self.note_everything(false);
-        Ok(())
+        old
     }
 
     /// Eigene Events gehen ab jetzt an `sink` (ersetzt einen früheren Empfänger).

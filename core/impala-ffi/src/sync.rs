@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use impala_app::SyncAdapter;
+use impala_app::{SyncAdapter, load_aside};
 use impala_crypto::{OsRandom, StorageUsage, SyncCredentials, SyncKey, format_storage_usage};
 use impala_net::{HttpClient, UreqClient, block_on};
 use impala_storage::Storage;
@@ -31,8 +31,31 @@ pub use types::*;
 use worker::{Cmd, Published, Reply, run};
 
 /// Nach einem Durchgang mit Importen sortiert nachladen ([`impala_app::Session::settle_remote`]);
-/// gemeldet wird beim Freigeben der Sperre.
+/// gemeldet wird beim Freigeben der Sperre. Geladen wird neben der Sitzung über eine eigene
+/// Verbindung: Das ganze Log abzuspielen dauert bei vielen Daten Sekunden, und so lange wartete jede
+/// Änderung. Unter der Sperre wird nur der fertige Stand eingesetzt.
 pub(crate) fn settle_remote(shared: &Shared) {
+    // Mehrmals nur, wenn währenddessen ein anderer Transport wieder etwas außer der Reihe importiert.
+    for _ in 0..3 {
+        let now = {
+            let mut session = crate::guard(shared);
+            if !session.take_unsettled() {
+                return;
+            }
+            session.clock.now()
+        };
+        let loaded = shared.with_storage(|st| st.reopen()).and_then(|st| load_aside(st, &now).ok());
+        let mut session = crate::guard(shared);
+        let old = loaded.and_then(|loaded| session.adopt(loaded).ok());
+        if old.is_none() {
+            // Im Speicher (Tests) oder Log inzwischen verdichtet: unter der Sperre laden.
+            session.remote_imported = true;
+            break;
+        }
+        // Den alten Stand erst nach dem Freigeben der Sperre abräumen.
+        drop(session);
+        drop(old);
+    }
     crate::guard(shared).settle_remote();
 }
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
