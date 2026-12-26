@@ -326,6 +326,7 @@ pub enum Event<'a> {
     },
     DeckDuplicate {
         name: Option<String>,
+        to: Option<String>,
     },
     WorkspaceCreate {
         id: Option<String>,
@@ -557,7 +558,7 @@ impl<'a> Event<'a> {
             "deckRestore" => Event::DeckRestore { name: name() },
             "deckDelete" => Event::DeckDelete { name: name() },
             "deckMove" => Event::DeckMove { from: p.text("from"), target: p.or("target").map(|v| js::to_string(&v)) },
-            "deckDuplicate" => Event::DeckDuplicate { name: name() },
+            "deckDuplicate" => Event::DeckDuplicate { name: name(), to: p.text("to") },
             "workspaceCreate" => Event::WorkspaceCreate { id: id(), name: p.or("name") },
             "gnFolderCreate" => Event::GnFolderCreate {
                 id: id(),

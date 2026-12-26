@@ -59,6 +59,19 @@ fn duplizieren_archivieren_papierkorb() {
 }
 
 #[test]
+fn doppeltes_duplizieren_erstellt_eigene_kopien() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    core.create_card("f".into(), "b".into(), Some("A".into()), None).unwrap();
+    assert_eq!(core.duplicate_deck("A".into()).unwrap(), "A (Kopie)");
+    assert_eq!(core.duplicate_deck("A".into()).unwrap(), "A (Kopie 2)");
+    let first = core.cards_in_deck_tree("A (Kopie)".into(), false);
+    let second = core.cards_in_deck_tree("A (Kopie 2)".into(), false);
+    assert_eq!(first.len(), 1);
+    assert_eq!(second.len(), 1);
+    assert_ne!(first[0].id, second[0].id);
+}
+
+#[test]
 fn ueberblick_und_optionen() {
     let core = ImpalaCore::open_in_memory().unwrap();
     for i in 0..3 {

@@ -4558,7 +4558,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
     /**
      * Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
-     * Namen der Kopie (`"Name (Kopie)"`).
+     * Namen der Kopie (`"Name (Kopie)"`, `"Name (Kopie 2)"` …).
      */
     func duplicateDeck(name: String) throws  -> String
     
@@ -6584,7 +6584,7 @@ open func deleteDeck(name: String)throws   {try rustCallWithError(FfiConverterTy
     
     /**
      * Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
-     * Namen der Kopie (`"Name (Kopie)"`).
+     * Namen der Kopie (`"Name (Kopie)"`, `"Name (Kopie 2)"` …).
      */
 open func duplicateDeck(name: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -34924,7 +34924,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_deck() != 43818) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() != 49799) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() != 35700) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_move_deck() != 51843) {

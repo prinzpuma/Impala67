@@ -83,6 +83,55 @@ fn stapel_befehle_byte_gleich_und_geprueft() {
     assert_eq!(deck_moved_name("Mathe::Analysis", Some("Bio")), "Bio::Analysis");
 }
 
+#[test]
+fn stapel_duplizieren_vermeidet_namenskollision() {
+    let mut m = Model::new();
+    let apply = |m: &mut Model, id: &str, t: &str, kind: &str, payload: Value| {
+        m.apply_local(Model::local_event(kind, payload, id, t));
+    };
+    apply(&mut m, "e1", "2026-01-01T00:00:01.000Z", "cardCreate", json!({ "id": "c1", "front": "F", "back": "B", "deck": "A::B" }));
+
+    // Erste Kopie: ohne "to"-Feld (Kompatibilität mit älteren Apps und Golden-Tests).
+    let (k1, p1) = DeckCommand::Duplicate { name: "A".into() }.event(m.state()).unwrap().unwrap();
+    assert_eq!(k1, "deckDuplicate");
+    assert_eq!(serde_json::to_string(&p1).unwrap(), r#"{"name":"A"}"#);
+    apply(&mut m, "e2", "2026-01-01T00:00:02.000Z", k1, p1);
+    assert_eq!(m.state().cards_in_deck_tree("A (Kopie)", false).len(), 1);
+    assert!(m.state().decks.contains_key("A (Kopie)::B"));
+
+    // Zweite Kopie: eigener Name "A (Kopie 2)" mit "to"-Feld, kein Verschmelzen.
+    let (k2, p2) = DeckCommand::Duplicate { name: "A".into() }.event(m.state()).unwrap().unwrap();
+    assert_eq!(k2, "deckDuplicate");
+    assert_eq!(serde_json::to_string(&p2).unwrap(), r#"{"name":"A","to":"A (Kopie 2)"}"#);
+    apply(&mut m, "e3", "2026-01-01T00:00:03.000Z", k2, p2);
+    assert_eq!(m.state().cards_in_deck_tree("A (Kopie)", false).len(), 1);
+    assert_eq!(m.state().cards_in_deck_tree("A (Kopie 2)", false).len(), 1);
+    assert!(m.state().decks.contains_key("A (Kopie 2)::B"));
+
+    // Dritte Kopie: "A (Kopie 3)".
+    let (k3, p3) = DeckCommand::Duplicate { name: "A".into() }.event(m.state()).unwrap().unwrap();
+    assert_eq!(k3, "deckDuplicate");
+    assert_eq!(serde_json::to_string(&p3).unwrap(), r#"{"name":"A","to":"A (Kopie 3)"}"#);
+
+    // Unterstapel doppelt duplizieren.
+    let (ks1, ps1) = DeckCommand::Duplicate { name: "A::B".into() }.event(m.state()).unwrap().unwrap();
+    assert_eq!(serde_json::to_string(&ps1).unwrap(), r#"{"name":"A::B"}"#);
+    apply(&mut m, "e4", "2026-01-01T00:00:04.000Z", ks1, ps1);
+    let (ks2, ps2) = DeckCommand::Duplicate { name: "A::B".into() }.event(m.state()).unwrap().unwrap();
+    assert_eq!(ks2, "deckDuplicate");
+    assert_eq!(serde_json::to_string(&ps2).unwrap(), r#"{"name":"A::B","to":"A::B (Kopie 2)"}"#);
+    apply(&mut m, "e5", "2026-01-01T00:00:05.000Z", ks2, ps2);
+    assert_eq!(m.state().cards_in_deck_tree("A::B (Kopie)", false).len(), 1);
+    assert_eq!(m.state().cards_in_deck_tree("A::B (Kopie 2)", false).len(), 1);
+
+    // Altes deckDuplicate-Event ohne "to" landet weiterhin unter "… (Kopie)".
+    let mut legacy = Model::new();
+    apply(&mut legacy, "l1", "2026-01-01T00:00:01.000Z", "cardCreate", json!({ "id": "c1", "front": "F", "back": "B", "deck": "X::Y" }));
+    apply(&mut legacy, "l2", "2026-01-01T00:00:02.000Z", "deckDuplicate", json!({ "name": "X" }));
+    assert_eq!(legacy.state().cards_in_deck_tree("X (Kopie)", false).len(), 1);
+    assert!(legacy.state().decks.contains_key("X (Kopie)::Y"));
+}
+
 /// Event als Text; `None`, wenn der Befehl nichts ändert.
 fn text(state: &State, cmd: PageCommand) -> Option<String> {
     let (kind, payload) = cmd.event(state).unwrap()?;

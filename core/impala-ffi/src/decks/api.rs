@@ -1,7 +1,7 @@
 //! Exportierte Stapel-Methoden: anlegen, umbenennen, verschieben, Einstellungen, Baum.
 
 use super::*;
-use impala_model::command::{DeckConfValues, SettingsCommand, deck_moved_name, purge_deck};
+use impala_model::command::{DeckConfValues, SettingsCommand, deck_duplicate_name, deck_moved_name, purge_deck};
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -43,11 +43,12 @@ impl ImpalaCore {
     }
 
     /// Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
-    /// Namen der Kopie (`"Name (Kopie)"`).
+    /// Namen der Kopie (`"Name (Kopie)"`, `"Name (Kopie 2)"` …).
     pub fn duplicate_deck(&self, name: String) -> Result<String, CoreError> {
-        let leaf = name.rsplit(SEP).next().unwrap_or(&name);
-        let copy = format!("{}{leaf} (Kopie)", name.rfind(SEP).map_or("", |i| &name[..i + SEP.len()]));
-        self.run_command(DeckCommand::Duplicate { name })?;
+        let mut inner = self.lock();
+        let copy = deck_duplicate_name(inner.model.state(), &name);
+        let event = inner.command_event(&DeckCommand::Duplicate { name })?;
+        inner.run_events(event)?;
         Ok(copy)
     }
 

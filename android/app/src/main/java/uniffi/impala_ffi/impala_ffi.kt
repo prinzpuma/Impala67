@@ -3769,7 +3769,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_delete_deck() and 0xFFFF) != 43818) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() and 0xFFFF) != 49799) {
+    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() and 0xFFFF) != 35700) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_move_deck() and 0xFFFF) != 51843) {
@@ -10616,7 +10616,7 @@ public interface ImpalaCoreInterface {
     
     /**
      * Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
-     * Namen der Kopie (`"Name (Kopie)"`).
+     * Namen der Kopie (`"Name (Kopie)"`, `"Name (Kopie 2)"` …).
      */
     fun `duplicateDeck`(`name`: kotlin.String): kotlin.String
     
@@ -13071,7 +13071,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     
     /**
      * Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
-     * Namen der Kopie (`"Name (Kopie)"`).
+     * Namen der Kopie (`"Name (Kopie)"`, `"Name (Kopie 2)"` …).
      */
     @Throws(CoreException::class)override fun `duplicateDeck`(`name`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(

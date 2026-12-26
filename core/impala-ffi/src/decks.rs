@@ -3,7 +3,7 @@
 //! (`web/app-click-anki.js`, `web/app-sidebar-events.js`, `web/extras.js`, `web/render-anki.js`).
 
 use impala_model::State;
-use impala_model::command::{DECK_SEP as SEP, DeckCommand, clean_deck_name};
+use impala_model::command::{DeckCommand, clean_deck_name};
 use impala_model::js;
 use impala_model::overview;
 use impala_model::tree::{DeckTreeEntry, flatten_tree_entries};

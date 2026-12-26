@@ -34,6 +34,30 @@ pub fn deck_moved_name(name: &str, target: Option<&str>) -> String {
     target.map_or_else(|| leaf.to_owned(), |t| format!("{t}{DECK_SEP}{leaf}"))
 }
 
+/// Standardname der ersten Kopie eines Stapels (`"A::B"` → `"A::B (Kopie)"`).
+pub fn deck_default_copy_name(from: &str) -> String {
+    let leaf = deck_label(from);
+    let prefix = from.rfind(DECK_SEP).map_or("", |i| &from[..i + DECK_SEP.len()]);
+    format!("{prefix}{leaf} (Kopie)")
+}
+
+/// Nächster freier Kopiename (`"Name (Kopie)"`, `"Name (Kopie 2)"`, …).
+pub fn deck_duplicate_name(state: &State, from: &str) -> String {
+    let base = deck_default_copy_name(from);
+    if !deck_known(state, &base) {
+        return base;
+    }
+    let leaf = deck_label(from);
+    let prefix = from.rfind(DECK_SEP).map_or("", |i| &from[..i + DECK_SEP.len()]);
+    for n in 2u32.. {
+        let candidate = format!("{prefix}{leaf} (Kopie {n})");
+        if !deck_known(state, &candidate) {
+            return candidate;
+        }
+    }
+    unreachable!()
+}
+
 /// Stapel-Befehle; Namen sind bereits bereinigt ([`clean_deck_name`]).
 #[derive(Debug, Clone, PartialEq)]
 pub enum DeckCommand {
@@ -139,7 +163,15 @@ impl Command for DeckCommand {
                 known(name)?;
                 Ok(Some(("deckReorder", json!({ "name": name, "order": order }))))
             }
-            DeckCommand::Duplicate { name } => known(name).and_then(|()| named("deckDuplicate", name)),
+            DeckCommand::Duplicate { name } => {
+                known(name)?;
+                let to = deck_duplicate_name(state, name);
+                if to == deck_default_copy_name(name) {
+                    named("deckDuplicate", name)
+                } else {
+                    Ok(Some(("deckDuplicate", json!({ "name": name, "to": to }))))
+                }
+            }
             DeckCommand::Archive { name } => known(name).and_then(|()| named("deckArchive", name)),
             DeckCommand::Unarchive { name } => known(name).and_then(|()| named("deckUnarchive", name)),
             DeckCommand::Trash { name } => known(name).and_then(|()| named("deckTrash", name)),

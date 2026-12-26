@@ -511,7 +511,7 @@ impl State {
                     self.rename_deck_tree(from, &to);
                 }
             }
-            Event::DeckDuplicate { name: Some(from) } => self.duplicate_deck(ev, from),
+            Event::DeckDuplicate { name: Some(from), to } => self.duplicate_deck(ev, from, to.as_deref()),
             Event::WorkspaceCreate { id: Some(id), name } => {
                 let mut w = Workspace::default();
                 w.set("id", s(id));
@@ -755,11 +755,12 @@ impl State {
         }
     }
 
-    fn duplicate_deck(&mut self, ev: &LogEvent, from: &str) {
+    fn duplicate_deck(&mut self, ev: &LogEvent, from: &str, target: Option<&str>) {
         let t = ev.t.as_str();
-        let leaf = from.rsplit("::").next().unwrap_or(from);
-        let prefix = from.rfind("::").map_or("", |i| &from[..i + 2]);
-        let to = format!("{prefix}{leaf} (Kopie)");
+        let to = match target.filter(|s| !s.is_empty()) {
+            Some(custom) => custom.to_owned(),
+            None => crate::command::deck_default_copy_name(from),
+        };
         for n in self.deck_subtree(from) {
             if self.decks.get(&n).is_some_and(|d| d.is_trashed()) || self.is_deck_archived(&n) {
                 continue;
