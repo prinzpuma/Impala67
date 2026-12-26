@@ -1,29 +1,38 @@
 "use strict";
 
-import { S, STATE, favModels, removeProviderFavorites } from "./state.js";
+import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { DB } from "./db.js";
 import { CORE } from "./rust-core.js";
 import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
-import { DRIVE } from "./drive.js";
 import { BACKUP } from "./backup-status.js";
-import { SETTINGS_SYNC } from "./settings-sync.js";
-import { DRIVE_SYNC_INTERVAL_OPTIONS, normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, BREAK_REMINDER_KEY } from "./settings-schema.js";
-import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, hydrateTopicSuggestions, refreshDriveStatusUi, refreshCloudflareStatusUi as renderCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
-import { backupActionState, updateActionState } from "./settings-action-state.js";
-import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
-import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
-import { openStackDialog, confirmStack } from "./ui.js";
+import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, hydrateTopicSuggestions, refreshDriveStatusUi, refreshCloudflareStatusUi as renderCloudflareStatusUi, refreshAiStatusUi } from "./settings-renderer.js";
+import { backupActionState } from "./settings-action-state.js";
+import { confirmStack } from "./ui.js";
+import {
+	bindSettingsCloud,
+	handleSyncSecretsToggle, handleDriveAutomation,
+	handleCfConnect, handleCfPrimaryAction, handleCfDisconnect, handleCfPairing, handleCfScanPairing,
+	handleCfSyncNow, handleCfGenKey, handleCfCopyKey, handleCfPurge,
+	handleDriveLogin, handleDriveLogout, handleDriveSyncSettings, handleDriveRestore,
+	handleDriveMode, handleDrivePrimaryAction, startAutoDriveSync,
+} from "./settings-cloud.js";
+import { getAppVersion, handleUpdateAction, handleCheckUpdate, handleApplyPwaUpdate } from "./settings-update.js";
+import {
+	bindSettingsAi, rowVal, cleanBase, PROV_ACTION_SEL, checkAI,
+	paintSettingsModels, refreshChatModels, handleApplyCustomModel, testProviderRow,
+	openProviderCard, handleAddProvider, handleProviderClick,
+	refreshEmbeddingModels, updateLocalEmbeddingManagerUi,
+	handleEnableLocalEmbedding, handleDownloadLocalEmbedding, handleDeleteLocalEmbedding,
+} from "./settings-ai.js";
 
 const byId = (id) => document.getElementById(id);
 const renderStatusDot = () => BUS.emit("ui:render-status-dot");
 const render = (opts) => BUS.emit("ui:render", opts);
 const closeOverlay = (el) => BUS.emit("ui:close-overlay", el);
-const getAppVersion = () => (typeof window.getAppVersion === "function" ? window.getAppVersion() : null) || window.APP_VERSION || "unbekannt";
-const rowVal = (row, sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
 
 // Darstellungsoptionen sind Gerätewahl in localStorage, damit Theme, Akzent, Dichte und
 // Bewegung nicht durch den Sync überschrieben werden. Akzent als RGB-Tripel je Theme; Hell ist
@@ -58,31 +67,27 @@ const APPEARANCE_KEYS = {
 // Standard: Theme vom Betriebssystem übernehmen. Nur ein explizites "0" schaltet das ab, so
 // bekommen auch Installationen ohne gespeicherten Schlüssel den sinnvollen Standard.
 const SYSTEM_THEME_KEY = "impala67FollowSystemTheme";
-const PROV_ACTION_SEL = "[data-provopen],[data-provpreset],[data-provtest],[data-provsave],[data-provdel],[data-provfixbase]";
 
-// FIX: Intervall, visibilitychange und „Speichern“ können sich bei checkAI() überlappen; ein
-// spät eintreffendes, veraltetes Ping-Ergebnis überschrieb dann ein neueres. Das Lauf-Token
-// lässt nur das Ergebnis des jüngsten Aufrufs zählen.
-let _checkAiRun = 0;
 let systemThemeQuery = null;
 let systemThemeListenerInstalled = false;
 let settingsSearchQuery = "";
-let isDownloadingLocalEmbedding = false;
 
 // Standard-Darstellungsdichte (auch inline in index.html, Android `Density.DEFAULT`,
 // iPad `AppDensity.standard`) — nur gemeinsam ändern.
 export const DEFAULT_DENSITY = "comfortable";
-export { BREAK_REMINDER_KEY };
-
-export async function checkAI() {
-	const run = ++_checkAiRun;
-	S.aiOnline = null;
-	renderStatusDot();
-	const online = await AI.ping();
-	if (run !== _checkAiRun) return;
-	S.aiOnline = online;
-	renderStatusDot();
-}
+export {
+	BREAK_REMINDER_KEY, checkAI,
+	handleSyncSecretsToggle, handleDriveAutomation,
+	handleCfConnect, handleCfPrimaryAction, handleCfDisconnect, handleCfPairing, handleCfScanPairing,
+	handleCfSyncNow, handleCfGenKey, handleCfCopyKey, handleCfPurge,
+	handleDriveLogin, handleDriveLogout, handleDriveSyncSettings, handleDriveRestore,
+	handleDriveMode, handleDrivePrimaryAction, startAutoDriveSync,
+	handleUpdateAction, handleCheckUpdate, handleApplyPwaUpdate,
+	paintSettingsModels, refreshChatModels, handleApplyCustomModel, testProviderRow,
+	openProviderCard, handleAddProvider,
+	refreshEmbeddingModels, updateLocalEmbeddingManagerUi,
+	handleEnableLocalEmbedding, handleDownloadLocalEmbedding, handleDeleteLocalEmbedding,
+};
 
 function followsSystemTheme() {
 	return localStorage.getItem(SYSTEM_THEME_KEY) !== "0";
@@ -303,598 +308,8 @@ export function updateSettingsSearch(value) {
 	host.hidden = !settingsSearchQuery.trim();
 }
 
-export async function handleSyncSecretsToggle(enabled) {
-	if (SETTINGS_SYNC.allowsSecrets(S.settings) === enabled) return;
-	await STATE.dispatch("settingsSet", { syncSecrets: enabled });
-	// An: Der neue Event-Zeitpunkt sorgt dafür, dass ein zurückgehaltener lokaler Schlüsselstand
-	// beim nächsten Sync angeboten wird. Aus: Drive bereinigt alte Kopien beim nächsten
-	// manuellen Sync; offline wirkt die Einstellung lokal sofort.
-	if (enabled) await STATE.dispatch("settingsSet", SETTINGS_SYNC.secretSnapshot(S.settings));
-	else localStorage.setItem("impala67_drive_secret_scrub", "1");
-	U.toast(enabled ? "KI-Schlüssel werden mitsynchronisiert." : "KI-Schlüssel bleiben nur auf diesem Gerät.", "success");
-	openSettings("ai");
-}
-
-/** „Automatisch sichern“: „change“ = nach jeder Änderung (zusätzlich zum Intervall), sonst Minuten. */
-export async function handleDriveAutomation(value) {
-	const afterChange = value === "change";
-	const minutes = normalizeDriveSyncMinutes({ driveAutoSyncMinutes: value });
-	await STATE.dispatch("settingsSet", afterChange ? { driveSyncAfterChange: true } : { driveSyncAfterChange: false, driveAutoSyncMinutes: minutes });
-	U.toast(afterChange ? "Drive sichert nach jeder Änderung." : "Drive sichert automatisch: " + DRIVE_SYNC_INTERVAL_OPTIONS.find((o) => o.value === minutes).label + ".", "success");
-}
-
-export async function handleCfConnect(t) {
-	const urlEl = byId("inpCfUrl");
-	const keyEl = byId("inpCfKey");
-	const url = (urlEl ? urlEl.value : String(S.settings.cfUrl || "")).trim();
-	const syncKey = (keyEl ? keyEl.value : String(S.settings.cfSyncKey || "")).trim();
-
-	if (!url) return void U.toast("Bitte gib eine Cloudflare Worker URL ein.", "warn");
-	if (!syncKey) return void U.toast("Bitte gib einen Sync-Schlüssel ein oder generiere einen neuen.", "warn");
-
-	if (t) { t.disabled = true; t.textContent = "Verbinde…"; }
-	const success = await CLOUDFLARE_SYNC.configure(url, syncKey);
-	if (t) { t.disabled = false; t.textContent = "Verbinden & Synchronisieren"; }
-
-	if (success) {
-		await STATE.dispatch("settingsSet", { cfUrl: url, cfSyncKey: syncKey });
-		U.toast("Cloudflare Echtzeit-Sync erfolgreich verbunden!", "success");
-	} else {
-		U.toast("Verbindung fehlgeschlagen. Prüfe URL und Konfiguration.", "error");
-	}
-	refreshCloudflareStatusUi();
-}
-
-export async function handleCfPrimaryAction(t) {
-	const cf = CLOUDFLARE_SYNC.status();
-	if (cf.status === "connected") return void (await handleCfSyncNow(t));
-	const url = byId("inpCfUrl")?.value.trim() || cf.url || S.settings.cfUrl;
-	const key = byId("inpCfKey")?.value.trim() || cf.syncKey || S.settings.cfSyncKey;
-	if (!url || !key) {
-		const missing = byId(url ? "inpCfKey" : "inpCfUrl");
-		if (missing) {
-			missing.focus();
-			U.toast(url ? "Bitte Sync-Schlüssel eintragen oder generieren." : "Bitte Cloudflare Worker URL eintragen.", "warn");
-			return;
-		}
-		openSettings("sync", "cf-sync");
-		return;
-	}
-	await handleCfConnect(t);
-}
-
-export async function handleCfDisconnect() {
-	CLOUDFLARE_SYNC.disconnect();
-	await STATE.dispatch("settingsSet", { cfUrl: "", cfSyncKey: "" });
-	U.toast("Cloudflare-Sync getrennt.", "neutral");
-	refreshCloudflareStatusUi();
-}
-
-export async function handleCfPairing() {
-	const cf = CLOUDFLARE_SYNC.status();
-	const url = cf.url || byId("inpCfUrl")?.value.trim();
-	const key = cf.syncKey || byId("inpCfKey")?.value.trim();
-	if (!url || !key) return void U.toast("Bitte zuerst eine Worker-URL und einen Sync-Schlüssel eintragen.", "warn");
-
-	const pairingLink = CORE.pairingLink(location.origin + location.pathname, url, key);
-	// PERF: QR-Erzeugung/-Scanner (~25 KB) erst beim Koppeln laden, nicht bei jedem Start.
-	const { generateQrSvg } = await import("./qrcode.js");
-	const dlg = openStackDialog({
-		id: "cfPairModal", icon: "phone", title: "Gerät koppeln", center: true, stackActions: true,
-		hint: "Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).",
-		body: '<div class="qr-code">' + generateQrSvg(pairingLink, 220) + "</div>",
-		actions: [{ label: "Kopplungs-Link kopieren", icon: "link", variant: "primary", id: "btnCopyPairLink" }, { label: "Schließen", close: true }],
-	});
-	dlg.box.querySelector("#btnCopyPairLink").addEventListener("click", async () => {
-		try {
-			await navigator.clipboard.writeText(pairingLink);
-			U.toast("Kopplungs-Link kopiert – schick ihn an dein anderes Gerät (z. B. per Notiz oder Mail).", "success");
-		} catch {
-			U.toast("Kopieren nicht möglich. Bitte manuell teilen.", "warn");
-		}
-	});
-}
-
-export async function handleCfScanPairing() {
-	const { openQrScanner } = await import("./qr-scanner.js");
-	await openQrScanner(async (data) => {
-		if (!data?.url || !data?.key) return void U.toast("Ungültige Verbindungsdaten im QR-Code.", "error");
-		const urlEl = byId("inpCfUrl");
-		const keyEl = byId("inpCfKey");
-		if (urlEl) urlEl.value = data.url;
-		if (keyEl) keyEl.value = data.key;
-
-		U.toast("Kopplungscode erkannt. Verbinde…", "neutral");
-		if (await CLOUDFLARE_SYNC.configure(data.url, data.key)) {
-			await STATE.dispatch("settingsSet", { cfUrl: data.url, cfSyncKey: data.key });
-			U.toast("Cloudflare-Sync erfolgreich gekoppelt!", "success");
-		} else {
-			U.toast("Verbindung fehlgeschlagen. Bitte URL und Schlüssel prüfen.", "error");
-		}
-		refreshCloudflareStatusUi();
-	});
-}
-
-export async function handleCfSyncNow(t) {
-	if (t) { t.disabled = true; t.textContent = "Synchronisiere…"; }
-	try {
-		await CLOUDFLARE_SYNC.syncNow();
-		U.toast("Cloudflare-Sync abgeschlossen.", "success");
-	} catch (e) {
-		U.toast("Sync-Fehler: " + ((e && e.message) ? e.message : String(e || "Unbekannter Fehler")), "error");
-	} finally {
-		if (t) { t.disabled = false; t.textContent = "Jetzt synchronisieren"; }
-		refreshCloudflareStatusUi();
-	}
-}
-
-export async function handleCfGenKey() {
-	const keyEl = byId("inpCfKey");
-	const newKey = await CLOUDFLARE_SYNC.generateSyncKey();
-	if (keyEl) {
-		keyEl.value = newKey;
-		keyEl.type = "text";
-		setTimeout(() => { keyEl.type = "password"; }, 5000);
-	}
-	const generate = byId("btnCfGenKey");
-	const copy = byId("btnCfCopyKey");
-	const pairing = byId("btnCfPairing");
-	if (generate) generate.hidden = true;
-	if (copy) copy.hidden = false;
-	if (pairing) pairing.hidden = !byId("inpCfUrl")?.value.trim();
-	U.toast("Neuer Sync-Schlüssel generiert. Kopiere ihn auf deine anderen Geräte!", "success");
-}
-
-export async function handleCfCopyKey() {
-	const keyEl = byId("inpCfKey");
-	const key = keyEl ? keyEl.value.trim() : (CLOUDFLARE_SYNC.status().syncKey || "");
-	if (!key) return void U.toast("Kein Schlüssel zum Kopieren vorhanden.", "warn");
-	try {
-		await navigator.clipboard.writeText(key);
-		U.toast("Sync-Schlüssel in die Zwischenablage kopiert.", "success");
-	} catch {
-		U.toast("Kopieren nicht möglich. Bitte manuell markieren.", "warn");
-	}
-}
-
-export async function handleCfPurge() {
-	const ok = await U.confirm(
-		"Möchtest du wirklich alle synchronisierten Daten auf dem Cloudflare-Server löschen?\n\nDeine lokalen Daten auf diesem Gerät bleiben vollständig erhalten.",
-		{ title: "Cloud-Daten löschen", ok: "Cloud leeren", danger: true }
-	);
-	if (!ok) return;
-	let success = false, reason = "";
-	try { success = await CLOUDFLARE_SYNC.purgeCloudData(); }
-	catch (e) { reason = " " + (e?.message || e); }
-	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen." + reason, success ? "success" : "error");
-	refreshCloudflareStatusUi();
-}
-
-export async function handleDriveLogin(t) {
-	t.disabled = true;
-	const old = t.textContent;
-	t.textContent = "Verbinde…";
-	try {
-		await DRIVE.login();
-		openSettings("sync");
-	} catch (err) {
-		U.toast("Anmeldung fehlgeschlagen: " + err.message, "error");
-		t.disabled = false;
-		t.textContent = old;
-	}
-}
-
-export function handleDriveLogout() {
-	DRIVE.logout();
-	openSettings("sync");
-}
-
-// Nach Drive-Sync: Konfliktdetails merken, Popup öffnen. drive.js hat importierte Events schon
-// deterministisch eingespielt — kein location.reload(), Editor, Tabs und Scroll bleiben.
-function finishDriveSync({ imported, conflicts, conflictDetails }) {
-	const details = conflictDetails || [];
-	if (details.length) BUS.emit("ui:merge-pending-conflicts", details);
-	const n = details.length || conflicts || 0;
-	if (n > 0) {
-		U.toast("Sync fertig — " + imported + " Änderungen, " + n + " Konflikt(e).", "error");
-		BUS.emit("ui:open-conflict-resolver", 0);
-	} else if (imported > 0) {
-		U.toast(imported + " Änderungen von einem anderen Gerät übernommen.", "success");
-		render();
-	} else {
-		U.toast("Sync abgeschlossen — alles aktuell.", "success");
-	}
-}
-
-// Der Seitenleisten-Knopf enthält ein SVG-Icon, der Einstellungen-Knopf nur Text — innerHTML
-// sichert die Beschriftung in beiden Fällen verlustfrei.
-async function runDriveSync(t, prefix, options = {}) {
-	t.disabled = true;
-	const old = t.innerHTML;
-	try {
-		if (!DRIVE.isConnected()) {
-			t.textContent = prefix + "Google-Verbindung…";
-			await DRIVE.renewFromUserGesture();
-		}
-		finishDriveSync(await DRIVE.sync((st) => { t.textContent = prefix + st; }, options));
-	} catch (err) {
-		U.toast("Sync fehlgeschlagen: " + err.message, "error");
-	}
-	t.disabled = false;
-	t.innerHTML = old;
-	refreshDriveStatusUi();
-}
-
-export async function handleDriveSyncSettings(t) {
-	await runDriveSync(t, "");
-}
-
-// „Aus Drive wiederherstellen“: holt Fehlendes auch im Backup-Modus; löscht nichts.
-export async function handleDriveRestore(t) {
-	await runDriveSync(t, "", { restore: true });
-}
-
-export async function handleDriveMode(value) {
-	await STATE.dispatch("settingsSet", { driveMode: value === "sync" ? "sync" : "backup" });
-	U.toast(DRIVE.mode() === "sync" ? "Drive synchronisiert jetzt mit anderen Geräten." : "Drive sichert jetzt nur.", "success");
-	openSettings("sync");
-}
-
-export async function handleDrivePrimaryAction(t) {
-	if (!((window.APP_CONFIG && window.APP_CONFIG.GOOGLE_WEB_CLIENT_ID) || S.settings.driveClientId)) {
-		openSettings("sync", "sync-advanced");
-		return;
-	}
-	await runDriveSync(t, "");
-}
-
-// Automatische Syncs zeigen keine Toasts; nur bei echten neuen Änderungen oder Konflikten wird
-// gezielt neu gerendert, ohne den Nutzer aus Editor, Heft oder Tab zu werfen.
-function handleAutomaticDriveSync(result) {
-	if (!result) return;
-	const details = result.conflictDetails || [];
-	if (details.length) BUS.emit("ui:merge-pending-conflicts", details);
-	if (details.length || result.conflicts) BUS.emit("ui:open-conflict-resolver", 0);
-	else if (result.imported > 0) render();
-}
-
-// Einmal beim App-Start: Der erste Lauf zieht den Drive-Stand; danach sichern Intervall,
-// Sichtbarkeitswechsel und pagehide automatisch.
-export function startAutoDriveSync() {
-	return DRIVE.startAutoSync(handleAutomaticDriveSync);
-}
-
-function paintUpdateAction(button, mode, version = "") {
-	if (!button) return;
-	const state = updateActionState(mode, version);
-	button.dataset.updateAction = state.mode;
-	button.textContent = state.label;
-	button.disabled = !!state.disabled;
-}
-
-export async function handleUpdateAction(button) {
-	const mode = button?.dataset.updateAction || "check";
-	return mode === "install" || mode === "reload" ? handleApplyPwaUpdate(button) : handleCheckUpdate(button);
-}
-
-export async function handleCheckUpdate(button = U.el("btnPwaUpdateAction")) {
-	const status = U.el("updateStatus");
-	const localEl = U.el("updateLocalVer");
-	const remoteEl = U.el("updateRemoteVer");
-	paintUpdateAction(button, "checking");
-	if (status) status.textContent = "Prüfe…";
-	// Lokal = laufendes Bundle (nie den Remote-Stand darüber schreiben).
-	if (localEl) localEl.textContent = "v" + String(getAppVersion()).replace(/^v/i, "");
-	try {
-		if (typeof window.checkAppUpdate !== "function") throw new Error("Update-Modul nicht geladen (updater.js)");
-		const r = await window.checkAppUpdate();
-		if (localEl && r.current) localEl.textContent = "v" + r.current;
-		if (remoteEl) remoteEl.textContent = r.latest ? ("v" + r.latest + (r.source ? " · " + r.source : "")) : "—";
-		if (r.hasUpdate) {
-			if (status) status.textContent = "Update v" + r.latest + " verfügbar (du: v" + r.current + "). Tippe „Update laden“.";
-			paintUpdateAction(button, "install", r.latest);
-			U.toast("Update v" + r.latest + " verfügbar.", "success");
-		} else if (r.remoteOlder) {
-			if (status) status.textContent = "Bundle v" + r.current + " · Server v" + r.latest + " (Server älter — version.json beim Deploy mitbumpen).";
-			U.toast("Lokal neuer als Server-Stand.", "success");
-			paintUpdateAction(button, "check");
-		} else {
-			if (status) status.textContent = "Aktuell: v" + (r.current || "?") + (r.latest ? " · Server v" + r.latest : "") + ".";
-			U.toast("Kein Update nötig.", "success");
-			paintUpdateAction(button, "check");
-		}
-	} catch (e) {
-		// FIX iPad: früher window.open(GitHub) → Safari. Nie extern öffnen, nur Neuladen anbieten.
-		const msg = (e && e.message) ? e.message : String(e);
-		if (status) status.textContent = "Check fehlgeschlagen: " + msg + " — du kannst die App trotzdem neu laden.";
-		if (remoteEl) remoteEl.textContent = "nicht erreichbar";
-		paintUpdateAction(button, "reload");
-		U.toast("Update-Check fehlgeschlagen.", "error");
-	}
-}
-
-export async function handleApplyPwaUpdate(button = U.el("btnPwaUpdateAction")) {
-	const status = U.el("updateStatus");
-	paintUpdateAction(button, "installing");
-	if (status) status.textContent = "Update wird geladen…";
-	try {
-		if (typeof window.installAppUpdate === "function") await window.installAppUpdate((st) => { if (status) status.textContent = st; });
-		else if (typeof window.applyPwaUpdate === "function") await window.applyPwaUpdate();
-		else location.reload();
-	} catch (e) {
-		if (status) status.textContent = "Update fehlgeschlagen: " + (e.message || e);
-		U.toast("Update fehlgeschlagen.", "error");
-		paintUpdateAction(button, "reload");
-	}
-}
-
-export function paintSettingsModels() {
-	renderSettingsModelList({ favSet: favModels(), presets: AI.MODEL_PRESETS || [] });
-}
-
-export async function refreshChatModels(force = false) {
-	const host = U.el("settingsModelList");
-	const hint = U.el("settingsModelHint");
-	const btn = U.el("btnRefreshModels");
-	if (!host) return;
-	if (btn) btn.disabled = true;
-	// Sofort aus dem Cache zeichnen: früher blinkte die bekannte Liste bei jedem Öffnen leer.
-	if (Array.isArray(S.availableModels) && S.availableModels.length) paintSettingsModels();
-	else host.innerHTML = '<div class="menu-note">Modelle werden geladen…</div>';
-	try {
-		const found = await AI.listModels({ force });
-		S.availableModels = found;
-		paintSettingsModels();
-		if (hint) {
-			hint.hidden = !!found.length;
-			hint.textContent = found.length ? "" : "Keine Modelle erreichbar — Quelle prüfen.";
-		}
-	} catch {
-		paintSettingsModels();
-		// FIX: Der Hinweis startet versteckt — ohne hidden=false sah ein Ladefehler aus wie
-		// „keine Modelle da“.
-		if (hint) {
-			hint.hidden = false;
-			hint.textContent = "Modelle konnten nicht geladen werden; die letzte Liste bleibt verfügbar.";
-		}
-	} finally {
-		if (btn) btn.disabled = false;
-	}
-}
-
-export async function handleApplyCustomModel() {
-	const model = (U.el("inpCustomModel") || {}).value?.trim() || "";
-	const providerId = (U.el("inpCustomModelProv") || {}).value || S.settings.aiProviderId || "";
-	if (!model) return void U.toast("Bitte eine Modell-ID eintragen.", "error");
-	await STATE.dispatch("settingsSet", { aiProviderId: providerId, aiModel: model });
-	paintSettingsModels();
-	renderStatusDot();
-	BUS.emit("ui:render-model-bar");
-	AI.detectThinkingCapabilities().catch(() => {});
-	checkAI();
-	U.toast("Modell übernommen: " + model, "success");
-}
-
-// Verbindungstest für EINE Anbieter-Karte mit den aktuellen (auch ungespeicherten) Feldwerten.
-// Liefert ggf. einen Lösungsvorschlag (z. B. fehlendes /v1), den ein Klick übernimmt.
-export async function testProviderRow(id, btn) {
-	const row = document.querySelector('[data-provrow="' + id + '"]');
-	if (!row) return null;
-	const box = row.querySelector("[data-provstatus]");
-	const label = btn ? btn.textContent : "";
-	if (btn) { btn.disabled = true; btn.textContent = "Prüfe …"; }
-	if (box) { box.className = "settings-provider-status"; box.textContent = "Verbindung wird geprüft …"; }
-	const r = await AI.pingProvider({
-		id,
-		name: rowVal(row, "[data-provname]") || id,
-		base: cleanBase(rowVal(row, "[data-provbase]")),
-		key: rowVal(row, "[data-provkey]"),
-	});
-	if (btn) { btn.disabled = false; btn.textContent = label; }
-	const live = document.querySelector('[data-provrow="' + id + '"] [data-provstatus]');
-	if (!live) return r;
-	if (r.ok) {
-		live.className = "settings-provider-status is-ok";
-		live.textContent = "Verbunden · " + r.models + " Modelle · " + r.ms + " ms";
-	} else if (r.suggestedBase) {
-		live.className = "settings-provider-status is-warn";
-		live.innerHTML = U.esc(r.error || "URL unvollständig") + ' <button type="button" class="link-btn" data-provfixbase="' + U.esc(id) + '" data-base="' + U.esc(r.suggestedBase) + '">Vorschlag übernehmen</button>';
-	} else {
-		live.className = "settings-provider-status is-bad";
-		live.textContent = r.error || "Keine Verbindung";
-	}
-	return r;
-}
-
-function providersFromForm() {
-	const rows = document.querySelectorAll("[data-provrow]");
-	const saved = S.settings.aiProviders || [];
-	if (!rows.length) return saved.slice();
-	return Array.from(rows, (row) => {
-		const id = row.dataset.provrow;
-		const keyEl = row.querySelector("[data-provkey]");
-		const known = saved.find((p) => p.id === id) || {};
-		return {
-			id,
-			name: rowVal(row, "[data-provname]") || id,
-			base: rowVal(row, "[data-provbase]"),
-			key: keyEl ? keyEl.value.trim() : known.key || "",
-		};
-	});
-}
-
-export function openProviderCard(id) {
-	const card = document.querySelector('[data-provcard="' + id + '"]');
-	if (!card) return;
-	card.open = true;
-	card.scrollIntoView({ block: "center", behavior: "smooth" });
-	const base = card.querySelector("[data-provbase]");
-	const field = card.querySelector("[data-provkey]") || base;
-	const empty = [base, field].find((el) => el && !el.value.trim());
-	(empty || field)?.focus({ preventScroll: true });
-}
-
-export async function handleAddProvider(presetId) {
-	const providers = providersFromForm();
-	const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
-	if (preset && providers.some((p) => p.id === preset.id)) return void openProviderCard(preset.id);
-	const entry = preset
-		? { id: preset.id, name: preset.name, base: preset.base, key: "" }
-		: { id: U.uid(), name: "Neue Quelle", base: "", key: "" };
-	providers.push(entry);
-	await STATE.dispatch("settingsSet", { aiProviders: providers, ...(entry.id === "local" ? { aiProviderId: "local" } : {}) });
-	S.settingsOpenProvider = entry.id;
-	openSettings("ai");
-	S.settingsOpenProvider = "";
-	queueMicrotask(() => openProviderCard(entry.id));
-	if (entry.id !== "cloudflare") refreshChatModels(true);
-}
-
-async function handleRemoveProvider(id) {
-	const providers = providersFromForm().filter((p) => p.id !== id);
-	const patch = { aiProviders: providers };
-	// War der entfernte Anbieter aktiv, zeigten aiProviderId/aiModel sonst ins Leere.
-	if (S.settings.aiProviderId === id) {
-		patch.aiProviderId = providers[0] ? providers[0].id : "";
-		patch.aiModel = "";
-	}
-	if (S.settings.embedProviderId === id) patch.embedProviderId = "";
-	removeProviderFavorites(id);
-	await STATE.dispatch("settingsSet", patch);
-	openSettings("ai");
-	checkAI();
-}
-
-async function handleSaveProvider(id, btn) {
-	await handleSaveSettings();
-	const r = await testProviderRow(id, btn);
-	if (r?.ok) refreshChatModels(true);
-}
-
-async function handleProviderClick(t) {
-	const d = t.dataset;
-	if (d.provopen) openProviderCard(d.provopen);
-	else if (d.provpreset) await handleAddProvider(d.provpreset);
-	else if (d.provtest) await testProviderRow(d.provtest, t);
-	else if (d.provsave) await handleSaveProvider(d.provsave, t);
-	else if (d.provdel) {
-		const name = (S.settings.aiProviders || []).find((p) => p.id === d.provdel)?.name || "diese Quelle";
-		if (await confirmStack({ title: "Quelle entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) {
-			await handleRemoveProvider(d.provdel);
-		}
-	} else if (d.provfixbase) {
-		const base = document.querySelector('[data-provrow="' + d.provfixbase + '"] [data-provbase]');
-		if (base) { base.value = d.base || ""; refreshSettingsDirtyState(); }
-		await testProviderRow(d.provfixbase);
-	}
-}
-
-// Bewusst nur das geprüfte lokale Bekko-Modell (a8m) für die semantische Suche.
-export async function refreshEmbeddingModels() {
-	await updateLocalEmbeddingManagerUi();
-}
-
-function embeddingUi() {
-	const status = U.el("localEmbeddingStatus");
-	const progress = U.el("localEmbeddingProgress");
-	return {
-		status,
-		msg: U.el("localEmbeddingMsg"),
-		actions: U.el("localEmbeddingActions"),
-		progress,
-		fill: progress?.firstElementChild,
-		tone(tone) { const dot = status?.querySelector(".status-dot"); if (dot) dot.className = "status-dot is-" + tone; },
-	};
-}
-
-export async function updateLocalEmbeddingManagerUi() {
-	const ui = embeddingUi();
-	if (!ui.status) return;
-	const configured = U.el("inpEmbed")?.value === "local::" + LOCAL_EMBED_MODEL_ID;
-	try {
-		const status = await EMBEDDINGS.getLocalStatus(LOCAL_EMBED_MODEL_ID);
-		const view = localEmbeddingStatusView({ configured, cached: !!status.cached, partial: !!status.partial, sizeMb: status.sizeMb || 165 });
-		ui.tone(view.tone);
-		if (ui.msg) ui.msg.textContent = view.msg;
-		if (ui.actions) ui.actions.innerHTML = view.actionHtml;
-		if (ui.progress) ui.progress.hidden = true;
-	} catch (err) {
-		ui.tone("warn");
-		if (ui.msg) ui.msg.textContent = "Status konnte nicht ermittelt werden: " + (err.message || err);
-	}
-}
-
-export async function handleEnableLocalEmbedding() {
-	const inpEmbed = U.el("inpEmbed");
-	try {
-		await STATE.dispatch("settingsSet", { embedProviderId: "local", embedModel: LOCAL_EMBED_MODEL_ID });
-		if (inpEmbed) inpEmbed.value = "local::" + LOCAL_EMBED_MODEL_ID;
-		U.toast("Semantische Suche aktiviert.", "success");
-		await updateLocalEmbeddingManagerUi();
-		RAG.reindexStale();
-	} catch (err) {
-		U.toast("Aktivieren fehlgeschlagen: " + (err.message || err), "error");
-	}
-}
-
-export async function handleDownloadLocalEmbedding() {
-	if (isDownloadingLocalEmbedding) return;
-	const ui = embeddingUi();
-	const inpEmbed = U.el("inpEmbed");
-	const modelId = LOCAL_EMBED_MODEL_ID;
-
-	isDownloadingLocalEmbedding = true;
-	ui.tone("busy");
-	if (ui.actions) ui.actions.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm" disabled>Lädt …</button>';
-	if (ui.progress) ui.progress.hidden = false;
-	if (ui.fill) ui.fill.style.width = "0%";
-	if (ui.msg) ui.msg.textContent = "Lade Modell-Dateien herunter …";
-
-	const unsub = EMBEDDINGS.onProgress((p) => {
-		if (p.progress === undefined) return;
-		const pct = Math.min(100, Math.max(0, Math.round(p.progress)));
-		if (ui.fill) ui.fill.style.width = pct + "%";
-		ui.progress?.setAttribute("aria-valuenow", String(pct));
-		const btn = ui.actions?.querySelector("button");
-		if (btn) btn.textContent = "Lädt … " + pct + " %";
-		if (ui.msg) ui.msg.textContent = "Fortschritt " + pct + " %" + (p.file ? " (" + p.file + ")" : "");
-	});
-
-	try {
-		await EMBEDDINGS.downloadLocal(modelId);
-		unsub();
-		if (ui.fill) ui.fill.style.width = "100%";
-		U.toast("Lokales Modell heruntergeladen.", "success");
-		await STATE.dispatch("settingsSet", { embedProviderId: "local", embedModel: modelId });
-		if (inpEmbed) inpEmbed.value = "local::" + modelId;
-		await updateLocalEmbeddingManagerUi();
-		RAG.reindexStale();
-	} catch (err) {
-		unsub();
-		U.toast("Fehler beim Herunterladen: " + (err.message || err), "error");
-		if (ui.msg) ui.msg.textContent = "Fehler: " + (err.message || err);
-		ui.tone("warn");
-		if (ui.actions) ui.actions.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm primary">Erneut versuchen</button>';
-	} finally {
-		isDownloadingLocalEmbedding = false;
-		if (ui.progress) ui.progress.hidden = true;
-	}
-}
-
-export async function handleDeleteLocalEmbedding() {
-	const inpEmbed = U.el("inpEmbed");
-	try {
-		await EMBEDDINGS.deleteLocal(LOCAL_EMBED_MODEL_ID);
-		await STATE.dispatch("settingsSet", { embedProviderId: "", embedModel: "" });
-		if (inpEmbed) inpEmbed.value = "";
-		U.toast("Lokales Modell aus dem Cache gelöscht.", "success");
-		await updateLocalEmbeddingManagerUi();
-	} catch (err) {
-		U.toast("Fehler beim Löschen: " + (err.message || err), "error");
-	}
-}
-
-const cleanBase = (raw) => CORE.aiCleanBase(String(raw || ""));
+bindSettingsCloud({ openSettings, refreshCloudflareStatusUi });
+bindSettingsAi({ openSettings, refreshSettingsDirtyState, saveSettings: handleSaveSettings });
 
 export async function handleSaveSettings() {
 	// Server und Schlüssel des Live-Syncs gelten erst mit der Verbindung. „Speichern“ meldete hier Erfolg und

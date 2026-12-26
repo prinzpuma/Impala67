@@ -25,7 +25,7 @@ Stand: 26.12.2026.
 ## 3. Kern und Leistung
 
 - **Codequalität** (Rest der Liste vom 10.12., Details: `git show 3100b7ed^:docs/ALTLASTEN.md`):
-  `SettingsSheet.swift` und `NoteEditor.swift` je Abschnitt in eigene Dateien; Spiegeltypen der FFI-Hülle abbauen.
+  Spiegeltypen der FFI-Hülle abbauen.
 
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown in allen drei Versionen, Dateinamen,
