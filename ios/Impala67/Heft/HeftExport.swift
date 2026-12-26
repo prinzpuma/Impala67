@@ -311,6 +311,7 @@ struct ShareSheet: UIViewControllerRepresentable {
 /// Dialog „Heft exportieren“ (wie in Android HeftTransfer.kt:157 und PWA heft-export.js:109):
 /// Auswahl des Dateinamens, des Formats (PDF oder einzelne PNG-Bilder), des Seitenumfangs
 /// und des Hintergrunds (Papier, Weiß oder Transparent).
+// funktion: heft.pdf-export
 struct HeftExportSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss

@@ -614,6 +614,7 @@ extension NoteModel {
     }
 
     /// Alle Blöcke wählen (zweites ⌘A, wenn der Text des Blocks schon ganz markiert ist).
+    // funktion: editor.blockauswahl-tasten
     func pickAll() {
         endEditing()
         picked = Set(blocks.map(\.id))

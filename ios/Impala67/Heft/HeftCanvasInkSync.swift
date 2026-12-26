@@ -33,6 +33,7 @@ extension HeftCanvas.Coordinator {
     /// Leitet Strich-Änderungen aus dem aktiven PencilKit-Werkzeug ab:
     /// - Stift/Marker: O(1)-Übernahme der neu angehängten Striche am Ende von `canvas.drawing.strokes`.
     /// - Strich-Radierer: entfernt nur Striche, deren Seed nicht mehr in der Zeichnung steht.
+    // funktion: heft.strich
     @discardableResult
     private func syncFromDelegate(_ canvas: PKCanvasView) -> Bool {
         let done = Profiler.shared.begin("heft.drawing-diff")
@@ -89,6 +90,7 @@ extension HeftCanvas.Coordinator {
     }
 
     /// Wartende Stiftstriche schreiben. Gehaltene Striche werden schon vorher zur Form (`HeftCanvasShapes.swift`).
+    // funktion: heft.speichern
     func commitPending() {
         let done = Profiler.shared.begin("heft.commit")
         defer { done() }

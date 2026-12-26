@@ -46,6 +46,7 @@ private val DAYS = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
  * Lernanalyse der Startseite (lernanalyse.js): zugeklappt die wichtigste Aussage mit Aktion, aufgeklappt
  * vier Fragen mit je einer Antwort und einer kleinen Grafik.
  */
+// funktion: lernen.lernanalyse
 @Composable
 fun HomeAnalysisCard(a: HomeAnalysis, narrow: Boolean, onStudy: () -> Unit, onStudyDeck: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors

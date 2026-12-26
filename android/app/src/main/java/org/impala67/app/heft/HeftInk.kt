@@ -159,6 +159,7 @@ class PageStrokeLayer {
     private val drawn = ArrayList<DrawnStroke>()
     private var current = StrokeLayerSnapshot()
 
+    // funktion: heft.strich
     suspend fun render(strokes: List<HeftStroke>, cache: StrokeCache, targetWidth: Int, pageH: Float): StrokeLayerSnapshot =
         withContext(Dispatchers.Default) {
             mutex.withLock {

@@ -108,6 +108,7 @@ final class NoteModel {
 
     /// Seite lesen und parsen, ohne den Hauptthread (Kern-Sperre, Parser); hinter allen noch laufenden
     /// Speichervorgängen, damit ein eben verlassener Stand schon im Kern steht.
+    // funktion: editor.oeffnen
     nonisolated static func load(core: ImpalaCore, pageId: String) async -> Loaded? {
         await withCheckedContinuation { cont in
             writer.async {
@@ -426,6 +427,7 @@ final class NoteModel {
     /// Text eines Blocks geändert. Ein neuer Zeilenumbruch teilt den Block (außer in Code und Formel)
     /// bzw. übernimmt den gewählten Menüeintrag; ein Kürzel am Anfang eines Absatzes („# “, „- “, „[] “,
     /// „---“, „```“, „$$“) wandelt ihn um; „/“ und „[[“ öffnen die Menüs.
+    // funktion: editor.live-kuerzel
     func edit(_ id: String, text: String, caret: Int) {
         guard let b = blocks.deep(id) else { return }
         selection = NSRange(location: caret, length: 0)

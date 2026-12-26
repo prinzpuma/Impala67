@@ -147,6 +147,7 @@ fun ChatList(ai: AiChatViewModel, modifier: Modifier = Modifier, onOpenTab: ((St
 }
 
 /** Kopf in der Auswahl (`.chat-selbar`). */
+// funktion: shell.chat-mehrfachauswahl
 @Composable
 private fun SelectionBar(count: Int, onAll: () -> Unit, onNone: () -> Unit, onDelete: () -> Unit) {
     val c = Impala.colors

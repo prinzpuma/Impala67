@@ -280,6 +280,7 @@ class CloudSyncController(
         }
     }
 
+    // funktion: einstellungen.cloudflare-sync
     private suspend fun runPasses() {
         for (ignored in requests) {
             val current = sync ?: continue

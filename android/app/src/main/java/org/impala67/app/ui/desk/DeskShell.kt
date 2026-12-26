@@ -290,6 +290,7 @@ private val SidebarMax = 560.dp
  * Breitengriff (`#sidebarResizer`, „Ziehen zum Verbreitern · Doppelklick = Standardbreite“): 12 dp breite
  * Trefferfläche an der Kante; im kompakten Modus mit der Trennlinie in der Mitte, beim Ziehen in Akzentfarbe.
  */
+// funktion: shell.seitenleiste-merken
 @Composable
 private fun SidebarResizer(width: Dp, onDrag: (Dp) -> Unit, onDragEnd: () -> Unit, onReset: () -> Unit, line: Boolean) {
     val c = Impala.colors

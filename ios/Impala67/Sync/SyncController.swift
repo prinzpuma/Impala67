@@ -278,6 +278,7 @@ final class SyncController {
     }
 
     /// Ein Durchgang zur Zeit; Anfragen währenddessen werden zu einem weiteren zusammengefasst.
+    // funktion: einstellungen.cloudflare-sync
     private func runPasses() async {
         running = true
         defer { running = false }

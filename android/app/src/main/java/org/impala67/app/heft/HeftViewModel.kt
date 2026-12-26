@@ -66,6 +66,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     private val pages = HashMap<String, StateFlow<HeftPageData?>>()
 
     /** Eine Heftseite zum Zeichnen; liest bei jeder Änderung des Hefts neu, solange sie sichtbar ist. */
+    // funktion: heft.oeffnen
     fun page(heftPageId: String): StateFlow<HeftPageData?> = pages.getOrPut(heftPageId) {
         store.query(viewModelScope, touched) { core ->
             Profiler.measure("heft", "load") { runCatching { core.heftPage(pageId, heftPageId) }.getOrNull() }
@@ -807,6 +808,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         }
     }
 
+    // funktion: heft.speichern
     private suspend fun commitBatchLocked(pending: StrokeBatch?, scheduleOcr: Boolean = true, updateUndo: Boolean = true) {
         if (pending == null) return
         val succeededPages = HashSet<String>()

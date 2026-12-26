@@ -103,6 +103,7 @@ struct NewHeftSheet: View {
 
 /// „Heftoptionen“ (`openLibCoverPicker`): großes Cover-Vorschaubild, eigenes Bild als erste Wahl,
 /// darunter Farbe, Ordner, Archivieren und Papierkorb.
+// funktion: heft.mehr-menue
 struct HeftOptionsSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell

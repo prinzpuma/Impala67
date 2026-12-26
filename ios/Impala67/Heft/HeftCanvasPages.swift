@@ -96,6 +96,7 @@ extension HeftCanvas.Coordinator {
     }
 
     /// Seiten im Hintergrund aus dem Kern lesen – hinter allem schon Geschriebenen – und anzeigen.
+    // funktion: heft.oeffnen
     func load(_ ids: [String], force: Bool = false) {
         if force { reloadPending.formUnion(ids.filter { loading.contains($0) }) }
         let need = ids.filter { (force || loaded[$0] == nil) && !loading.contains($0) }

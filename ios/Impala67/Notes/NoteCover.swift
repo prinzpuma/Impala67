@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Cover einer Notiz wie `.page-cover` der PWA (render.js, styles.css): Kopfbild über dem Titel – eines
 /// der Muster (`cover`) oder ein eigenes Bild (`coverImg`, Blob `cover:…`). Das Icon ragt unten hinein.
+// funktion: editor.cover
 struct NoteCover: View {
     let cover: String
     let coverImg: String?

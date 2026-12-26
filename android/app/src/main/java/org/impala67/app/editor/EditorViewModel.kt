@@ -104,6 +104,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         viewModelScope.launch { header.filterNotNull().collect { applyRemote(it.page) } }
     }
 
+    // funktion: editor.oeffnen
     private suspend fun applyRemote(page: PageDetail?) {
         if (page == null) { if (!loaded) missing = true; return }
         if (!loaded) {

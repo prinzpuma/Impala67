@@ -236,6 +236,7 @@ final class DevBridge {
         default:
             // Inhalts-Werkzeuge (impala_search, impala_read_pages, impala_edit_page …) = dieselben
             // flachen Werkzeuge wie die App-KI, ausgeführt im Kern (ImpalaCore.runMcpTool).
+            // funktion: ki.cover-bild
             guard tool.hasPrefix("impala_") else { return ["error": "Auf dem iPad nicht verfügbar: \(tool)"] }
             let name = String(tool.dropFirst("impala_".count))
             let json = (try? JSONSerialization.data(withJSONObject: args)).map { String(decoding: $0, as: UTF8.self) } ?? "{}"

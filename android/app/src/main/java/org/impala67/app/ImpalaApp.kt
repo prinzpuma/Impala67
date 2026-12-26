@@ -49,6 +49,7 @@ class ImpalaApp : Application() {
         SemanticIndex(filesDir, cacheDir, store, scope)
     }
 
+    // funktion: shell.kaltstart
     override fun onCreate() {
         super.onCreate()
         org.impala67.app.diag.Profiler.init(this)

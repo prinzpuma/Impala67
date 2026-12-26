@@ -212,6 +212,7 @@ class AiChatViewModel(
     fun setContextOff(pageId: String, off: Boolean) = _contextOff.update { if (off) it + pageId else it - pageId }
 
     /** Schickt eine Nachricht in den offenen (oder einen neuen) Chat. `activePageId`: geöffnete Seite als Kontext. */
+    // funktion: ki.cover-bild
     fun send(text: String, activePageId: String?) {
         val prompt = text.trim()
         val att = _attachment.value

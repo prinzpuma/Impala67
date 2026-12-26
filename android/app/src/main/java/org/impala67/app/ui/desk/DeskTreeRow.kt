@@ -208,6 +208,7 @@ fun DeskTreePageRow(
  * Titel in der Zeile bearbeiten (`data-renamename`): Enter und Fokusverlust bestätigen, Esc bricht ab.
  * Nach dem ersten Ende ist Schluss, damit der Fokusverlust nach Enter/Esc nicht noch einmal speichert.
  */
+// funktion: shell.umbenennen-inline
 @Composable
 private fun RenameField(initial: String, modifier: Modifier, onDone: (String?) -> Unit) {
     val c = Impala.colors

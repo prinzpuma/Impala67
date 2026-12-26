@@ -154,6 +154,7 @@ fun shareFiles(context: Context, files: List<File>, mime: String) {
  * „Heft exportieren“ (heft-export.js `openExportDialog`): Auswahl, Dateiname, Format PDF oder einzelne
  * Bilder; danach öffnet sich das Teilen-Menü.
  */
+// funktion: heft.pdf-export
 @Composable
 fun HeftExportDialog(vm: HeftViewModel, ids: List<String>, title: String, onDismiss: () -> Unit) {
     val context = LocalContext.current

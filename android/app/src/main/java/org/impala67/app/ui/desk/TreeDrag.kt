@@ -103,6 +103,7 @@ private val DragThreshold = 6.dp
  * wie Langdruck in popovers.js), Halten und Ziehen verschiebt sie ([onDrop]). Tippen bleibt beim
  * `clickable` der Zeile; dort `onLongClick` setzen, damit Halten nicht zusätzlich öffnet.
  */
+// funktion: shell.ziehen-ordnen
 @Composable
 fun Modifier.treeRow(drag: TreeDrag, key: String, label: String, enabled: Boolean, onHold: () -> Unit, onDrop: (Drop) -> Unit): Modifier {
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }

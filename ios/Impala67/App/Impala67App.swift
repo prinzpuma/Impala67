@@ -63,6 +63,7 @@ final class AppModel {
     @ObservationIgnored private var isForeground = false
 
     /// Öffnet den Kern genau einmal (parallele Aufrufe warten auf denselben Start).
+    // funktion: shell.kaltstart
     func open() async {
         if store != nil || startError != nil { return }
         if let opening { return await opening.value }

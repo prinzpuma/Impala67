@@ -130,6 +130,7 @@ internal fun FolderDialog(folder: HeftFolder, onDismiss: () -> Unit, onDelete: (
 }
 
 /** Heftoptionen: große Vorschau, eigenes Bild, Farbe, Ordner-Auswahl, Archivieren, Papierkorb. */
+// funktion: heft.mehr-menue
 @Composable
 internal fun HeftOptionsDialog(p: PageSummary, vm: LibraryViewModel, rootFolders: List<HeftFolder>, onDismiss: () -> Unit) {
     val context = LocalContext.current
