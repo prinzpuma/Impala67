@@ -3,19 +3,52 @@ package org.impala67.app.heft
 import org.impala67.app.core.rememberQuery
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.Bitmap
+import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
 import uniffi.impala_ffi.HeftPageData
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
+
+private const val ThumbWidth = 360
+
+private object HeftThumbnailCache {
+    class Entry(val sig: String, val image: ImageBitmap?)
+
+    private val cache = LruCache<String, Entry>(16)
+
+    fun get(key: String, sig: String): Entry? = cache.get(key)?.takeIf { it.sig == sig }
+
+    fun put(key: String, sig: String, image: ImageBitmap?) {
+        cache.put(key, Entry(sig, image))
+    }
+
+    fun evictAll() {
+        cache.evictAll()
+    }
+}
+
+/** Gibt den globalen Vorschaubild-Cache frei (Aufruf aus `ImpalaApp.onTrimMemory`). */
+fun trimHeftThumbnailCache() {
+    HeftThumbnailCache.evictAll()
+}
+
+private fun thumbSig(data: HeftPageData): String =
+    "${data.id}|${data.height}|${data.strokes.size}|${data.strokes.lastOrNull()?.let(::strokeKey).orEmpty()}"
 
 /**
  * Zuletzt angesehene Heftseite je Heft (in der PWA `HEFT.lastPage`, dort `impala67HeftPos`): Gerätewahl,
@@ -51,22 +84,49 @@ fun HeftThumbnail(store: ImpalaStore, pageId: String, modifier: Modifier = Modif
         ids.getOrNull(HeftLastPage[pageId].coerceIn(0, (ids.size - 1).coerceAtLeast(0)))
             ?.let { runCatching { core.heftPage(pageId, it) }.getOrNull() }
     }
-    PageSketch(page, modifier, rememberHeftImages(store, pageId, page?.id, page?.images.orEmpty(), maxSide = 512))
+    PageSketch(
+        page,
+        modifier,
+        rememberHeftImages(store, pageId, page?.id, page?.images.orEmpty(), maxSide = ThumbWidth),
+        cacheKey = page?.let { "$pageId:${it.id}" },
+    )
 }
 
 /** Papier, Bilder, Striche und Textfelder einer Seite als Skizze (Startseite und Seitenübersicht). */
 @Composable
-fun PageSketch(data: HeftPageData?, modifier: Modifier = Modifier, images: Map<String, ImageBitmap> = emptyMap()) {
+fun PageSketch(
+    data: HeftPageData?,
+    modifier: Modifier = Modifier,
+    images: Map<String, ImageBitmap> = emptyMap(),
+    cacheKey: String? = null,
+) {
     val ink = Impala.colors.accent
-    val cache = remember { StrokeCache() }
-    val strokes = data?.strokes.orEmpty()
-    val layer = rememberStrokeLayer(strokes, cache, targetWidth = 512, pageH = data?.height?.toFloat() ?: HeftPage.HEIGHT)
+    val key = cacheKey ?: data?.id
+    val sig = data?.let(::thumbSig)
+    val cached = if (key != null && sig != null) HeftThumbnailCache.get(key, sig) else null
+    val layer = if (data != null && data.strokes.isNotEmpty() && cached == null) {
+        val cache = remember(key) { StrokeCache() }
+        rememberStrokeLayer(data.strokes, cache, targetWidth = ThumbWidth, pageH = data.height.toFloat())
+    } else {
+        null
+    }
+    val strokeImage = cached?.image ?: layer?.image
+    LaunchedEffect(key, sig, layer?.image) {
+        val img = layer?.image
+        if (key != null && sig != null && img != null && HeftThumbnailCache.get(key, sig) == null) {
+            // Eigene unveränderliche Kopie: PageStrokeLayer nutzt wiederverwendbare Doppelpuffer.
+            val copy = withContext(Dispatchers.Default) {
+                runCatching { img.asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)?.apply { prepareToDraw() }?.asImageBitmap() }.getOrNull()
+            }
+            if (copy != null) HeftThumbnailCache.put(key, sig, copy)
+        }
+    }
 
     Canvas(modifier) {
         val k = size.width / HeftPage.WIDTH
         drawPaper(Paper.of(data?.paper.orEmpty()), ink, k, data?.height?.toFloat() ?: HeftPage.HEIGHT)
         drawHeftImages(data?.images.orEmpty(), images, k)
-        layer.image?.let {
+        strokeImage?.let {
             drawImage(
                 image = it,
                 dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),

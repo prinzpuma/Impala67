@@ -2,7 +2,6 @@ package org.impala67.app.ui.desk
 
 import org.impala67.app.ui.shell.PageRoute
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import org.impala67.app.ui.theme.Radius
@@ -126,10 +125,16 @@ fun DeskShell(
     val scope = rememberCoroutineScope()
     // Eingeklappt und Breite bleiben über Neustarts (PWA: localStorage `impala67.sidebarCollapsed`, `--sidebar-w`).
     val savedCollapsed: Boolean? by prefs.sidebarCollapsed.collectAsStateWithLifecycle(null)
+    var localCollapsed by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(savedCollapsed) {
+        if (savedCollapsed != null && localCollapsed == null) localCollapsed = savedCollapsed
+    }
     // Erst lesen, dann zeichnen: Mit einem angenommenen „offen“ klappte die eingeklappte Leiste bei jedem Start sichtbar zu.
-    val collapsed = savedCollapsed ?: return
+    val collapsed = localCollapsed ?: return
     val narrow = isNarrowWindow()
     val aiDocked = nav.aiPanelOpen && !narrow
+    var aiWarmed by remember { mutableStateOf(false) }
+    LaunchedEffect(aiDocked) { if (aiDocked) aiWarmed = true }
     val sidebarYields = aiDocked && !fitsBothPanels()
     val sidebarOpen = !collapsed && !narrow && !sidebarYields
     var drawer by rememberSaveable { mutableStateOf(false) }
@@ -176,8 +181,8 @@ fun DeskShell(
         // dem Kamera-Loch läuft die Karte durch, sonst bliebe daneben ein leerer Streifen über die ganze Seite.
         val compact = Impala.appearance.compact
         val gap = if (compact) 0.dp else AppGap
-        val sidebarSlide = rememberDeskSlide(sidebarOpen, gap)
-        val aiSlide = rememberDeskSlide(aiDocked, gap)
+        val sidebarSlide = rememberDeskSlide(sidebarOpen, 0.dp)
+        val aiSlide = rememberDeskSlide(aiDocked, 0.dp)
         val card = RoundedCornerShape(Radius.lg)
         fun Modifier.column(color: Color, sides: WindowInsetsSides) =
             (if (compact) background(color) else clip(card).border(1.dp, c.edgeSoft, card).background(color))
@@ -185,11 +190,11 @@ fun DeskShell(
         // Kompakt: Hintergrund hinter den Trennlinien, sonst scheint durch die halbtransparente Linie das helle Fenster.
         val outer = if (compact) Modifier.fillMaxSize().background(c.panel)
         else Modifier.fillMaxSize().background(c.bg0).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime).union(WindowInsets(AppGap, AppGap, AppGap, AppGap)))
-        Row(outer.then(inner), horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else AppGap)) {
+        Row(outer.then(inner)) {
             val standard = if (compact) SidebarWidth else SidebarWidthComfortable
             val width = dragWidth ?: savedWidth.takeIf { it > 0 }?.dp ?: standard
-            if (sidebarSlide.shown) with(sidebarSlide) {
-                Row(Modifier.fillMaxHeight().slidePanel(fromStart = true)) {
+            if (!narrow) with(sidebarSlide) {
+                Row(Modifier.fillMaxHeight().slidePanel(fromStart = true).padding(end = gap)) {
                     DeskSidebar(
                         store, nav, current, ai, tabsInSidebar,
                         Modifier.column(c.sidebar, WindowInsetsSides.Start + WindowInsetsSides.Vertical).width(width),
@@ -214,8 +219,16 @@ fun DeskShell(
                 when {
                     narrow -> drawer = !drawer
                     // Die Seitenleiste ist nur dem KI-Panel gewichen: ☰ holt sie zurück.
-                    sidebarYields -> { nav.aiPanelOpen = false; scope.launch { prefs.setSidebarCollapsed(false) } }
-                    else -> scope.launch { prefs.setSidebarCollapsed(sidebarOpen) }
+                    sidebarYields -> {
+                        nav.aiPanelOpen = false
+                        localCollapsed = false
+                        scope.launch { prefs.setSidebarCollapsed(false) }
+                    }
+                    else -> {
+                        val next = sidebarOpen
+                        localCollapsed = next
+                        scope.launch { prefs.setSidebarCollapsed(next) }
+                    }
                 }
                 Unit
             }
@@ -223,8 +236,9 @@ fun DeskShell(
             val pageOnly = tabsInSidebar && current is PageRoute
             val reiter = tabStyle == TabStyle.REITER && !compact && !tabsInSidebar && !pageOnly
             val navButtons: (@Composable () -> Unit)? = if (pageOnly) ({ DeskNavButtons(nav, canGoBack, toggleSidebar) }) else null
+            val contentSlide = if (narrow) Modifier else Modifier.slideContent(sidebarSlide, aiSlide)
             if (reiter) {
-                Column(Modifier.weight(1f).fillMaxHeight().slideContent(sidebarSlide, aiSlide)) {
+                Column(Modifier.weight(1f).fillMaxHeight().then(contentSlide)) {
                     DeskTabBar(
                         store, nav, canGoBack, tabsInSidebar = false, reiter = true,
                         onToggleSidebar = toggleSidebar,
@@ -236,13 +250,13 @@ fun DeskShell(
                     }
                 }
             } else {
-                Column(Modifier.weight(1f).fillMaxHeight().column(c.panel, sides).slideContent(sidebarSlide, aiSlide)) {
+                Column(Modifier.weight(1f).fillMaxHeight().column(c.panel, sides).then(contentSlide)) {
                     if (!pageOnly) DeskTabBar(store, nav, canGoBack, tabsInSidebar, onToggleSidebar = toggleSidebar)
                     CompositionLocalProvider(LocalDeskNav provides navButtons) { content(Modifier.weight(1f)) }
                 }
             }
-            if (aiSlide.shown) with(aiSlide) {
-                Row(Modifier.fillMaxHeight().slidePanel(fromStart = false).column(c.panel, WindowInsetsSides.End + WindowInsetsSides.Vertical)) {
+            if (!narrow && (aiDocked || aiWarmed || aiSlide.shown)) with(aiSlide) {
+                Row(Modifier.fillMaxHeight().slidePanel(fromStart = false).padding(start = gap).column(c.panel, WindowInsetsSides.End + WindowInsetsSides.Vertical)) {
                     if (compact) VerticalDivider(color = c.edgeSoft)
                     aiPanel(Modifier.width(AiPanelWidth))
                 }
@@ -336,10 +350,12 @@ private fun SidebarResizer(width: Dp, onDrag: (Dp) -> Unit, onDragEnd: () -> Uni
 private fun DeskSession(store: ImpalaStore, nav: ShellNav, prefs: DevicePrefs) {
     LaunchedEffect(store, nav, prefs) {
         val startLib = prefs.startLibrary.first()
-        val (saved, active) = store.write { core ->
+        val (saved, active) = withContext(Dispatchers.IO) {
+            val core = store.core
             val ui = core.uiTabs()
-            val pages = core.recentPages(UInt.MAX_VALUE).mapTo(HashSet()) { it.id }
-            val chats = core.chats().mapTo(HashSet()) { it.id }
+            val pageIds = ui.tabs.filter { !it.startsWith(CHAT_TAB) }
+            val pages = if (pageIds.isEmpty()) emptySet() else core.pageSummaries(pageIds).mapTo(HashSet()) { it.id }
+            val chats = if (ui.tabs.any { it.startsWith(CHAT_TAB) }) core.chats().mapTo(HashSet()) { it.id } else emptySet()
             // Ein „anki:main“ älterer Versionen fällt heraus: Karteikarten haben keinen Tab mehr.
             ui.tabs.filter { t -> (t.startsWith(CHAT_TAB) && t.removePrefix(CHAT_TAB) in chats) || t in pages } to ui.activeTabId
         }

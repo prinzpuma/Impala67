@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import android.os.Bundle
@@ -32,6 +33,8 @@ import org.impala67.app.settings.resolve
 import androidx.compose.runtime.produceState
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.share.toIncoming
@@ -40,6 +43,9 @@ import org.impala67.app.ui.theme.ImpalaTheme
 
 /** Einzige Activity: Compose von Rand zu Rand, Startbild bis der Kern geladen ist. */
 class MainActivity : ComponentActivity() {
+    private var firstStart = true
+    private var deferredStartJob: Job? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val app = application as ImpalaApp
         app.store.start()
@@ -82,8 +88,13 @@ class MainActivity : ComponentActivity() {
             ) {
                 val store by produceState<Result<ImpalaStore>?>(null) { value = runCatching { app.store.await() } }
                 val result = store
-                // Erst wenn die App steht: Der Start selbst braucht keine WebView.
-                LaunchedEffect(result != null) { if (result != null) runCatching { MathImages.warmUp(app) } }
+                // Erst wenn die App steht und die ersten Bilder durch sind: Chromium-WebView nicht beim Start bremsen lassen.
+                LaunchedEffect(result != null) {
+                    if (result != null) {
+                        delay(2500L)
+                        runCatching { MathImages.warmUp(app) }
+                    }
+                }
                 when {
                     result == null -> StartWaiting()
                     result.isFailure -> StartError(result.exceptionOrNull())
@@ -117,9 +128,22 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         org.impala67.app.diag.Profiler.setRunning(true)
         val app = application as ImpalaApp
-        app.cloudSync.onForeground()
-        app.drive.onForeground()
-        app.scope.launch { org.impala67.app.heft.ink.HeftIndexer.startBackgroundScan(app.store.await(), app.scope) }
+        fun startBackgroundServices() {
+            app.cloudSync.onForeground()
+            app.drive.onForeground()
+            app.scope.launch { org.impala67.app.heft.ink.HeftIndexer.startBackgroundScan(app.store.await(), app.scope) }
+        }
+        // Beim allerersten Start kurz warten, damit Sync, Drive und Indexer nicht mit den ersten Bildern konkurrieren.
+        if (firstStart) {
+            firstStart = false
+            deferredStartJob?.cancel()
+            deferredStartJob = lifecycleScope.launch {
+                delay(1500L)
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) startBackgroundServices()
+            }
+        } else {
+            startBackgroundServices()
+        }
     }
 
     /** Start-Schnappschuss beim Wechsel in den Hintergrund: der nächste Start spielt weniger Events ab. */
@@ -127,6 +151,8 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         org.impala67.app.diag.Profiler.setRunning(false)
         org.impala67.app.heft.ink.HeftIndexer.stopBackgroundScan()
+        deferredStartJob?.cancel()
+        deferredStartJob = null
         val app = application as ImpalaApp
         app.cloudSync.onBackground()
         app.drive.onBackground()

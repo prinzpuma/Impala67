@@ -65,6 +65,7 @@ typealias HeftThumb = @Composable (pageId: String, modifier: Modifier) -> Unit
 
 private val SheetTop = 28.dp
 private val SheetLeft = 24.dp
+private val SheetShape = RoundedCornerShape(Radius.sm)
 
 /**
  * Blätter-Mappe (`.hv-tray`): die zuletzt bearbeiteten Seiten als Blätter. Zeigen (Maus) oder seitlich
@@ -120,7 +121,6 @@ private fun EmptyTray(modifier: Modifier) {
 @Composable
 private fun Sheet(sheet: HomeSheet, raised: Boolean, heftThumbnail: HeftThumb, modifier: Modifier, onRaise: () -> Unit, onOpen: () -> Unit) {
     val c = Impala.colors
-    val shape = RoundedCornerShape(Radius.sm)
     val still = LocalAppearance.current.reduceMotion
     val lift by animateDpAsState(if (raised) (-14).dp else 0.dp, if (still) snap() else tween(220, easing = EaseOut), label = "sheet")
     val interaction = remember { MutableInteractionSource() }
@@ -129,8 +129,8 @@ private fun Sheet(sheet: HomeSheet, raised: Boolean, heftThumbnail: HeftThumb, m
     val heft = sheet.page.kind == PageKind.HEFT
     val title = pageTitle(sheet.page)
     Box(
-        modifier.offset(y = lift).shadow(8.dp, shape).clip(shape).background(if (heft) c.paper else c.panel)
-            .border(1.dp, c.edgeSoft, shape).hoverable(interaction).clickable(onClick = onOpen)
+        modifier.offset(y = lift).shadow(if (raised) 6.dp else 2.dp, SheetShape).clip(SheetShape).background(if (heft) c.paper else c.panel)
+            .border(1.dp, c.edgeSoft, SheetShape).hoverable(interaction).clickable(onClick = onOpen)
             .semantics { contentDescription = title },
     ) {
         when {

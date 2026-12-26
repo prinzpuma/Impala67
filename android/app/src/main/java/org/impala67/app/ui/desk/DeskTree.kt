@@ -1,7 +1,6 @@
 package org.impala67.app.ui.desk
 
 import uniffi.impala_ffi.ImpalaCore
-import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
 
 /**
@@ -21,10 +20,7 @@ fun DeskTree.isCollapsed(key: String): Boolean = if (key.startsWith("ws:")) open
 
 internal fun readDeskTree(core: ImpalaCore): DeskTree {
     val rows = core.sidebarTreeRows()
-    // Nur sichtbare Zeilen abfragen: Je Seite ein Kern-Aufruf wäre bei tausenden Seiten jede Änderung teuer.
-    val db = rows.mapNotNull { it.page }
-        .filter { it.kind != PageKind.HEFT && core.pageDb(it.id) != null }
-        .mapTo(HashSet()) { it.id }
+    val db = rows.mapNotNull { r -> r.page?.id?.takeIf { r.isDb } }.toHashSet()
     return DeskTree(db, core.treeOpen(), rows)
 }
 

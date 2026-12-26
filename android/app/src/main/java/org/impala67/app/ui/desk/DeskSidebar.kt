@@ -23,10 +23,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.impala67.app.R
 import org.impala67.app.ai.AiChatViewModel
 import org.impala67.app.ai.ChatList
@@ -174,43 +178,92 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val t = tree
-    val rows = t?.items().orEmpty()
-    val byKey = rows.associateBy { it.key }
-    // Wie `COLLAPSE.toggle`: geht über das Ereignisprotokoll und gilt damit auf allen Geräten.
-    fun toggle(key: String) { val open = t?.isCollapsed(key) ?: return; scope.launch { store.write { it.setTreeOpen(key, open) } } }
-    val actions = DeskTreeActions(
-        open = { if (it != nav.currentPageId) nav.open(PageRoute(it)) },
-        openNewTab = nav::openNewTab,
-        addChild = { nav.askNewPage(parentId = it) },
-        newPage = { ws -> nav.askNewPage(workspaceId = ws) },
-        rename = { renaming = it.id },
-        renamed = { p, title ->
-            renaming = null
-            if (title != null && title != p.title) scope.launch { store.write { it.updatePage(p.id, title, null) } }
-        },
-        favorite = { p -> scope.launch { store.write { it.setPageFavorite(p.id, !p.favorite) } } },
-        template = { p -> scope.launch { store.write { it.setPageTemplate(p.id, !p.isTemplate) } } },
-        lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) lectureColumns() else null) } } },
-        archive = { p -> nav.closeTab(p.id); scope.launch { store.write { it.archivePage(p.id) } } },
-        trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },
-        duplicate = { p -> scope.launch { duplicatePage(store, p.id)?.let { nav.open(PageRoute(it)) } } },
-        move = { moving = it },
-        subjectOf = { id -> store.write { it.pageSubject(id) } },
-        setSubject = { p, subject -> scope.launch { store.write { it.setPageSubject(p.id, subject) } } },
-        drop = { p, d ->
-            scope.launch {
-                runCatching { store.write { core -> dropPage(core, p, d.row?.let(byKey::get), d.zone) } }
-                    .onFailure { nav.toast(it.reason()) }
+    var optimisticOpen by remember { mutableStateOf<Map<String, Boolean>>(emptyMap()) }
+    LaunchedEffect(t) {
+        if (t != null && optimisticOpen.isNotEmpty()) {
+            optimisticOpen = optimisticOpen.filter { (k, v) -> t.isCollapsed(k) == v }
+        }
+    }
+    fun effectiveCollapsed(key: String): Boolean =
+        optimisticOpen[key]?.let { !it } ?: (t?.isCollapsed(key) == true)
+    val visibleRows = remember(t, optimisticOpen) {
+        val all = t?.items().orEmpty()
+        if (optimisticOpen.none { !it.value }) return@remember all
+        val out = ArrayList<DeskTreeItem>(all.size)
+        var hideHead = false
+        var hideDepth: Int? = null
+        for (item in all) {
+            when (item) {
+                is DeskTreeItem.Head -> {
+                    hideDepth = null
+                    hideHead = item.collapseKey != null && optimisticOpen[item.collapseKey] == false
+                    out.add(item)
+                }
+                is DeskTreeItem.Page -> {
+                    if (hideHead) continue
+                    val hd = hideDepth
+                    if (hd != null) {
+                        if (item.depth > hd) continue
+                        hideDepth = null
+                    }
+                    out.add(item)
+                    if (optimisticOpen[item.page.id] == false) hideDepth = item.depth
+                }
+                is DeskTreeItem.Empty -> {
+                    hideDepth = null
+                    if (!hideHead) out.add(item)
+                }
             }
-        },
-    )
+        }
+        out
+    }
+    val byKey = remember(visibleRows) { visibleRows.associateBy { it.key } }
+    val currentByKey = rememberUpdatedState(byKey)
+    val latestTree = rememberUpdatedState(t)
+    val latestOptimistic = rememberUpdatedState(optimisticOpen)
+    // Wie `COLLAPSE.toggle`: geht über das Ereignisprotokoll und gilt damit auf allen Geräten.
+    fun toggle(key: String) {
+        val base = latestTree.value ?: return
+        val nextOpen = latestOptimistic.value[key]?.let { !it } ?: base.isCollapsed(key)
+        optimisticOpen = latestOptimistic.value + (key to nextOpen)
+        scope.launch { store.write { it.setTreeOpen(key, nextOpen) } }
+    }
+    val actions = remember(store, nav, scope) {
+        DeskTreeActions(
+            open = { if (it != nav.currentPageId) nav.open(PageRoute(it)) },
+            openNewTab = nav::openNewTab,
+            addChild = { nav.askNewPage(parentId = it) },
+            newPage = { ws -> nav.askNewPage(workspaceId = ws) },
+            rename = { renaming = it.id },
+            renamed = { p, title ->
+                renaming = null
+                if (title != null && title != p.title) scope.launch { store.write { it.updatePage(p.id, title, null) } }
+            },
+            favorite = { p -> scope.launch { store.write { it.setPageFavorite(p.id, !p.favorite) } } },
+            template = { p -> scope.launch { store.write { it.setPageTemplate(p.id, !p.isTemplate) } } },
+            lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) lectureColumns() else null) } } },
+            archive = { p -> nav.closeTab(p.id); scope.launch { store.write { it.archivePage(p.id) } } },
+            trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },
+            duplicate = { p -> scope.launch { duplicatePage(store, p.id)?.let { nav.open(PageRoute(it)) } } },
+            move = { moving = it },
+            subjectOf = { id -> withContext(Dispatchers.IO) { store.core.pageSubject(id) } },
+            setSubject = { p, subject -> scope.launch { store.write { it.setPageSubject(p.id, subject) } } },
+            drop = { p, d ->
+                val target = d.row?.let(currentByKey.value::get)
+                scope.launch {
+                    runCatching { store.write { core -> dropPage(core, p, target, d.zone) } }
+                        .onFailure { nav.toast(it.reason()) }
+                }
+            },
+        )
+    }
     TreeDragArea(drag, list, Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), state = list) {
-            items(rows, key = { it.key }) { item ->
+            items(visibleRows, key = { it.key }) { item ->
                 when (item) {
-                    is DeskTreeItem.Head -> DeskTreeHead(item, item.collapseKey?.let { t?.isCollapsed(it) } == true, drag, { item.collapseKey?.let(::toggle) }, actions.newPage)
+                    is DeskTreeItem.Head -> DeskTreeHead(item, item.collapseKey?.let(::effectiveCollapsed) == true, drag, { item.collapseKey?.let(::toggle) }, actions.newPage)
                     is DeskTreeItem.Page -> DeskTreePageRow(
-                        item, item.page.id == nav.currentPageId, t?.isCollapsed(item.page.id) == true,
+                        item, item.page.id == nav.currentPageId, effectiveCollapsed(item.page.id),
                         isDb = t?.dbPages?.contains(item.page.id) == true,
                         renaming = renaming == item.page.id && item.section == "tree",
                         tabOpen = tabsInSidebar && item.page.id in nav.tabs,

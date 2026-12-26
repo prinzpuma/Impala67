@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import android.app.ActivityManager
+import android.content.Context
 import android.graphics.RectF
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -18,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
@@ -51,6 +54,17 @@ import uniffi.impala_ffi.heftShapeOutline
  * Seite nur die sichtbaren Striche als Vektoren (scharf, wenig Arbeit).
  */
 private val PageShape = RoundedCornerShape(Radius.xs)
+
+@Volatile private var cachedLowRam: Boolean? = null
+private fun isLowMemoryDevice(context: Context): Boolean {
+    cachedLowRam?.let { return it }
+    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+    val info = ActivityManager.MemoryInfo()
+    am?.getMemoryInfo(info)
+    val low = am?.isLowRamDevice == true || (info.totalMem in 1L..4_500_000_000L)
+    cachedLowRam = low
+    return low
+}
 
 @Composable
 fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targets: HeftPageTargets, modifier: Modifier = Modifier) {
@@ -203,7 +217,10 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         val shownW = constraints.maxWidth * camera.settled
         // Gestufte Bitmap-Breite (mind. 1024 px wie feste Basis auf iPad/PWA): verhindert Subpixel-Verlust
         // dünner Striche und spart komplettes Neuzeichnen beim Rauszoomen sowie im Vektor-Detail-Modus (> DETAIL_PX).
-        val bmpW = if (shownW > 1280f && shownW <= DETAIL_PX) 1536 else 1024
+        // Auf Geräten mit ≤ 4,5 GB RAM auf 1024 px deckeln, um den Doppelpuffer-Speicher klein zu halten.
+        val context = LocalContext.current
+        val lowMem = remember(context) { isLowMemoryDevice(context) }
+        val bmpW = if (!lowMem && shownW > 1280f && shownW <= DETAIL_PX) 1536 else 1024
         val layer = rememberStrokeLayer(settled, cache, bmpW, pageH)
         LaunchedEffect(layer.drawnKeys, erased) {
             if (pending.isNotEmpty()) {

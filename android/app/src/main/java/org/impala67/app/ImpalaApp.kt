@@ -53,12 +53,15 @@ class ImpalaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         org.impala67.app.diag.Profiler.init(this)
-        org.impala67.app.diag.Profiler.restore()
-        org.impala67.app.heft.HeftLastPage.init(this)
-        org.impala67.app.heft.HeftLastView.init(this)
         // Choreographer braucht den Hauptthread.
         scope.launch(Dispatchers.Main) { prefs.profiler.collect { org.impala67.app.diag.Profiler.setEnabled(it) } }
-        BackgroundWork.schedule(this)
+        // SharedPreferences- und WorkManager-Initialisierung vom Hauptthread nehmen, um den Start zu beschleunigen.
+        scope.launch(Dispatchers.IO) {
+            org.impala67.app.diag.Profiler.restore()
+            org.impala67.app.heft.HeftLastPage.init(this@ImpalaApp)
+            org.impala67.app.heft.HeftLastView.init(this@ImpalaApp)
+            BackgroundWork.schedule(this@ImpalaApp)
+        }
         // Träge öffnen: Ein reiner WorkManager-Start (z. B. RescheduleReceiver beim Boot) soll die
         // komplette Rust-Datenbank nicht unnötig in den Speicher laden.
         store = scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
@@ -74,6 +77,7 @@ class ImpalaApp : Application() {
         super.onTrimMemory(level)
         if (semanticInitialized) semantic.releaseModel()
         org.impala67.app.heft.trimHeftImageCache()
+        org.impala67.app.heft.trimHeftThumbnailCache()
         org.impala67.app.editor.MathImages.trim()
     }
 }

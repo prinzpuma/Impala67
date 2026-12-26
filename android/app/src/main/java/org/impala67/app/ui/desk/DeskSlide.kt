@@ -14,6 +14,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
@@ -43,15 +44,20 @@ class DeskSlide internal constructor(private val progress: State<Float>, private
 
     /** Modifier der Spalte; [fromStart] = links (gleitet von links herein), sonst rechts. */
     fun Modifier.slidePanel(fromStart: Boolean): Modifier = clipToBounds().layout { m, c ->
+        if (!shown) return@layout layout(0, 0) {}
         val p = m.measure(c.copy(minWidth = 0, maxWidth = Constraints.Infinity))
         fullPx = p.width
         val w = (p.width * fraction).roundToInt()
-        layout(w, p.height) { p.place(if (fromStart) w - p.width else 0, 0) }
+        layout(w, p.height) {
+            p.placeWithLayer(0, 0) {
+                translationX = if (fromStart) (w - p.width).toFloat() else 0f
+            }
+        }
     }
 }
 
 @Composable
-fun rememberDeskSlide(open: Boolean, gap: Dp): DeskSlide {
+fun rememberDeskSlide(open: Boolean, gap: Dp = 0.dp): DeskSlide {
     // Das Motion-Schema schaltet bei „Bewegung reduzieren“ selbst auf `snap()` (ImpalaTheme).
     val progress = animateFloatAsState(if (open) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "desk-slide")
     val openState = rememberUpdatedState(open)

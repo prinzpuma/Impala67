@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -98,20 +98,28 @@ fun HomeScreen(vm: HomeViewModel, actions: HomeActions, modifier: Modifier = Mod
         val m = HomeMetrics(maxWidth, maxHeight, s.pins.isNotEmpty(), s.conflictCount > 0)
         val gap = if (compact) Space.s3 else Space.s4
         val pageWidth = minOf(maxWidth, 1400.dp)
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (m.narrow) Space.s5 else if (compact) Space.s6 else 40.dp)
-                .padding(top = if (compact) Space.s4 else 26.dp, bottom = AiButtonSpace),
+        val itemMod = Modifier.widthIn(max = 1320.dp).fillMaxWidth()
+        LazyColumn(
+            Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = if (m.narrow) Space.s5 else if (compact) Space.s6 else 40.dp,
+                end = if (m.narrow) Space.s5 else if (compact) Space.s6 else 40.dp,
+                top = if (compact) Space.s4 else 26.dp,
+                bottom = AiButtonSpace,
+            ),
+            verticalArrangement = Arrangement.spacedBy(gap),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 1320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
-                TopRow(s, compact, actions, Modifier.riseIn(0))
-                if (s.conflictCount > 0) ConflictAlert(s.conflictCount, actions.conflicts, Modifier.riseIn(1))
-                BackupAlert(actions.syncSettings, actions.toast, Modifier.riseIn(1))
-                UpperRow(s, m, gap, actions, Modifier.riseIn(1))
-                if (s.pins.isNotEmpty()) Pins(s.pins, actions.openPage, Modifier.riseIn(2))
-                LowerRow(s, m, gap, pageWidth, actions, vm, { showHistory = true }, Modifier.riseIn(2))
-                analysis?.let { HomeAnalysisCard(it, m.narrow, actions.study, actions.studyDeck ?: { actions.study() }, Modifier.riseIn(3)) }
+            item(key = "top") { TopRow(s, compact, actions, itemMod.riseIn(0)) }
+            if (s.conflictCount > 0) item(key = "conflict") { ConflictAlert(s.conflictCount, actions.conflicts, itemMod.riseIn(1)) }
+            item(key = "backup") { BackupAlert(actions.syncSettings, actions.toast, itemMod.riseIn(1)) }
+            item(key = "upper") { UpperRow(s, m, gap, actions, itemMod.riseIn(1)) }
+            if (s.pins.isNotEmpty()) item(key = "pins") { Pins(s.pins, actions.openPage, itemMod.riseIn(2)) }
+            item(key = "lower") { LowerRow(s, m, gap, pageWidth, actions, vm, { showHistory = true }, itemMod.riseIn(2)) }
+            analysis?.let { a ->
+                item(key = "analysis") {
+                    HomeAnalysisCard(a, m.narrow, actions.study, actions.studyDeck ?: { actions.study() }, itemMod.riseIn(3))
+                }
             }
         }
     }
