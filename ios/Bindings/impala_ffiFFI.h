@@ -2472,6 +2472,11 @@ RustBuffer uniffi_impala_ffi_fn_func_deck_parent(RustBuffer name, RustCallStatus
 RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer decks, RustBuffer collapsed, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BACKUP_OVERVIEW_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BACKUP_OVERVIEW_VIEW
+RustBuffer uniffi_impala_ffi_fn_func_backup_overview_view(RustBuffer level, RustBuffer since_label, int8_t cloudflare, int8_t drive, RustBuffer last_drive_iso, RustBuffer last_drive_label, RustBuffer last_export_iso, RustBuffer last_export_label, double now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_AUTO_SYNC_GATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_AUTO_SYNC_GATE
 RustBuffer uniffi_impala_ffi_fn_func_drive_auto_sync_gate(RustBuffer reason, int8_t force, int8_t connected, int8_t online, int8_t editing, int8_t in_flight, RustCallStatus *_Nonnull out_status
@@ -2908,9 +2913,19 @@ RustBuffer uniffi_impala_ffi_fn_func_compact_text(uint64_t dropped, uint64_t fre
 RustBuffer uniffi_impala_ffi_fn_func_format_mb(uint64_t bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BUILD_ARTICLE_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BUILD_ARTICLE_PROMPT
+RustBuffer uniffi_impala_ffi_fn_func_build_article_prompt(RustBuffer topic, RustBuffer focus, RustBuffer earlier_titles, RustBuffer notes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
 uint8_t uniffi_impala_ffi_fn_func_grade_tier(double grade, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_ARTICLE_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_ARTICLE_RESPONSE
+RustBuffer uniffi_impala_ffi_fn_func_parse_article_response(RustBuffer raw, RustBuffer fallback_title, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
@@ -3469,6 +3484,12 @@ uint16_t uniffi_impala_ffi_checksum_func_flatten_decks(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BACKUP_OVERVIEW_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BACKUP_OVERVIEW_VIEW
+uint16_t uniffi_impala_ffi_checksum_func_backup_overview_view(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_AUTO_SYNC_GATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_AUTO_SYNC_GATE
 uint16_t uniffi_impala_ffi_checksum_func_drive_auto_sync_gate(void
@@ -3985,9 +4006,21 @@ uint16_t uniffi_impala_ffi_checksum_func_format_mb(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BUILD_ARTICLE_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BUILD_ARTICLE_PROMPT
+uint16_t uniffi_impala_ffi_checksum_func_build_article_prompt(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 uint16_t uniffi_impala_ffi_checksum_func_grade_tier(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_ARTICLE_RESPONSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_ARTICLE_RESPONSE
+uint16_t uniffi_impala_ffi_checksum_func_parse_article_response(void
     
 );
 #endif
