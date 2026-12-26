@@ -7,6 +7,7 @@ use impala_model::conflict::CONFLICT_PREFIX;
 use impala_model::learning_time::{StudyDay, StudyPhase};
 
 use crate::ImpalaCore;
+use crate::stats::map_from;
 use crate::views::{PageKind, PageSummary, summary};
 use crate::zone::{DeviceZone, local_zone};
 
@@ -107,11 +108,16 @@ pub struct StudyLandDay {
     pub tick: String,
 }
 
+map_from!(StudyPhaseInfo => StudyPhase { start, end, minutes, subject });
+map_from!(StudyDayInfo => StudyDay { day, minutes, phases: vec });
+map_from!(StudyPhase => StudyPhaseInfo { start, end, minutes, subject });
+map_from!(StudyDay => StudyDayInfo { day, minutes, phases: vec });
+map_from!(study::SubjectTime => StudySubject { name, color, minutes });
+map_from!(study::Fact => StudyFact { value, text });
+map_from!(study::LandDay => StudyLandDay { minutes, name, height, tick });
+
 fn to_days(days: Vec<StudyDayInfo>) -> Vec<StudyDay> {
-    let phase = |p: StudyPhaseInfo| StudyPhase { start: p.start, end: p.end, minutes: p.minutes, subject: p.subject };
-    days.into_iter()
-        .map(|d| StudyDay { day: d.day, minutes: d.minutes, phases: d.phases.into_iter().map(phase).collect() })
-        .collect()
+    days.into_iter().map(Into::into).collect()
 }
 
 /// Auswertung der Tage `from..=to` (Stellen in `days`); `streak`: Lerntage in Folge.
@@ -126,13 +132,9 @@ pub fn study_summary(days: Vec<StudyDayInfo>, from: u32, to: u32, streak: u32) -
             .into_iter()
             .map(|h| StudyHour { minutes: h.minutes, parts: h.parts.into_iter().map(part).collect() })
             .collect(),
-        subjects: s
-            .subjects
-            .into_iter()
-            .map(|x| StudySubject { name: x.name, color: x.color, minutes: x.minutes })
-            .collect(),
+        subjects: s.subjects.into_iter().map(Into::into).collect(),
         headline: s.headline,
-        facts: s.facts.into_iter().map(|f| StudyFact { value: f.value, text: f.text }).collect(),
+        facts: s.facts.into_iter().map(Into::into).collect(),
         hint: s.hint,
     }
 }
@@ -140,10 +142,7 @@ pub fn study_summary(days: Vec<StudyDayInfo>, from: u32, to: u32, streak: u32) -
 /// Hügel und Beschriftungen der Landschaft, je Tag einer.
 #[uniffi::export]
 pub fn study_landscape(days: Vec<StudyDayInfo>) -> Vec<StudyLandDay> {
-    study::landscape(&to_days(days))
-        .into_iter()
-        .map(|d| StudyLandDay { minutes: d.minutes, name: d.name, height: d.height, tick: d.tick })
-        .collect()
+    study::landscape(&to_days(days)).into_iter().map(Into::into).collect()
 }
 
 #[uniffi::export]
@@ -204,15 +203,7 @@ impl ImpalaCore {
     pub fn study_days(&self, now_ms: i64, count: u32, zone: Arc<dyn DeviceZone>) -> Vec<StudyDayInfo> {
         study::study_days(self.read().model.state(), None, now_ms, count, &local_zone(zone))
             .into_iter()
-            .map(|d| StudyDayInfo {
-                day: d.day,
-                minutes: d.minutes,
-                phases: d
-                    .phases
-                    .into_iter()
-                    .map(|p| StudyPhaseInfo { start: p.start, end: p.end, minutes: p.minutes, subject: p.subject })
-                    .collect(),
-            })
+            .map(Into::into)
             .collect()
     }
 }
