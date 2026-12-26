@@ -72,7 +72,7 @@ fun SettingsDialog(
                     RoundButton(R.drawable.ic_i_x, "Schließen", onClick = onDismiss)
                 }
                 if (section.isEmpty()) SettingsSections(onSection, Modifier.weight(1f))
-                else SettingsSection(SettingsCatalog.section(section).id, store, prefs, toast, Modifier.weight(1f))
+                else SettingsSection(SettingsCatalog.section(section).id, store, prefs, toast, Modifier.weight(1f), onOpenSection = onSection)
             }
         } else {
             val active = SettingsCatalog.section(section)
@@ -100,6 +100,7 @@ fun SettingsDialog(
                     SettingsSection(
                         active.id, store, prefs, toast, Modifier.weight(1f),
                         contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 38.dp, bottom = 48.dp),
+                        onOpenSection = onSection,
                     )
                 }
                 RoundButton(R.drawable.ic_i_x, "Schließen", Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 14.dp), onDismiss)

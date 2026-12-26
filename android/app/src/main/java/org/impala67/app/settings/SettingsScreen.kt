@@ -49,6 +49,7 @@ fun SettingsSection(
     toast: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = Space.s4, end = Space.s4, top = Space.s4, bottom = Space.s8),
+    onOpenSection: (String) -> Unit = {},
 ) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(store, prefs) }
     LaunchedEffect(vm) { vm.messages.collect { toast(it) } }
@@ -65,7 +66,7 @@ fun SettingsSection(
         )
         when (info.id) {
             "appearance" -> AppearanceSettings(vm, prefs)
-            "ai" -> AiSettings(vm)
+            "ai" -> AiSettings(vm, onOpenSection = onOpenSection)
             "learning" -> LearningSettings(vm, prefs)
             "sync" -> SyncSettings(vm, prefs, toast)
             "app" -> AppSettings(vm, prefs)

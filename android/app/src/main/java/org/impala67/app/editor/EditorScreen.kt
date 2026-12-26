@@ -27,7 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -36,8 +38,10 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.notes.CoverDialog
 import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.Space
 
 /**
  * Seite anzeigen und bearbeiten (web/editor.js, render.js `renderPage`): Brotkrumen, Icon, Titel,
@@ -86,6 +90,7 @@ fun EditorScreen(
     val list = rememberLazyListState()
     val drag = rememberBlockDrag(vm, list)
     val playback = rememberMediaPlayback()
+    var showCover by remember(pageId) { mutableStateOf(false) }
     LaunchedEffect(vm.blocks) { playback.current?.let { if (vm.loaded && !vm.blocks.containsDeep(it)) playback.stop() } }
 
     Box(modifier.fillMaxSize().imePadding()) {
@@ -106,6 +111,16 @@ fun EditorScreen(
                     item(key = "head") {
                         Column(Modifier.padding(start = GUTTER)) {
                             if (head?.page?.archived == true) ArchivedBanner(store, pageId, onToast)
+                            val summary = head?.page?.summary
+                            if (summary != null && (summary.cover.isNotBlank() || summary.coverImg != null)) {
+                                PageCoverBanner(
+                                    store = store,
+                                    cover = summary.cover,
+                                    coverImg = summary.coverImg,
+                                    onChange = { showCover = true },
+                                    modifier = Modifier.padding(top = Space.s2, bottom = Space.s2),
+                                )
+                            }
                             PageTitleBlock(head, vm.title, vm::onTitle, vm::focusFirst, onOpenPage)
                             // Datenbank-Seiten zeigen ihre Unterseiten zwischen Titel und Inhalt (render.js).
                             DatabaseView(store, pageId, onOpenPage)
@@ -137,4 +152,5 @@ fun EditorScreen(
         ) { EditorToolbar(vm) }
     }
     LinkPromptDialog(vm)
+    if (showCover) CoverDialog(store, pageId) { showCover = false }
 }

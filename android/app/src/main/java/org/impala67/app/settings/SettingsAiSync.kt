@@ -25,13 +25,20 @@ import org.impala67.app.ui.theme.Space
 
 /** KI (settings-renderer.js `renderAi`): Modell, Quellen, lokale KI und Verhalten. */
 @Composable
-fun AiSettings(vm: SettingsViewModel) {
+fun AiSettings(vm: SettingsViewModel, onOpenSection: (String) -> Unit = {}) {
     val values by vm.values.collectAsStateWithLifecycle()
     val s = values
+    var focusSource by remember { mutableStateOf("" to 0) }
 
     if (s != null) {
+        AiStatusHero(
+            vm = vm,
+            s = s,
+            onOpenSync = { onOpenSection("sync") },
+            onEditSource = { id -> focusSource = id to (focusSource.second + 1) },
+        )
         AiModelsGroup(vm, s)
-        AiSourcesGroup(vm, s)
+        AiSourcesGroup(vm, s, focusId = focusSource.first, focusTick = focusSource.second)
     }
     SettingsGroup("Verhalten") {
         CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }

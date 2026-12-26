@@ -23,7 +23,12 @@ import uniffi.impala_ffi.aiCleanBase
 import uniffi.impala_ffi.compactText
 
 /** Gefundene Modelle aller Quellen (`S.availableModels`); [error] nur, wenn alle Quellen scheitern. */
-data class ModelList(val loading: Boolean = false, val models: List<AiModel> = emptyList(), val error: String? = null)
+data class ModelList(
+    val loading: Boolean = false,
+    val models: List<AiModel> = emptyList(),
+    val error: String? = null,
+    val checked: Boolean = false,
+)
 
 /** Was die Gefahrenzone löschen würde (Beschriftung und Sperre der Schaltflächen). */
 data class DataCounts(val chats: Int, val cards: Int, val decks: Int)
@@ -84,8 +89,8 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         viewModelScope.launch {
             val result = runCatching { store.write { it.aiListModels() } }
             _models.value = result.fold(
-                { ModelList(models = it) },
-                { ModelList(models = _models.value.models, error = it.message ?: "Modelle konnten nicht geladen werden.") },
+                { ModelList(models = it, checked = true) },
+                { ModelList(models = _models.value.models, error = it.message ?: "Modelle konnten nicht geladen werden.", checked = true) },
             )
         }
     }
@@ -98,7 +103,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     }
 
     /** Eine Quelle speichern (`handleSaveSettings`); ein geleerter Schlüssel wird entfernt. */
-    fun saveProvider(changed: AiProvider) = editProviders("Quelle gespeichert.") { list ->
+    fun saveProvider(changed: AiProvider) = editProviders("Quelle gespeichert.", refreshModels = true) { list ->
         val clean = changed.copy(name = changed.name.trim().ifEmpty { changed.id }, base = aiCleanBase(changed.base))
         list.map { if (it.id == changed.id) clean else it }
     }
@@ -130,9 +135,17 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     /** „Verbindung testen“ mit den noch ungespeicherten Feldwerten. */
     suspend fun ping(base: String, key: String): AiPing = store.write { it.aiPingProvider(aiCleanBase(base), key.trim()) }
 
-    private fun editProviders(done: String?, change: (List<AiProvider>) -> List<AiProvider>) {
+    private fun editProviders(
+        done: String?,
+        refreshModels: Boolean = false,
+        change: (List<AiProvider>) -> List<AiProvider>,
+    ) {
         val list = values.value?.providers ?: return
-        patch(mapOf("aiProviders" to providersJson(change(list), keepEmptyKeys = false)), done)
+        patch(
+            fields = mapOf("aiProviders" to providersJson(change(list), keepEmptyKeys = false)),
+            done = done,
+            afterSave = if (refreshModels) ::loadModels else null,
+        )
     }
 
     // ---------- Backup und Gefahrenzone ----------
@@ -207,10 +220,13 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     }
 
     /** Ein Patch für `settingsSet`: nur die übergebenen Schlüssel ändern sich. */
-    private fun patch(fields: Map<String, Any>, done: String? = null) {
+    private fun patch(fields: Map<String, Any>, done: String? = null, afterSave: (() -> Unit)? = null) {
         viewModelScope.launch {
             runCatching { store.write { it.updateSettings(JSONObject(fields).toString()) } }
-                .onSuccess { done?.let { _messages.emit(it) } }
+                .onSuccess {
+                    done?.let { _messages.emit(it) }
+                    afterSave?.invoke()
+                }
                 .onFailure { _messages.emit("Speichern fehlgeschlagen.") }
         }
     }
