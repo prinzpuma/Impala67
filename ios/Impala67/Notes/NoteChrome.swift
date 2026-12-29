@@ -174,6 +174,9 @@ struct PageChrome: View {
                 .hoverEffect(.highlight)
                 .accessibilityLabel("Weitere Optionen")
             }
+
+            // Tabs in der Seitenleiste: Die Tab-Leiste mit der Uhr fehlt hier.
+            if tabsPosition == AppTabsPosition.sidebar.rawValue { StatusClock() }
         }
         .padding(.vertical, 2)
         .sheet(item: $shareItem) { item in

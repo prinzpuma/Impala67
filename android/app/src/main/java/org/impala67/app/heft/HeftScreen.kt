@@ -67,6 +67,7 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.heft.scan.rememberDocumentScan
 import android.net.Uri
 import java.io.File
+import org.impala67.app.ui.desk.StatusClock
 import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.TextSize
@@ -254,6 +255,10 @@ fun HeftScreen(
                         }
                         Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
                             if (!narrow) HeftToolbar(vm, media = media, modifier = measured)
+                        }
+                        // Ohne Tab-Leiste (Tabs in der Seitenleiste) steht die Uhr hier, lesbar auf eigener Fläche.
+                        if (navButtons != null) {
+                            StatusClock(Modifier.padding(top = 9.dp).heftFloat(RoundedCornerShape(14.dp), border = false).padding(vertical = 5.dp))
                         }
                         HeftCornerActions(pageActions, onAi ?: {}, Modifier.padding(top = 4.dp))
                     }

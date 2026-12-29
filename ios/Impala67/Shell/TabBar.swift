@@ -114,6 +114,10 @@ struct TabBar: View {
                     .animation(.smooth(duration: 0.3), value: shell.active)
                 }
             }
+
+            // Fest neben den scrollenden Tabs, nur bei ausgeblendeter Statusleiste.
+            StatusClock()
+                .padding(.bottom, reiter ? 9 : 0)
         }
         .padding(reiter ? 0 : (isCompact ? 4 : 6))
         .frame(minHeight: reiter ? 0 : (isCompact ? 36 : 42))

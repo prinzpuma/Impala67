@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -106,7 +107,11 @@ fun DeskTabBar(
             ) {
                 DeskNavButtons(nav, canGoBack, onToggleSidebar)
             }
-            if (tabsInSidebar) return@Row
+            if (tabsInSidebar) {
+                Spacer(Modifier.weight(1f))
+                StatusClock()
+                return@Row
+            }
             Row(
                 Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = if (reiter) Space.s1 else 0.dp),
                 horizontalArrangement = Arrangement.spacedBy(if (reiter) 2.dp else 4.dp),
@@ -120,6 +125,8 @@ fun DeskTabBar(
                     NewTabButton(nav, size = 30)
                 }
             }
+            // Fest neben den scrollenden Tabs, nur bei ausgeblendeten Systemleisten.
+            StatusClock(Modifier.padding(bottom = if (reiter) 9.dp else 0.dp))
         }
     }
 }

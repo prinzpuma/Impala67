@@ -236,6 +236,8 @@ struct HeftScreen: View {
     private var corner: some View {
         GlassEffectContainer {
             HStack(spacing: 2) {
+                // Tabs in der Seitenleiste: Die Tab-Leiste mit der Uhr fehlt hier.
+                if tabsPosition == AppTabsPosition.sidebar.rawValue { StatusClock() }
                 Button { showAdd = true } label: {
                     Icon("plus", size: 18)
                         .foregroundStyle(Impala.text)
