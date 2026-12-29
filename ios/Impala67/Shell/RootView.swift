@@ -89,8 +89,10 @@ struct RootView: View {
                 }
                 .padding(isCompact ? 0 : 6)
                 // Bis an die Unterkante: Sonst blieb unter den Panels der Streifen der Home-Leiste als
-                // dunkler Balken stehen (Komfortabel). Die Tastatur weicht weiterhin aus (nur `.container`).
-                .ignoresSafeArea(.container, edges: .bottom)
+                // dunkler Balken stehen (Komfortabel). Der Tastatur weicht der Inhalt aus (nur `.container`), außer
+                // beim Bearbeiten einer Notiz: Schrumpfte sie, würde der angetippte Block unter der Tastatur
+                // entladen, und das Eingabefeld verlöre sofort den Fokus. Sie rückt den Text selbst ins Bild.
+                .ignoresSafeArea(shell.editingNote ? .all : .container, edges: .bottom)
                 // Hochformat: schwebendes Panel rechts (`#panel` mit `position: fixed` ≤ 1024 px), der Inhalt
                 // behält seine volle Breite statt auf einen schmalen Streifen zu schrumpfen.
                 .overlay(alignment: .trailing) {

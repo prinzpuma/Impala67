@@ -220,6 +220,7 @@ struct BlockInput: View {
     let block: MdBlock
     let color: Color
     let model: NoteModel
+    @Environment(NoteScroll.self) private var scroll: NoteScroll?
 
     private var codeLanguage: String? {
         if case .code(let language, _) = block.kind { language } else { nil }
@@ -237,7 +238,8 @@ struct BlockInput: View {
             wants: { model.wants($0, id: id, text: $1) },
             onKey: { model.handle($0, id: id) },
             onPasteImages: { images in Task { await model.insertImages(images, after: id) } },
-            onRepeatColor: block.isText && !block.isCode ? { model.repeatColorShortcut(id) } : nil
+            onRepeatColor: block.isText && !block.isCode ? { model.repeatColorShortcut(id) } : nil,
+            scroll: scroll
         )
     }
 }

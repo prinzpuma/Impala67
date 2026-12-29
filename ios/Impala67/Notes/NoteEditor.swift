@@ -52,6 +52,9 @@ private struct NoteBody: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
     @State private var scroll = NoteScroll()
+    /// Oberkante der Bildschirmtastatur und Unterkante der Notiz im Fenster.
+    @State private var keyboardTop = CGFloat.infinity
+    @State private var bottom: CGFloat = 0
     @State private var linkURL = ""
     @State private var photos: [PhotosPickerItem] = []
     @State private var showIconPicker = false
@@ -67,6 +70,8 @@ private struct NoteBody: View {
 
     private func note(_ proxy: ScrollViewProxy) -> some View {
         let editing = model.activeId != nil
+        // Beim Bearbeiten weicht die Shell der Tastatur nicht aus (`editingNote`), sonst schon.
+        let keyboard = editing ? max(0, bottom - keyboardTop) : 0
         return ScrollView {
             VStack(alignment: .leading, spacing: density == AppDensity.compact.rawValue ? Space.s2 : Space.s3) {
                 PageChrome(model: model, onPickIcon: { showIconPicker = true }, onPickCover: { showCoverPicker = true })
@@ -150,7 +155,12 @@ private struct NoteBody: View {
                     }
                     BlockBar(model: model)
                 }
-                .padding(.bottom, Space.s3)
+                .padding(.bottom, Space.s3 + keyboard)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    scroll.covered = height
+                    // Erst nach dem Layout, sonst gälte noch die alte Lage der Schreibmarke.
+                    DispatchQueue.main.async { scroll.showCaret() }
+                }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -167,7 +177,7 @@ private struct NoteBody: View {
                             Capsule().stroke((toast.style == .error ? Impala.danger : Impala.success).opacity(0.55), lineWidth: 1)
                         }
                     }
-                .padding(.bottom, editing ? 72 : 24)
+                .padding(.bottom, editing ? 72 + keyboard : 24)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -175,6 +185,13 @@ private struct NoteBody: View {
         .animation(reduceMotion ? nil : .snappy, value: model.picked)
         .animation(reduceMotion ? nil : .snappy(duration: 0.22), value: model.menu?.kind)
         .animation(reduceMotion ? nil : .snappy, value: model.toast)
+        .environment(scroll)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { bottom = $0 }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { keyboardTop = Self.keyboardTop(note) }
+        }
+        .onChange(of: editing) { _, on in shell.editingNote = on }
+        .onDisappear { shell.editingNote = false }
         .environment(\.openURL, OpenURLAction { url in open(url) })
         .sheet(isPresented: $showIconPicker) {
             IconPickerSheet(pageId: model.pageId)
@@ -214,6 +231,15 @@ private struct NoteBody: View {
             guard !items.isEmpty else { return }
             Task { await importPhotos(items) }
         }
+    }
+
+    /// Oberkante der Tastatur im Fenster; unendlich, wenn sie zu ist oder schwebt und nichts verdeckt.
+    private static func keyboardTop(_ note: Notification) -> CGFloat {
+        guard let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue,
+              let window = UIApplication.shared.connectedScenes.lazy.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first
+        else { return .infinity }
+        let frame = window.convert(end, from: window.screen.coordinateSpace)
+        return frame.height > 0 && frame.maxY >= window.bounds.maxY - 1 ? frame.minY : .infinity
     }
 
     // MARK: Links, Medien

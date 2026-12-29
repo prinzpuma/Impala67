@@ -29,6 +29,8 @@ final class ShellModel {
     var sheet: ShellSheet?
     /// „In neuem Tab öffnen…“ im „+“-Menü: Der nächste Treffer der Suche öffnet in einem neuen Tab.
     var searchInNewTab = false
+    /// In der Notiz ist ein Block Eingabefeld: Die Fläche bleibt dann hinter der Tastatur stehen (`RootView`).
+    var editingNote = false
     static let libraryTarget = "view:library"
     static let cardsTarget = "view:cards"
     /// Ansicht ohne Tab statt des aktiven Tabs im Hauptbereich, `nil` = Tab bzw. Startseite.

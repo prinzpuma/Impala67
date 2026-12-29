@@ -28,6 +28,8 @@ struct BlockTextView: UIViewRepresentable {
     let onPasteImages: ([(data: Data, mime: String)]) -> Void
     /// Letzte Farbe erneut anwenden, auf die Auswahl oder den Block (⇧⌘H).
     let onRepeatColor: (() -> Void)?
+    /// Seite der Notiz, die der Schreibmarke folgt.
+    let scroll: NoteScroll?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -44,6 +46,7 @@ struct BlockTextView: UIViewRepresentable {
         v.wants = { key, text in c?.parent.wants(key, text) ?? false }
         v.onKey = { c?.parent.onKey($0) }
         v.onPasteImages = { c?.parent.onPasteImages($0) }
+        v.scroll = scroll
         return v
     }
 
@@ -108,6 +111,7 @@ struct BlockTextView: UIViewRepresentable {
         func textViewDidChange(_ tv: UITextView) {
             restyle(tv)
             parent.onChange(tv.text, tv.selectedRange.location)
+            (tv as? BlockUITextView)?.followCaret()
         }
 
         func textViewDidChangeSelection(_ tv: UITextView) {
@@ -127,6 +131,7 @@ final class BlockUITextView: UITextView {
     var onKey: ((BlockKey) -> Void)?
     var onPasteImages: (([(data: Data, mime: String)]) -> Void)?
     var onRepeatColor: (() -> Void)?
+    weak var scroll: NoteScroll?
     private var focusLater: (() -> Void)?
 
     /// Fokus mit dem Cursor an `position` (nil: ans Ende). Eine neue Zeile hängt oft noch nicht im Fenster;
@@ -140,6 +145,21 @@ final class BlockUITextView: UITextView {
         becomeFirstResponder()
         let len = (text as NSString).length
         selectedRange = NSRange(location: min(position ?? len, len), length: 0)
+        scroll?.caret = { [weak self] in self?.caretInWindow }
+        followCaret()
+    }
+
+    /// Erst nach dem Layout: Eine neue Zeile macht das Feld höher bzw. liegt noch nicht an ihrem Platz.
+    func followCaret() {
+        DispatchQueue.main.async { [weak self] in self?.scroll?.showCaret() }
+    }
+
+    private var caretInWindow: CGRect? {
+        guard isFirstResponder, window != nil, let end = selectedTextRange?.end else { return nil }
+        let rect = caretRect(for: end)
+        // UIKit liefert ohne fertiges Layout ein unendliches Rechteck.
+        guard rect.minY.isFinite, rect.maxY.isFinite else { return nil }
+        return convert(rect, to: nil)
     }
 
     override func didMoveToWindow() {
