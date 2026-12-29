@@ -129,7 +129,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		document.body.classList.toggle("density-compact", density === "compact");
 		document.body.classList.toggle("perf-mode", motion === "reduced");
 		document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
-		document.body.classList.toggle("tabs-reiter", localStorage.getItem("impala67TabStyle") === "reiter");
+		document.body.classList.toggle("tabs-reiter", (localStorage.getItem("impala67TabStyle") || "reiter") === "reiter"); // = DEFAULT_TAB_STYLE in settings.js
 		document.body.classList.toggle("font-s", fontSize === "s");
 		document.body.classList.toggle("font-l", fontSize === "l");
 		document.body.classList.toggle("sidebar-collapsed", localStorage.getItem("impala67.sidebarCollapsed") === "1");

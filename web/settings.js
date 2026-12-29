@@ -75,6 +75,9 @@ let settingsSearchQuery = "";
 // Standard-Darstellungsdichte (auch inline in index.html, Android `Density.DEFAULT`,
 // iPad `AppDensity.standard`) — nur gemeinsam ändern.
 export const DEFAULT_DENSITY = "comfortable";
+// Standard-Tab-Stil (auch inline in index.html, Android `TabStyle.DEFAULT`, iPad `AppTabStyle.standard`).
+const DEFAULT_TAB_STYLE = "reiter";
+const tabStyle = () => localStorage.getItem("impala67TabStyle") || DEFAULT_TAB_STYLE;
 export {
 	BREAK_REMINDER_KEY, checkAI,
 	handleSyncSecretsToggle, handleDriveAutomation,
@@ -130,7 +133,7 @@ export function applyAppearance() {
 	classList.toggle("density-compact", density === "compact");
 	classList.toggle("perf-mode", motion === "reduced");
 	classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
-	classList.toggle("tabs-reiter", ls.getItem("impala67TabStyle") === "reiter");
+	classList.toggle("tabs-reiter", tabStyle() === "reiter");
 	classList.toggle("font-s", fontSize === "s");
 	classList.toggle("font-l", fontSize === "l");
 
@@ -203,7 +206,7 @@ function settingsViewModel() {
 		motion: ls.getItem("impala67Motion") || "full",
 		fontSize: ls.getItem("impala67FontSize") || "m",
 		// Eine Auswahl für zwei Gerätewerte; ein altes „inline“ zählt als „top“.
-		tabs: ls.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : ls.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
+		tabs: ls.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : tabStyle() === "reiter" ? "reiter" : "kopf",
 		breakReminder: getBreakReminder(),
 	};
 }

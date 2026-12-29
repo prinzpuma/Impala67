@@ -11,7 +11,7 @@ struct RootView: View {
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage(AppMotion.key) private var motion = AppMotion.full.rawValue
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
-    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
+    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.standard.rawValue
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     /// Fensterbreite: im Hochformat (< 1100 pt) schwebt das KI-Panel über dem Inhalt wie die PWA ≤ 1024 px.

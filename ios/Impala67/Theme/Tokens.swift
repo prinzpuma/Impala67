@@ -227,6 +227,8 @@ enum AppTabStyle: String, CaseIterable, Identifiable {
     case kopf, reiter
 
     static let key = "impala67TabStyle"
+    /// Standard, solange nichts gewählt ist (PWA `DEFAULT_TAB_STYLE`).
+    static let standard = AppTabStyle.reiter
 
     var id: String { rawValue }
 

@@ -40,7 +40,7 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val density by prefs.density.collectAsStateWithLifecycle(Density.DEFAULT)
     val fontScale by prefs.fontScale.collectAsStateWithLifecycle(FontScale.NORMAL)
     val tabsInSidebar by prefs.tabsInSidebar.collectAsStateWithLifecycle(false)
-    val tabStyle by prefs.tabStyle.collectAsStateWithLifecycle(TabStyle.KOPF)
+    val tabStyle by prefs.tabStyle.collectAsStateWithLifecycle(TabStyle.DEFAULT)
     val hideBars by prefs.hideSystemBars.collectAsStateWithLifecycle(true)
     val reduceMotion by prefs.reduceMotion.collectAsStateWithLifecycle(false)
 

@@ -21,7 +21,7 @@ private val Context.dataStore by preferencesDataStore("device")
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /** Tab-Stil bei horizontalen Tabs oben (PWA: `impala67TabStyle`). */
-enum class TabStyle { KOPF, REITER }
+enum class TabStyle { KOPF, REITER; companion object { val DEFAULT = REITER } }
 
 /**
  * Akzentfarben der PWA (`ACCENT_THEMES`, dunkel/hell). [WALLPAPER] nimmt die Farbe aus dem
@@ -101,8 +101,8 @@ class DevicePrefs(private val context: Context) {
     val tabsInSidebar: Flow<Boolean> = boolFlow(TABS_IN_SIDEBAR, false)
     suspend fun setTabsInSidebar(on: Boolean) = put(TABS_IN_SIDEBAR, on)
 
-    /** Tab-Stil (`impala67TabStyle`): Kopfzeile (Standard) oder Reiter. */
-    val tabStyle: Flow<TabStyle> = enumFlow(TAB_STYLE, TabStyle.KOPF)
+    /** Tab-Stil (`impala67TabStyle`): Kopfzeile oder Reiter (Standard). */
+    val tabStyle: Flow<TabStyle> = enumFlow(TAB_STYLE, TabStyle.DEFAULT)
     suspend fun setTabStyle(style: TabStyle) = put(TAB_STYLE, style.name)
 
     /** Beim Start das GoodNotes-Regal öffnen (`impala67StartLibrary`), nur auf diesem Gerät. */

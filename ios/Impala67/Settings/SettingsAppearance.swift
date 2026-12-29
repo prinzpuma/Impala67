@@ -35,7 +35,7 @@ struct AppearanceSettingsSections: View {
     @AppStorage(AppFontSize.key) private var fontSize = AppFontSize.medium.rawValue
     @AppStorage(AppMotion.key) private var motion = AppMotion.full.rawValue
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
-    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
+    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.standard.rawValue
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
 
     /// Eine Auswahl für zwei Gerätewerte; in der Seitenleiste bleibt der Stil gemerkt.
