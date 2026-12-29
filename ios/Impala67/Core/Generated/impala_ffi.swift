@@ -10060,6 +10060,236 @@ public func FfiConverterTypeAiAnki_lift(_ buf: RustBuffer) throws -> AiAnki {
 
 
 /**
+ * „Neu: 2“
+ */
+public struct AiChangeCount: Equatable, Hashable {
+    public var kind: AiChangeKind
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: AiChangeKind, text: String) {
+        self.kind = kind
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiChangeCount: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiChangeCount: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiChangeCount {
+        return
+            try AiChangeCount(
+                kind: FfiConverterTypeAiChangeKind.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiChangeCount, into buf: inout [UInt8]) {
+        FfiConverterTypeAiChangeKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiChangeCount_lift(_ buf: RustBuffer) throws -> AiChangeCount {
+    return try FfiConverterTypeAiChangeCount.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiChangeCount_lower(_ value: AiChangeCount) -> RustBuffer {
+    return FfiConverterTypeAiChangeCount.lower(value)
+}
+
+
+/**
+ * Karten, Stapel, Hefte …; `icon` ist ein Name aus `web/icons.svg`.
+ */
+public struct AiChangeSection: Equatable, Hashable {
+    public var title: String
+    public var icon: String
+    public var items: [AiItemChange]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, icon: String, items: [AiItemChange]) {
+        self.title = title
+        self.icon = icon
+        self.items = items
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiChangeSection: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiChangeSection: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiChangeSection {
+        return
+            try AiChangeSection(
+                title: FfiConverterString.read(from: &buf), 
+                icon: FfiConverterString.read(from: &buf), 
+                items: FfiConverterSequenceTypeAiItemChange.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiChangeSection, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.icon, into: &buf)
+        FfiConverterSequenceTypeAiItemChange.write(value.items, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiChangeSection_lift(_ buf: RustBuffer) throws -> AiChangeSection {
+    return try FfiConverterTypeAiChangeSection.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiChangeSection_lower(_ value: AiChangeSection) -> RustBuffer {
+    return FfiConverterTypeAiChangeSection.lower(value)
+}
+
+
+public struct AiChanges: Equatable, Hashable {
+    public var counts: [AiChangeCount]
+    public var pages: [AiPageChange]
+    public var sections: [AiChangeSection]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(counts: [AiChangeCount], pages: [AiPageChange], sections: [AiChangeSection]) {
+        self.counts = counts
+        self.pages = pages
+        self.sections = sections
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiChanges: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiChanges: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiChanges {
+        return
+            try AiChanges(
+                counts: FfiConverterSequenceTypeAiChangeCount.read(from: &buf), 
+                pages: FfiConverterSequenceTypeAiPageChange.read(from: &buf), 
+                sections: FfiConverterSequenceTypeAiChangeSection.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiChanges, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeAiChangeCount.write(value.counts, into: &buf)
+        FfiConverterSequenceTypeAiPageChange.write(value.pages, into: &buf)
+        FfiConverterSequenceTypeAiChangeSection.write(value.sections, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiChanges_lift(_ buf: RustBuffer) throws -> AiChanges {
+    return try FfiConverterTypeAiChanges.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiChanges_lower(_ value: AiChanges) -> RustBuffer {
+    return FfiConverterTypeAiChanges.lower(value)
+}
+
+
+public struct AiDiffLine: Equatable, Hashable {
+    public var mark: AiDiffMark
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(mark: AiDiffMark, text: String) {
+        self.mark = mark
+        self.text = text
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiDiffLine: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiDiffLine: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiDiffLine {
+        return
+            try AiDiffLine(
+                mark: FfiConverterTypeAiDiffMark.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiDiffLine, into buf: inout [UInt8]) {
+        FfiConverterTypeAiDiffMark.write(value.mark, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiDiffLine_lift(_ buf: RustBuffer) throws -> AiDiffLine {
+    return try FfiConverterTypeAiDiffLine.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiDiffLine_lower(_ value: AiDiffLine) -> RustBuffer {
+    return FfiConverterTypeAiDiffLine.lower(value)
+}
+
+
+/**
  * Anhang (Text- oder PDF-Datei) einer Nachricht.
  */
 public struct AiFile: Equatable, Hashable {
@@ -10113,6 +10343,68 @@ public func FfiConverterTypeAiFile_lift(_ buf: RustBuffer) throws -> AiFile {
 #endif
 @Sendable public func FfiConverterTypeAiFile_lower(_ value: AiFile) -> RustBuffer {
     return FfiConverterTypeAiFile.lower(value)
+}
+
+
+public struct AiItemChange: Equatable, Hashable {
+    public var label: String
+    public var kind: AiChangeKind
+    public var badge: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, kind: AiChangeKind, badge: String, detail: String) {
+        self.label = label
+        self.kind = kind
+        self.badge = badge
+        self.detail = detail
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiItemChange: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiItemChange: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiItemChange {
+        return
+            try AiItemChange(
+                label: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeAiChangeKind.read(from: &buf), 
+                badge: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiItemChange, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterTypeAiChangeKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.badge, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiItemChange_lift(_ buf: RustBuffer) throws -> AiItemChange {
+    return try FfiConverterTypeAiItemChange.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiItemChange_lower(_ value: AiItemChange) -> RustBuffer {
+    return FfiConverterTypeAiItemChange.lower(value)
 }
 
 
@@ -10343,6 +10635,93 @@ public func FfiConverterTypeAiOutcome_lift(_ buf: RustBuffer) throws -> AiOutcom
 #endif
 @Sendable public func FfiConverterTypeAiOutcome_lower(_ value: AiOutcome) -> RustBuffer {
     return FfiConverterTypeAiOutcome.lower(value)
+}
+
+
+/**
+ * Eine Seite; bei `content_changed` lohnt [`ai_diff_lines`] mit `before` und `after`.
+ */
+public struct AiPageChange: Equatable, Hashable {
+    public var id: String
+    public var title: String
+    public var kind: AiChangeKind
+    public var badge: String
+    /**
+     * „Verschoben · Archiviert“ oder leer.
+     */
+    public var detail: String
+    public var before: String
+    public var after: String
+    public var contentChanged: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, kind: AiChangeKind, badge: String, 
+        /**
+         * „Verschoben · Archiviert“ oder leer.
+         */detail: String, before: String, after: String, contentChanged: Bool) {
+        self.id = id
+        self.title = title
+        self.kind = kind
+        self.badge = badge
+        self.detail = detail
+        self.before = before
+        self.after = after
+        self.contentChanged = contentChanged
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension AiPageChange: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiPageChange: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiPageChange {
+        return
+            try AiPageChange(
+                id: FfiConverterString.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                kind: FfiConverterTypeAiChangeKind.read(from: &buf), 
+                badge: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf), 
+                before: FfiConverterString.read(from: &buf), 
+                after: FfiConverterString.read(from: &buf), 
+                contentChanged: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiPageChange, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterTypeAiChangeKind.write(value.kind, into: &buf)
+        FfiConverterString.write(value.badge, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+        FfiConverterString.write(value.before, into: &buf)
+        FfiConverterString.write(value.after, into: &buf)
+        FfiConverterBool.write(value.contentChanged, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiPageChange_lift(_ buf: RustBuffer) throws -> AiPageChange {
+    return try FfiConverterTypeAiPageChange.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiPageChange_lower(_ value: AiPageChange) -> RustBuffer {
+    return FfiConverterTypeAiPageChange.lower(value)
 }
 
 
@@ -23903,6 +24282,162 @@ public func FfiConverterTypeWorkspaceInfo_lift(_ buf: RustBuffer) throws -> Work
 }
 
 
+
+public enum AiChangeKind: Equatable, Hashable {
+    
+    case created
+    case updated
+    case deleted
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AiChangeKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiChangeKind: FfiConverterRustBuffer {
+    typealias SwiftType = AiChangeKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiChangeKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .created
+        
+        case 2: return .updated
+        
+        case 3: return .deleted
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AiChangeKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .created:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .updated:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .deleted:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiChangeKind_lift(_ buf: RustBuffer) throws -> AiChangeKind {
+    return try FfiConverterTypeAiChangeKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiChangeKind_lower(_ value: AiChangeKind) -> RustBuffer {
+    return FfiConverterTypeAiChangeKind.lower(value)
+}
+
+
+
+
+public enum AiDiffMark: Equatable, Hashable {
+    
+    case added
+    case removed
+    case same
+    /**
+     * Eingeklappte Stelle; `text` ist der fertige Hinweis.
+     */
+    case gap
+
+
+
+
+
+}
+
+#if compiler(>=6)
+extension AiDiffMark: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiDiffMark: FfiConverterRustBuffer {
+    typealias SwiftType = AiDiffMark
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiDiffMark {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .added
+        
+        case 2: return .removed
+        
+        case 3: return .same
+        
+        case 4: return .gap
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AiDiffMark, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .added:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .removed:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .same:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .gap:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiDiffMark_lift(_ buf: RustBuffer) throws -> AiDiffMark {
+    return try FfiConverterTypeAiDiffMark.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeAiDiffMark_lower(_ value: AiDiffMark) -> RustBuffer {
+    return FfiConverterTypeAiDiffMark.lower(value)
+}
+
+
+
 public 
 enum AiFailure: Swift.Error, Equatable, Hashable, Foundation.LocalizedError {
 
@@ -29540,6 +30075,30 @@ fileprivate struct FfiConverterOptionTypeAiAnki: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAiChanges: FfiConverterRustBuffer {
+    typealias SwiftType = AiChanges?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAiChanges.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAiChanges.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAiFile: FfiConverterRustBuffer {
     typealias SwiftType = AiFile?
 
@@ -30596,6 +31155,30 @@ fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionSequenceTypeAiDiffLine: FfiConverterRustBuffer {
+    typealias SwiftType = [AiDiffLine]?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterSequenceTypeAiDiffLine.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterSequenceTypeAiDiffLine.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceTypeDbColumn: FfiConverterRustBuffer {
     typealias SwiftType = [DbColumn]?
 
@@ -30818,6 +31401,106 @@ fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAiChangeCount: FfiConverterRustBuffer {
+    typealias SwiftType = [AiChangeCount]
+
+    public static func write(_ value: [AiChangeCount], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiChangeCount.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiChangeCount] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiChangeCount]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiChangeCount.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAiChangeSection: FfiConverterRustBuffer {
+    typealias SwiftType = [AiChangeSection]
+
+    public static func write(_ value: [AiChangeSection], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiChangeSection.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiChangeSection] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiChangeSection]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiChangeSection.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAiDiffLine: FfiConverterRustBuffer {
+    typealias SwiftType = [AiDiffLine]
+
+    public static func write(_ value: [AiDiffLine], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiDiffLine.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiDiffLine] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiDiffLine]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiDiffLine.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAiItemChange: FfiConverterRustBuffer {
+    typealias SwiftType = [AiItemChange]
+
+    public static func write(_ value: [AiItemChange], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiItemChange.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiItemChange] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiItemChange]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiItemChange.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer {
     typealias SwiftType = [AiModel]
 
@@ -30835,6 +31518,31 @@ fileprivate struct FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeAiModel.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeAiPageChange: FfiConverterRustBuffer {
+    typealias SwiftType = [AiPageChange]
+
+    public static func write(_ value: [AiPageChange], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiPageChange.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiPageChange] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiPageChange]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiPageChange.read(from: &buf))
         }
         return seq
     }
@@ -33301,6 +34009,29 @@ public func toolLabel(name: String) -> String  {
 })
 }
 /**
+ * Was hat die KI geändert? `extra_json` sind die Zusatzfelder der Chat-Nachricht; `None`: nichts zu zeigen.
+ */
+public func aiChanges(extraJson: String) -> AiChanges?  {
+    return try!  FfiConverterOptionTypeAiChanges.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_ai_changes(
+        FfiConverterString.lower(extraJson),uniffiCallStatus
+    )
+})
+}
+/**
+ * Einspaltiger Zeilenvergleich. `None`: zu große Änderung, dann beide Fassungen untereinander zeigen.
+ */
+public func aiDiffLines(before: String, after: String) -> [AiDiffLine]?  {
+    return try!  FfiConverterOptionSequenceTypeAiDiffLine.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_ai_diff_lines(
+        FfiConverterString.lower(before),
+        FfiConverterString.lower(after),uniffiCallStatus
+    )
+})
+}
+/**
  * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
  */
 public func aiSourceState(source: AiStatusSource, syncKey: Bool) -> AiSourceState  {
@@ -34975,6 +35706,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_tool_label() != 35268) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_changes() != 27574) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_diff_lines() != 18026) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_ai_source_state() != 28958) {

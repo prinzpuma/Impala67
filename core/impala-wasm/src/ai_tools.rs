@@ -11,6 +11,7 @@ use js_sys::{Array, Function};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
+use crate::js::{from_js, to_js};
 use crate::model::ModelCore;
 
 /// Zustand des Tabs; `stamp()` liefert `[id, now]` (UUID und hybride Uhr der PWA).
@@ -91,4 +92,12 @@ impl ModelCore {
         let error = impala_tools::undo(&mut host, &set).err();
         json!({ "error": error, "events": host.events }).to_string()
     }
+}
+
+/// „Änderungen anzeigen“: `{ counts: [[kind, text]], pages, sections }` zu den Zusatzfeldern einer
+/// Änderungs-Nachricht, `null`, wenn es nichts zu zeigen gibt.
+#[wasm_bindgen(js_name = aiChanges)]
+pub fn ai_changes(message: &JsValue) -> JsValue {
+    let view = from_js(message).ok().and_then(|m| impala_tools::change_view(&m));
+    view.map_or(JsValue::NULL, |v| to_js(&serde_json::to_value(v).unwrap_or(Value::Null)))
 }

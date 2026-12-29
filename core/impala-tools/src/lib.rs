@@ -9,6 +9,7 @@
 //! speichert jedes Event sofort; die WASM-Hülle wendet es an und reicht es der PWA zum Speichern.
 
 mod change;
+mod change_view;
 mod library;
 mod read;
 mod undo;
@@ -21,6 +22,7 @@ use impala_model::Model;
 use impala_model::search::NoteHit;
 use serde_json::{Value, json};
 
+pub use change_view::{ChangeKind, ChangeSection, ChangeView, ItemChange, PageChange, change_view};
 pub use undo::apply as undo;
 
 /// Datenzugriff der Werkzeuge.

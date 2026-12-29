@@ -243,8 +243,8 @@ private struct EditCard: View {
     let message: ChatMessage
     let enabled: Bool
     let onUndo: () -> Void
-    @State private var changeSet: ChatChangeSet?
-    @State private var presentedChanges: ChatChangeSet?
+    @State private var changeSet: AiChanges?
+    @State private var showsChanges = false
 
     private struct ParseKey: Hashable {
         let mid: String?
@@ -256,13 +256,13 @@ private struct EditCard: View {
         let undone = message.undone == true
         VStack(alignment: .leading, spacing: Space.s1) {
             Text(summary).font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.text)
-            if let changes = changeSet {
+            if changeSet != nil {
                 Text(undone ? "Rückgängig gemacht" : "Atomar gespeichert")
                     .font(.system(size: TextSize.xs))
                     .foregroundStyle(Impala.text2)
                     .contentTransition(.opacity)
                 HStack(spacing: Space.s2) {
-                    Button { presentedChanges = changes } label: {
+                    Button { showsChanges = true } label: {
                         Text("Änderungen anzeigen")
                             .font(.system(size: TextSize.xs, weight: .medium))
                             .foregroundStyle(Impala.text)
@@ -295,17 +295,13 @@ private struct EditCard: View {
         .task(id: ParseKey(mid: message.mid, extraLength: message.extraJson.utf8.count)) {
             let extra = message.extraJson
             guard extra.utf8.count > 2 else { changeSet = nil; return }
-            let parsed = await Task.detached(priority: .userInitiated) { ChatChangeSet.parse(extraJson: extra) }.value
+            let parsed = await Task.detached(priority: .userInitiated) { aiChanges(extraJson: extra) }.value
             if !Task.isCancelled { changeSet = parsed }
         }
-        .sheet(item: $presentedChanges) { changes in
-            ChatDiffSheet(
-                title: summary,
-                changes: changes,
-                undone: undone,
-                canUndo: !undone && enabled,
-                onUndo: onUndo
-            )
+        .sheet(isPresented: $showsChanges) {
+            if let changeSet {
+                ChatDiffSheet(title: summary, changes: changeSet, undone: undone, canUndo: !undone && enabled, onUndo: onUndo)
+            }
         }
     }
 

@@ -778,9 +778,74 @@ pub fn align_diff_rows(diff: &[DiffLine]) -> Vec<Row> {
     out
 }
 
+/// Zeile der einspaltigen Ansicht.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum UnifiedRow {
+    Line(DiffLine),
+    /// So viele unveränderte Zeilen eingeklappt.
+    Gap(usize),
+}
+
+/// Einspaltiger Vergleich: in jedem Änderungsblock erst alle alten, dann alle neuen Zeilen.
+/// `None`: die abweichende Mitte ist zu groß.
+pub fn unified_diff(before: &str, after: &str) -> Option<Vec<UnifiedRow>> {
+    let whole = |change, text: &str| {
+        text.split('\n').map(|l| UnifiedRow::Line(DiffLine { change, text: l.to_owned() })).collect()
+    };
+    if before.is_empty() {
+        return Some(whole(LineChange::Add, after));
+    }
+    if after.is_empty() {
+        return Some(whole(LineChange::Del, before));
+    }
+    let mut out = Vec::new();
+    let mut adds: Vec<String> = Vec::new();
+    let line = |change, text| UnifiedRow::Line(DiffLine { change, text });
+    for row in align_diff_rows(&conflict_diff(before, after)?) {
+        if let Row::Line { left, right, changed: true, start } = row {
+            if start {
+                out.extend(adds.drain(..).map(|t| line(LineChange::Add, t)));
+            }
+            out.extend(left.map(|t| line(LineChange::Del, t)));
+            adds.extend(right);
+            continue;
+        }
+        out.extend(adds.drain(..).map(|t| line(LineChange::Add, t)));
+        match row {
+            Row::Line { right, .. } => out.push(line(LineChange::Same, right.unwrap_or_default())),
+            Row::Gap(n) => out.push(UnifiedRow::Gap(n)),
+        }
+    }
+    out.extend(adds.into_iter().map(|t| line(LineChange::Add, t)));
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn einspaltiger_vergleich() {
+        let show = |a: &str, b: &str| -> String {
+            let rows = unified_diff(a, b).unwrap();
+            let row = |r: &UnifiedRow| match r {
+                UnifiedRow::Line(l) => match l.change {
+                    LineChange::Add => format!("+{}", l.text),
+                    LineChange::Del => format!("-{}", l.text),
+                    LineChange::Same => format!("={}", l.text),
+                },
+                UnifiedRow::Gap(n) => format!("~{n}"),
+            };
+            rows.iter().map(row).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(show("a\nb\nc", "a\nx\ny\nc"), "=a -b +x +y =c");
+        assert_eq!(show("a\nb", "x\ny"), "-a -b +x +y");
+        assert_eq!(show("", "x\ny"), "+x +y");
+        assert_eq!(show("x", ""), "-x");
+        assert_eq!(show("1\n2\n3\n4\n5\n6\n7\n8\n9\na", "1\n2\n3\n4\n5\n6\n7\n8\n9\nb"), "=1 =2 =3 ~3 =7 =8 =9 -a +b");
+        let long = |c: &str| vec![c; 500].join("\n");
+        assert_eq!(unified_diff(&long("a"), &long("b")), None);
+    }
 
     #[test]
     fn titel_ohne_praefix() {

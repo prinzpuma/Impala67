@@ -497,9 +497,13 @@ function assistantMsgHtml(m) {
 }
 
 function editCardHtml(m) {
-	if (m.undo) return `<div class="edit-card${m.undone ? " undone" : ""}"><div class="edit-title">${esc(m.summary || "KI-Änderungen")}</div>` +
-		`<div class="edit-actions-row"><span class="edit-subtitle">${m.undone ? "Rückgängig gemacht" : "Atomar gespeichert"}</span>` +
-		`<button class="icon-btn edit-undo" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Gesamte KI-Aktion rückgängig machen" aria-label="Rückgängig">${icon("undo")}</button></div></div>`;
+	if (m.undo) {
+		const shown = Object.values(m.undo).some((x) => Array.isArray(x) ? x.length : x);
+		return `<div class="edit-card${m.undone ? " undone" : ""}"><div class="edit-title">${esc(m.summary || "KI-Änderungen")}</div>` +
+			`<div class="edit-subtitle">${m.undone ? "Rückgängig gemacht" : "Atomar gespeichert"}</div>` +
+			`<div class="edit-actions-row">${shown ? `<button class="tonal btn-sm" data-difftoggle="${m.mid}">Änderungen anzeigen</button>` : ""}` +
+			`<button class="icon-btn edit-undo" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Gesamte KI-Aktion rückgängig machen" aria-label="Rückgängig">${icon("undo")}</button></div></div>`;
+	}
 	const title = m.pageTitle || "Unbenannt";
 	const label = m.created ? "Hat erstellt" : "Hat geändert";
 	const pgIco = pageIcon({ icon: m.after?.icon || S.pages[m.pageId]?.icon }, "file", "i-lead");
@@ -532,24 +536,34 @@ function changePageBodyHtml(beforeContent, afterContent) {
 	return '<div class="change-page-body">' + chunks.join("") + "</div>";
 }
 
+// Was sich geändert hat, samt Texten, liefert der Kern (impala_tools::change_view) – gleich für alle Versionen.
 function openChangePreview(m) {
+	const view = m && CORE.aiChanges({ undo: m.undo, before: m.before, after: m.after, pageId: m.pageId, pageTitle: m.pageTitle, created: m.created });
+	if (!view) return;
 	const o = U.takeOverlay();
-	if (!o || !m) return;
-	const before = m.before || {}, after = m.after || {};
-	const title = after.title || m.pageTitle || before.title || "Unbenannte Seite";
-	const pgIco = pageIcon({ icon: after.icon || S.pages[m.pageId]?.icon }, "file");
+	if (!o) return;
+	const { pages, sections, counts } = view;
+	const badge = (x) => `<span class="change-page-badge ${x.kind}">${esc(x.badge)}</span>`;
+	const only = pages.length === 1 && S.pages[pages[0].id] ? pages[0].id : "";
+	const pageHtml = (p) => {
+		const icn = m.after?.icon || S.pages[p.id]?.icon;
+		return `<div class="change-page-heading"><span class="change-page-icon">${pageIcon({ icon: icn }, "file")}</span><h1 class="change-page-title">${esc(p.title)}</h1>${badge(p)}</div>` +
+			(p.detail ? `<p class="hint">${esc(p.detail)}</p>` : "") + (p.contentChanged ? changePageBodyHtml(p.before, p.after) : "");
+	};
+	const sectionHtml = (s) => `<section class="change-section"><h2>${lead(s.icon)}${esc(s.title)} (${s.items.length})</h2>` +
+		s.items.map((x) => `<div class="change-item"><div><div>${esc(x.label)}</div>${x.detail ? `<small>${esc(x.detail)}</small>` : ""}</div>${badge(x)}</div>`).join("") + "</section>";
 	o.hidden = false;
 	o.classList.add("change-overlay");
 	o.innerHTML =
 		'<div class="change-page-flyout" role="dialog" aria-label="Änderungsvorschau">' +
 			UI.iconButton("x", "Schließen", { cls: "modal-x", id: "btnCloseOverlay" }) +
-			`<div class="change-page-toolbar"><span class="change-page-badge">${m.created ? "Neu" : "Geändert"} · KI</span>` +
-			`<span class="hint">${m.created ? "Seite erstellt" : "Seite geändert"}</span><span class="spacer"></span>` +
+			`<div class="change-page-toolbar"><span class="change-page-badge">KI-Änderung</span>` +
+			`<span class="hint">${esc(counts.map(([, text]) => text).join(" · "))}</span><span class="spacer"></span>` +
 			`<button type="button" class="btn-sm" data-undo="${m.mid}" ${m.undone ? "disabled" : ""}>${lead("undo")}Rückgängig</button>` +
-			(m.pageId ? `<button type="button" class="btn-sm quiet" data-openchangepage="${esc(m.pageId)}">Seite öffnen</button>` : "") + "</div>" +
-			`<article class="change-page-sheet"><div class="change-page-heading"><span class="change-page-icon">${pgIco}</span><h1 class="change-page-title">${esc(title)}</h1></div>` +
-			changePageBodyHtml(before.content, after.content) + "</article>" +
-			'<div class="change-page-legend"><span class="leg add">+ hinzugefügt</span><span class="leg del">− entfernt</span><span class="leg same">unverändert</span></div></div>';
+			(only ? `<button type="button" class="btn-sm quiet" data-openchangepage="${esc(only)}">Seite öffnen</button>` : "") + "</div>" +
+			`<article class="change-page-sheet">${pages.map(pageHtml).join("")}${sections.map(sectionHtml).join("")}</article>` +
+			(pages.some((p) => p.contentChanged)
+				? '<div class="change-page-legend"><span class="leg add">+ hinzugefügt</span><span class="leg del">− entfernt</span><span class="leg same">unverändert</span></div>' : "") + "</div>";
 	const sheet = o.querySelector(".change-page-sheet");
 	if (sheet) { U.renderMath(sheet); U.highlightCode(sheet); BUS.emit("ui:hydrate-images", sheet); }
 	// „Seite öffnen“: Vorschau schließen und navigieren. Den Hintergrund-Klick erledigt popovers.js.

@@ -2368,6 +2368,16 @@ RustBuffer uniffi_impala_ffi_fn_func_refine_options(RustCallStatus *_Nonnull out
 RustBuffer uniffi_impala_ffi_fn_func_tool_label(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_CHANGES
+RustBuffer uniffi_impala_ffi_fn_func_ai_changes(RustBuffer extra_json, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_DIFF_LINES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_DIFF_LINES
+RustBuffer uniffi_impala_ffi_fn_func_ai_diff_lines(RustBuffer before, RustBuffer after, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
 RustBuffer uniffi_impala_ffi_fn_func_ai_source_state(RustBuffer source, int8_t sync_key, RustCallStatus *_Nonnull out_status
@@ -3360,6 +3370,18 @@ uint16_t uniffi_impala_ffi_checksum_func_refine_options(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_TOOL_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_TOOL_LABEL
 uint16_t uniffi_impala_ffi_checksum_func_tool_label(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_CHANGES
+uint16_t uniffi_impala_ffi_checksum_func_ai_changes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_DIFF_LINES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_DIFF_LINES
+uint16_t uniffi_impala_ffi_checksum_func_ai_diff_lines(void
     
 );
 #endif

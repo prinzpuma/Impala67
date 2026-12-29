@@ -145,7 +145,17 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 @keyframes changeFlyIn { from { opacity: 0; transform: translateY(28px) scale(.96) } }
 .change-page-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 48px 10px 14px; border-radius: var(--radius-xl) var(--radius-xl) 0 0; background: var(--menu-bg); box-shadow: inset 0 -1px 0 var(--edge-soft) }
 .change-page-badge { padding: 3px var(--space-2); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); font-size: var(--text-2xs); font-weight: var(--weight-strong); letter-spacing: .04em; text-transform: uppercase }
+.change-page-badge.created { background: var(--success-soft); color: var(--success) }
+.change-page-badge.deleted { background: var(--danger-soft); color: var(--danger) }
 .change-page-toolbar .spacer { flex: 1 }
+.change-page-heading .change-page-badge, .change-item .change-page-badge { flex: none; margin-left: auto }
+.change-page-body + .change-page-heading, .hint + .change-page-heading, .change-page-heading + .change-page-heading { margin-top: var(--space-6) }
+.change-section { margin-top: var(--space-5) }
+.change-section:first-child { margin-top: 0 }
+.change-section h2 { margin: 0 0 var(--space-2); color: var(--text2); font-size: var(--text-sm); font-weight: var(--weight-strong) }
+.change-item { display: flex; align-items: center; gap: var(--space-3); padding: 10px var(--space-3); border-radius: var(--radius-md); overflow-wrap: anywhere }
+.change-item:nth-of-type(odd) { background: var(--surface-subtle) }
+.change-item small { color: var(--text2); font-size: var(--text-xs) }
 .change-page-sheet { flex: 1; min-height: 0; max-height: min(78dvh, 780px); padding: 28px 48px 48px; overflow-y: auto; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-dialog) }
 .change-page-heading { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 18px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--edge-soft) }
 .change-page-icon { font-size: 36px; line-height: 1 }

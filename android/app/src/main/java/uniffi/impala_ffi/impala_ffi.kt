@@ -1031,6 +1031,10 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_tool_label(
     ): Int
+    external fun uniffi_impala_ffi_checksum_func_ai_changes(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_func_ai_diff_lines(
+    ): Int
     external fun uniffi_impala_ffi_checksum_func_ai_source_state(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_ai_status(
@@ -2732,6 +2736,10 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_tool_label(`name`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_ai_changes(`extraJson`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_ai_diff_lines(`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_ai_source_state(`source`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_ai_status(`source`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`online`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: Pointer, 
@@ -3138,6 +3146,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_tool_label() and 0xFFFF) != 35268) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_func_ai_changes() and 0xFFFF) != 27574) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_func_ai_diff_lines() and 0xFFFF) != 18026) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_ai_source_state() and 0xFFFF) != 28958) {
@@ -18044,6 +18058,174 @@ public object FfiConverterTypeAiAnki: FfiConverterRustBuffer<AiAnki> {
 
 
 /**
+ * „Neu: 2“
+ */
+data class AiChangeCount (
+    var `kind`: AiChangeKind
+    , 
+    var `text`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiChangeCount: FfiConverterRustBuffer<AiChangeCount> {
+    override fun read(buf: ByteBuffer): AiChangeCount {
+        return AiChangeCount(
+            FfiConverterTypeAiChangeKind.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiChangeCount) = (
+            FfiConverterTypeAiChangeKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: AiChangeCount, buf: ByteBuffer) {
+            FfiConverterTypeAiChangeKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
+ * Karten, Stapel, Hefte …; `icon` ist ein Name aus `web/icons.svg`.
+ */
+data class AiChangeSection (
+    var `title`: kotlin.String
+    , 
+    var `icon`: kotlin.String
+    , 
+    var `items`: List<AiItemChange>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiChangeSection: FfiConverterRustBuffer<AiChangeSection> {
+    override fun read(buf: ByteBuffer): AiChangeSection {
+        return AiChangeSection(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeAiItemChange.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiChangeSection) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`icon`) +
+            FfiConverterSequenceTypeAiItemChange.allocationSize(value.`items`)
+    )
+
+    override fun write(value: AiChangeSection, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`icon`, buf)
+            FfiConverterSequenceTypeAiItemChange.write(value.`items`, buf)
+    }
+}
+
+
+
+data class AiChanges (
+    var `counts`: List<AiChangeCount>
+    , 
+    var `pages`: List<AiPageChange>
+    , 
+    var `sections`: List<AiChangeSection>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiChanges: FfiConverterRustBuffer<AiChanges> {
+    override fun read(buf: ByteBuffer): AiChanges {
+        return AiChanges(
+            FfiConverterSequenceTypeAiChangeCount.read(buf),
+            FfiConverterSequenceTypeAiPageChange.read(buf),
+            FfiConverterSequenceTypeAiChangeSection.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiChanges) = (
+            FfiConverterSequenceTypeAiChangeCount.allocationSize(value.`counts`) +
+            FfiConverterSequenceTypeAiPageChange.allocationSize(value.`pages`) +
+            FfiConverterSequenceTypeAiChangeSection.allocationSize(value.`sections`)
+    )
+
+    override fun write(value: AiChanges, buf: ByteBuffer) {
+            FfiConverterSequenceTypeAiChangeCount.write(value.`counts`, buf)
+            FfiConverterSequenceTypeAiPageChange.write(value.`pages`, buf)
+            FfiConverterSequenceTypeAiChangeSection.write(value.`sections`, buf)
+    }
+}
+
+
+
+data class AiDiffLine (
+    var `mark`: AiDiffMark
+    , 
+    var `text`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiDiffLine: FfiConverterRustBuffer<AiDiffLine> {
+    override fun read(buf: ByteBuffer): AiDiffLine {
+        return AiDiffLine(
+            FfiConverterTypeAiDiffMark.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiDiffLine) = (
+            FfiConverterTypeAiDiffMark.allocationSize(value.`mark`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: AiDiffLine, buf: ByteBuffer) {
+            FfiConverterTypeAiDiffMark.write(value.`mark`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
  * Anhang (Text- oder PDF-Datei) einer Nachricht.
  */
 data class AiFile (
@@ -18079,6 +18261,54 @@ public object FfiConverterTypeAiFile: FfiConverterRustBuffer<AiFile> {
     override fun write(value: AiFile, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterString.write(value.`content`, buf)
+    }
+}
+
+
+
+data class AiItemChange (
+    var `label`: kotlin.String
+    , 
+    var `kind`: AiChangeKind
+    , 
+    var `badge`: kotlin.String
+    , 
+    var `detail`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiItemChange: FfiConverterRustBuffer<AiItemChange> {
+    override fun read(buf: ByteBuffer): AiItemChange {
+        return AiItemChange(
+            FfiConverterString.read(buf),
+            FfiConverterTypeAiChangeKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiItemChange) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterTypeAiChangeKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`badge`) +
+            FfiConverterString.allocationSize(value.`detail`)
+    )
+
+    override fun write(value: AiItemChange, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterTypeAiChangeKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`badge`, buf)
+            FfiConverterString.write(value.`detail`, buf)
     }
 }
 
@@ -18254,6 +18484,80 @@ public object FfiConverterTypeAiOutcome: FfiConverterRustBuffer<AiOutcome> {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterOptionalUInt.write(value.`contextSent`, buf)
             FfiConverterOptionalUInt.write(value.`contextTotal`, buf)
+    }
+}
+
+
+
+/**
+ * Eine Seite; bei `content_changed` lohnt [`ai_diff_lines`] mit `before` und `after`.
+ */
+data class AiPageChange (
+    var `id`: kotlin.String
+    , 
+    var `title`: kotlin.String
+    , 
+    var `kind`: AiChangeKind
+    , 
+    var `badge`: kotlin.String
+    , 
+    /**
+     * „Verschoben · Archiviert“ oder leer.
+     */
+    var `detail`: kotlin.String
+    , 
+    var `before`: kotlin.String
+    , 
+    var `after`: kotlin.String
+    , 
+    var `contentChanged`: kotlin.Boolean
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiPageChange: FfiConverterRustBuffer<AiPageChange> {
+    override fun read(buf: ByteBuffer): AiPageChange {
+        return AiPageChange(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterTypeAiChangeKind.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiPageChange) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterTypeAiChangeKind.allocationSize(value.`kind`) +
+            FfiConverterString.allocationSize(value.`badge`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterString.allocationSize(value.`before`) +
+            FfiConverterString.allocationSize(value.`after`) +
+            FfiConverterBoolean.allocationSize(value.`contentChanged`)
+    )
+
+    override fun write(value: AiPageChange, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterTypeAiChangeKind.write(value.`kind`, buf)
+            FfiConverterString.write(value.`badge`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterString.write(value.`before`, buf)
+            FfiConverterString.write(value.`after`, buf)
+            FfiConverterBoolean.write(value.`contentChanged`, buf)
     }
 }
 
@@ -28695,6 +28999,80 @@ public object FfiConverterTypeWorkspaceInfo: FfiConverterRustBuffer<WorkspaceInf
 
 
 
+enum class AiChangeKind {
+    
+    CREATED,
+    UPDATED,
+    DELETED;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiChangeKind: FfiConverterRustBuffer<AiChangeKind> {
+    override fun read(buf: ByteBuffer) = try {
+        AiChangeKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AiChangeKind) = 4UL
+
+    override fun write(value: AiChangeKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class AiDiffMark {
+    
+    ADDED,
+    REMOVED,
+    SAME,
+    /**
+     * Eingeklappte Stelle; `text` ist der fertige Hinweis.
+     */
+    GAP;
+
+    
+
+
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiDiffMark: FfiConverterRustBuffer<AiDiffMark> {
+    override fun read(buf: ByteBuffer) = try {
+        AiDiffMark.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AiDiffMark) = 4UL
+
+    override fun write(value: AiDiffMark, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 sealed class AiFailure: kotlin.Exception() {
     
@@ -34269,6 +34647,38 @@ public object FfiConverterOptionalTypeAiAnki: FfiConverterRustBuffer<AiAnki?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAiChanges: FfiConverterRustBuffer<AiChanges?> {
+    override fun read(buf: ByteBuffer): AiChanges? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAiChanges.read(buf)
+    }
+
+    override fun allocationSize(value: AiChanges?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAiChanges.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AiChanges?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAiChanges.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAiFile: FfiConverterRustBuffer<AiFile?> {
     override fun read(buf: ByteBuffer): AiFile? {
         if (buf.get().toInt() == 0) {
@@ -35677,6 +36087,38 @@ public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<ko
 /**
  * @suppress
  */
+public object FfiConverterOptionalSequenceTypeAiDiffLine: FfiConverterRustBuffer<List<AiDiffLine>?> {
+    override fun read(buf: ByteBuffer): List<AiDiffLine>? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterSequenceTypeAiDiffLine.read(buf)
+    }
+
+    override fun allocationSize(value: List<AiDiffLine>?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterSequenceTypeAiDiffLine.allocationSize(value)
+        }
+    }
+
+    override fun write(value: List<AiDiffLine>?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterSequenceTypeAiDiffLine.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceTypeDbColumn: FfiConverterRustBuffer<List<DbColumn>?> {
     override fun read(buf: ByteBuffer): List<DbColumn>? {
         if (buf.get().toInt() == 0) {
@@ -35941,6 +36383,118 @@ public object FfiConverterSequenceString: FfiConverterRustBuffer<List<kotlin.Str
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAiChangeCount: FfiConverterRustBuffer<List<AiChangeCount>> {
+    override fun read(buf: ByteBuffer): List<AiChangeCount> {
+        val len = buf.getInt()
+        return List<AiChangeCount>(len) {
+            FfiConverterTypeAiChangeCount.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiChangeCount>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiChangeCount.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiChangeCount>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiChangeCount.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAiChangeSection: FfiConverterRustBuffer<List<AiChangeSection>> {
+    override fun read(buf: ByteBuffer): List<AiChangeSection> {
+        val len = buf.getInt()
+        return List<AiChangeSection>(len) {
+            FfiConverterTypeAiChangeSection.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiChangeSection>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiChangeSection.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiChangeSection>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiChangeSection.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAiDiffLine: FfiConverterRustBuffer<List<AiDiffLine>> {
+    override fun read(buf: ByteBuffer): List<AiDiffLine> {
+        val len = buf.getInt()
+        return List<AiDiffLine>(len) {
+            FfiConverterTypeAiDiffLine.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiDiffLine>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiDiffLine.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiDiffLine>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiDiffLine.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAiItemChange: FfiConverterRustBuffer<List<AiItemChange>> {
+    override fun read(buf: ByteBuffer): List<AiItemChange> {
+        val len = buf.getInt()
+        return List<AiItemChange>(len) {
+            FfiConverterTypeAiItemChange.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiItemChange>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiItemChange.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiItemChange>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiItemChange.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer<List<AiModel>> {
     override fun read(buf: ByteBuffer): List<AiModel> {
         val len = buf.getInt()
@@ -35959,6 +36513,34 @@ public object FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer<List<AiMod
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeAiModel.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeAiPageChange: FfiConverterRustBuffer<List<AiPageChange>> {
+    override fun read(buf: ByteBuffer): List<AiPageChange> {
+        val len = buf.getInt()
+        return List<AiPageChange>(len) {
+            FfiConverterTypeAiPageChange.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiPageChange>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiPageChange.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiPageChange>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiPageChange.write(it, buf)
         }
     }
 }
@@ -38758,6 +39340,35 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
         
         FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Was hat die KI geändert? `extra_json` sind die Zusatzfelder der Chat-Nachricht; `None`: nichts zu zeigen.
+         */ fun `aiChanges`(`extraJson`: kotlin.String): AiChanges? {
+            return FfiConverterOptionalTypeAiChanges.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_ai_changes(
+    
+        
+        FfiConverterString.lower(`extraJson`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Einspaltiger Zeilenvergleich. `None`: zu große Änderung, dann beide Fassungen untereinander zeigen.
+         */ fun `aiDiffLines`(`before`: kotlin.String, `after`: kotlin.String): List<AiDiffLine>? {
+            return FfiConverterOptionalSequenceTypeAiDiffLine.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_ai_diff_lines(
+    
+        
+        FfiConverterString.lower(`before`),
+        FfiConverterString.lower(`after`),_status)
 }
     )
     }

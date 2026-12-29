@@ -48,6 +48,8 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import org.json.JSONObject
+import uniffi.impala_ffi.AiChanges
+import uniffi.impala_ffi.aiChanges
 import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.refineOptions
 import uniffi.impala_ffi.toolLabel
@@ -223,11 +225,11 @@ fun EditCard(
 ) {
     val c = Impala.colors
     var showDiff by remember(mid, extraJson.length) { mutableStateOf(false) }
-    val changeSet by produceState<ChatChangeSet?>(initialValue = null, mid, extraJson.length) {
+    val changeSet by produceState<AiChanges?>(initialValue = null, mid, extraJson.length) {
         value = if (extraJson.length <= 2) {
             null
         } else {
-            withContext(Dispatchers.Default) { ChatChangeSet.parse(extraJson) }
+            withContext(Dispatchers.Default) { aiChanges(extraJson) }
         }
     }
     val statusText = if (undone) "Rückgängig gemacht" else "Atomar gespeichert"
