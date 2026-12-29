@@ -12,6 +12,7 @@ import { selectedShape } from "./heft-shape.js";
 import { TRAY_DOCK_PX, trayCss, toolbarHtml as buildToolbarHtml, plusPopHtml as buildPlusPopHtml, imgPopHtml } from "./heft-toolbar-ui.js";
 import { pagesGridHtml, pagesHistoryHtml, selectionSub, selectAllLabel } from "./heft-pages-ui.js";
 import { lead } from "./icons.js";
+import { S } from "./state.js";
 
 export function createHeftChrome(st, fx) {
 	let trayPos = null;
