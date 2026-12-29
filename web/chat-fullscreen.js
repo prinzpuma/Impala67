@@ -366,9 +366,7 @@ const selection = () => (S.chatSelection instanceof Set ? S.chatSelection : (S.c
 
 // Alle Spuren eines gelöschten Chats aus der Oberfläche nehmen.
 function forgetChat(id) {
-	const tabId = "chat:" + id;
-	S.tabs = S.tabs.filter((x) => x !== tabId);
-	if (S.activeTabId === tabId) { S.view = "home"; S.activeTabId = null; }
+	STATE.tabNav("close", "chat:" + id);
 	if (S.currentChatId === id) { S.chat = []; S.currentChatId = null; }
 	// War es der Seitenpanel-Chat, hätte der nächste saveSideChat() ihn wiederbelebt.
 	if (S.sideChatId === id) { S.sideChat = []; S.sideChatId = null; }

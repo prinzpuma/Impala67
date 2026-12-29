@@ -23,7 +23,6 @@ import { PERF_PROFILER } from "./performance-profiler.js";
 import { HOME_SHEETS, homeViewHtml, hydrateHome } from "./home-view.js";
 import { HOME_ARTICLE } from "./home-article.js";
 import { KNOWN_SUBJECTS } from "./fach.js";
-import { canGoBack, canGoForward } from "./nav-history.js";
 import { BACKUP } from "./backup-status.js";
 import { isConflictPage, loadPendingConflicts, openConflictResolver, resolveConflict } from "./conflict-flow.js";
 import { lernanalyseParts } from "./lernanalyse.js";
@@ -179,8 +178,8 @@ function renderMain() {
 	// Scrollstand von selbst. #blockEditor ist data-owned (Cursor/Auswahl gehören dem Editor).
 	// #pageTitle ist ein mitwachsendes <textarea>; data-pageid bindet es an seine Seite, weil
 	// „change“ beim Seitenwechsel erst nach dem Umschalten von S.currentPageId feuert.
-	const canBack = canGoBack();
-	const canFwd = canGoForward();
+	const canBack = S.canGoBack;
+	const canFwd = S.canGoForward;
 	const pageShellHtml =
 		'<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
 		'<span class="topbar-sb-nav">' +

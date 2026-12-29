@@ -62,6 +62,7 @@ mod subjects;
 mod sync;
 #[cfg(test)]
 mod sync_workflow_tests;
+mod tab_nav;
 mod telemetry;
 mod trash;
 mod ui;

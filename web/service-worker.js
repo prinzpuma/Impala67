@@ -163,7 +163,6 @@ const APP_FILES = [
 	"./sandbox.js",
 	"./tabs.js",
 	"./split-view.js",
-	"./nav-history.js",
 	"./search.js",
 	"./related-pages.js",
 	"./db-view.js",

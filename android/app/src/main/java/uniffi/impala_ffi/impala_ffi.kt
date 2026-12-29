@@ -1935,6 +1935,30 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_method_synclistener_on_sync_needed(
     ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_adopt(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_back(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_close(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_forward(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_go_home(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_jump(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_move_tab(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_open(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_open_new_tab(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_open_tab(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_refresh(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_method_tabnav_restore(
+    ): Int
     external fun uniffi_impala_ffi_checksum_method_devicezone_offset_minutes(
     ): Int
     external fun uniffi_impala_ffi_checksum_constructor_impalacore_open(
@@ -1958,6 +1982,8 @@ internal object IntegrityCheckingUniffiLib {
     external fun uniffi_impala_ffi_checksum_constructor_learningclock_new(
     ): Int
     external fun uniffi_impala_ffi_checksum_constructor_cloudsync_new(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_constructor_tabnav_new(
     ): Int
     external fun ffi_impala_ffi_uniffi_contract_version(
     ): Int
@@ -2722,6 +2748,36 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_impala_ffi_fn_method_synclistener_on_sync_needed(`ptr`: Long,uniffi_out_err: Pointer, 
     ): Unit
+    external fun uniffi_impala_ffi_fn_clone_tabnav(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_impala_ffi_fn_free_tabnav(`handle`: Long,uniffi_out_err: Pointer, 
+    ): Unit
+    external fun uniffi_impala_ffi_fn_constructor_tabnav_new(`core`: Long,uniffi_out_err: Pointer, 
+    ): Long
+    external fun uniffi_impala_ffi_fn_method_tabnav_adopt(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_back(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_close(`ptr`: Long,`tab`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_forward(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_go_home(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_jump(`ptr`: Long,`place`: Int,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_move_tab(`ptr`: Long,`tab`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_open(`ptr`: Long,`entry`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_open_new_tab(`ptr`: Long,`entry`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_open_tab(`ptr`: Long,`tab`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_refresh(`ptr`: Long,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_method_tabnav_restore(`ptr`: Long,`shown`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_clone_devicezone(`handle`: Long,uniffi_out_err: Pointer, 
     ): Long
     external fun uniffi_impala_ffi_fn_free_devicezone(`handle`: Long,uniffi_out_err: Pointer, 
@@ -4504,6 +4560,42 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_synclistener_on_sync_needed() and 0xFFFF) != 9059) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_adopt() and 0xFFFF) != 389) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_back() and 0xFFFF) != 20953) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_close() and 0xFFFF) != 58624) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_forward() and 0xFFFF) != 42301) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_go_home() and 0xFFFF) != 23375) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_jump() and 0xFFFF) != 60212) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_move_tab() and 0xFFFF) != 58289) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_open() and 0xFFFF) != 6159) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_open_new_tab() and 0xFFFF) != 32689) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_open_tab() and 0xFFFF) != 13499) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_refresh() and 0xFFFF) != 60506) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_method_tabnav_restore() and 0xFFFF) != 49703) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if ((lib.uniffi_impala_ffi_checksum_method_devicezone_offset_minutes() and 0xFFFF) != 14931) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4538,6 +4630,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_constructor_cloudsync_new() and 0xFFFF) != 8370) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_constructor_tabnav_new() and 0xFFFF) != 61042) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
 }
@@ -17673,6 +17768,511 @@ public object FfiConverterTypeSyncListener: FfiConverter<SyncListener, Long> {
 
 
 /**
+ * Tabs mit je eigenem Verlauf wie im Browser. Jeder Aufruf liefert, was danach zu zeigen ist; gespeichert wird
+ * mit [`ImpalaCore::set_ui_tabs`].
+ */
+public interface TabNavInterface {
+    
+    /**
+     * Gespeicherte Tabs eines anderen Geräts übernehmen; was hier offen ist, bleibt offen.
+     */
+    fun `adopt`(): TabState
+    
+    fun `back`(): TabState
+    
+    /**
+     * Tab schließen; war er sichtbar, rückt der Nachbar nach.
+     */
+    fun `close`(`tab`: kotlin.String): TabState
+    
+    fun `forward`(): TabState
+    
+    fun `goHome`(): TabState
+    
+    /**
+     * Zu einem Eintrag aus [`TabState::back`] oder [`TabState::forward`] springen.
+     */
+    fun `jump`(`place`: kotlin.UInt): TabState
+    
+    /**
+     * Tab an den Platz eines anderen ziehen.
+     */
+    fun `moveTab`(`tab`: kotlin.String, `to`: kotlin.String): TabState
+    
+    /**
+     * Navigation zu einem Ziel (Link, Suche, Seitenleiste).
+     */
+    fun `open`(`entry`: kotlin.String): TabState
+    
+    fun `openNewTab`(`entry`: kotlin.String): TabState
+    
+    /**
+     * Auf einen Tab getippt.
+     */
+    fun `openTab`(`tab`: kotlin.String): TabState
+    
+    /**
+     * Nach Änderungen: Tabs gelöschter Seiten und Chats schließen, Zurück/Vor neu bestimmen.
+     */
+    fun `refresh`(): TabState
+    
+    /**
+     * Start: gespeicherte Tabs holen und den aktiven zeigen. `shown` = stattdessen dieser Verlauf (Start in der
+     * Bibliothek, vom System beendete App), sonst leer.
+     */
+    fun `restore`(`shown`: List<kotlin.String>): TabState
+    
+    companion object
+}
+
+/**
+ * Tabs mit je eigenem Verlauf wie im Browser. Jeder Aufruf liefert, was danach zu zeigen ist; gespeichert wird
+ * mit [`ImpalaCore::set_ui_tabs`].
+ */
+open class TabNav: Disposable, AutoCloseable, TabNavInterface
+{
+
+    @Suppress("UNUSED_PARAMETER")
+    /**
+     * @suppress
+     */
+    constructor(withHandle: UniffiWithHandle, handle: Long) {
+        this.handle = handle
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(handle))
+    }
+
+    /**
+     * @suppress
+     *
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noHandle: NoHandle) {
+        this.handle = 0
+        this.cleanable = null
+    }
+    constructor(`core`: ImpalaCore) :
+        this(UniffiWithHandle, 
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_constructor_tabnav_new(
+    
+        
+        FfiConverterTypeImpalaCore.lower(`core`),_status)
+}
+    )
+
+    protected val handle: Long
+    protected val cleanable: UniffiCleaner.Cleanable?
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+    /**
+     * @suppress
+     */
+    @Volatile
+    public var reachabilityFenceWorkaround: Boolean = false
+
+    /**
+     * Whether the current object has been destroyed and its reference is gone in the Rust side.
+     */
+    val uniffiIsDestroyed: Boolean get() = wasDestroyed.get()
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithHandle(block: (handle: Long) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the handle being freed concurrently.
+        try {
+            return block(this.uniffiCloneHandle())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable?.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val handle: Long) : Runnable {
+        override fun run() {
+            if (handle == 0.toLong()) {
+                // Fake object created with `NoHandle`, don't try to free.
+                return;
+            }
+            uniffiRustCall { status ->
+                UniffiLib.uniffi_impala_ffi_fn_free_tabnav(handle, status)
+            }
+        }
+    }
+
+    /**
+     * @suppress
+     */
+    fun uniffiCloneHandle(): Long {
+        if (handle == 0.toLong()) {
+            throw InternalException("uniffiCloneHandle() called on NoHandle object");
+        }
+        return uniffiRustCall() { status ->
+            UniffiLib.uniffi_impala_ffi_fn_clone_tabnav(handle, status).also {
+                // We want to ensure this object isn't finalized while `handle` is "in-flight" to the Rust side of things. 
+                // However, the `java_8_compatible` flag is set, so we can't use `reachabilityFence`.
+                // Mutate a volatile variable instead, which achieves the same thing at the cost of some performance
+                reachabilityFenceWorkaround = !reachabilityFenceWorkaround
+            }
+        }
+    }
+
+    
+    /**
+     * Gespeicherte Tabs eines anderen Geräts übernehmen; was hier offen ist, bleibt offen.
+     */override fun `adopt`(): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_adopt(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `back`(): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_back(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tab schließen; war er sichtbar, rückt der Nachbar nach.
+     */override fun `close`(`tab`: kotlin.String): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_close(
+        it,
+        
+        FfiConverterString.lower(`tab`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `forward`(): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_forward(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    override fun `goHome`(): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_go_home(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Zu einem Eintrag aus [`TabState::back`] oder [`TabState::forward`] springen.
+     */override fun `jump`(`place`: kotlin.UInt): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_jump(
+        it,
+        
+        FfiConverterUInt.lower(`place`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tab an den Platz eines anderen ziehen.
+     */override fun `moveTab`(`tab`: kotlin.String, `to`: kotlin.String): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_move_tab(
+        it,
+        
+        FfiConverterString.lower(`tab`),
+        FfiConverterString.lower(`to`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Navigation zu einem Ziel (Link, Suche, Seitenleiste).
+     */override fun `open`(`entry`: kotlin.String): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_open(
+        it,
+        
+        FfiConverterString.lower(`entry`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `openNewTab`(`entry`: kotlin.String): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_open_new_tab(
+        it,
+        
+        FfiConverterString.lower(`entry`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Auf einen Tab getippt.
+     */override fun `openTab`(`tab`: kotlin.String): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_open_tab(
+        it,
+        
+        FfiConverterString.lower(`tab`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Nach Änderungen: Tabs gelöschter Seiten und Chats schließen, Zurück/Vor neu bestimmen.
+     */override fun `refresh`(): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_refresh(
+        it,
+        _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Start: gespeicherte Tabs holen und den aktiven zeigen. `shown` = stattdessen dieser Verlauf (Start in der
+     * Bibliothek, vom System beendete App), sonst leer.
+     */override fun `restore`(`shown`: List<kotlin.String>): TabState {
+            return FfiConverterTypeTabState.lift(
+    callWithHandle {
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_method_tabnav_restore(
+        it,
+        
+        FfiConverterSequenceString.lower(`shown`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+
+
+    
+    
+    /**
+     * @suppress
+     */
+    companion object
+    
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTabNav: FfiConverter<TabNav, Long> {
+    override fun lower(value: TabNav): Long {
+        return value.uniffiCloneHandle()
+    }
+
+    override fun lift(value: Long): TabNav {
+        return TabNav(UniffiWithHandle, value)
+    }
+
+    override fun read(buf: ByteBuffer): TabNav {
+        return lift(buf.getLong())
+    }
+
+    override fun allocationSize(value: TabNav) = 8UL
+
+    override fun write(value: TabNav, buf: ByteBuffer) {
+        buf.putLong(lower(value))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a handle
+// to the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque handle to the underlying Rust struct.
+//     Method calls need to read this handle from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its handle should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the handle, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the handle, but is interrupted
+//      before it can pass the handle over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read handle value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * Texte zu Vektoren: von der Plattform geliefert (ONNX Runtime Mobile, Core ML …). Wird vom
  * Hintergrund-Thread der Suche aufgerufen; kleine Stapel (höchstens 4 Texte).
  */
@@ -28694,6 +29294,110 @@ public object FfiConverterTypeSyncUiView: FfiConverterRustBuffer<SyncUiView> {
 
 
 
+/**
+ * Was die Oberfläche zeigt. Ziele sind `home`, `chat:<id>`, `view:<name>` (Ansicht ohne Tab), `step:<name>`
+ * (Zwischenschritt im Verlauf des Tabs) oder eine Seiten-ID.
+ */
+data class TabState (
+    var `tabs`: List<kotlin.String>
+    , 
+    /**
+     * Markierter Tab, `None` auf der Startseite und in Ansichten ohne Tab.
+     */
+    var `active`: kotlin.String?
+    , 
+    var `current`: kotlin.String
+    , 
+    /**
+     * Schritte zurück, der nächste zuerst; der letzte ist immer die Startseite.
+     */
+    var `back`: List<TabStep>
+    , 
+    var `forward`: List<TabStep>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTabState: FfiConverterRustBuffer<TabState> {
+    override fun read(buf: ByteBuffer): TabState {
+        return TabState(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeTabStep.read(buf),
+            FfiConverterSequenceTypeTabStep.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TabState) = (
+            FfiConverterSequenceString.allocationSize(value.`tabs`) +
+            FfiConverterOptionalString.allocationSize(value.`active`) +
+            FfiConverterString.allocationSize(value.`current`) +
+            FfiConverterSequenceTypeTabStep.allocationSize(value.`back`) +
+            FfiConverterSequenceTypeTabStep.allocationSize(value.`forward`)
+    )
+
+    override fun write(value: TabState, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`tabs`, buf)
+            FfiConverterOptionalString.write(value.`active`, buf)
+            FfiConverterString.write(value.`current`, buf)
+            FfiConverterSequenceTypeTabStep.write(value.`back`, buf)
+            FfiConverterSequenceTypeTabStep.write(value.`forward`, buf)
+    }
+}
+
+
+
+/**
+ * Möglicher Schritt zurück oder vor: Platz im Verlauf (für [`TabNav::jump`]) und Ziel.
+ */
+data class TabStep (
+    var `place`: kotlin.UInt
+    , 
+    var `entry`: kotlin.String
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTabStep: FfiConverterRustBuffer<TabStep> {
+    override fun read(buf: ByteBuffer): TabStep {
+        return TabStep(
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TabStep) = (
+            FfiConverterUInt.allocationSize(value.`place`) +
+            FfiConverterString.allocationSize(value.`entry`)
+    )
+
+    override fun write(value: TabStep, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`place`, buf)
+            FfiConverterString.write(value.`entry`, buf)
+    }
+}
+
+
+
 data class TimeSegment (
     var `startedAt`: kotlin.String
     , 
@@ -38837,6 +39541,34 @@ public object FfiConverterSequenceTypeSubjectRow: FfiConverterRustBuffer<List<Su
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeSubjectRow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTabStep: FfiConverterRustBuffer<List<TabStep>> {
+    override fun read(buf: ByteBuffer): List<TabStep> {
+        val len = buf.getInt()
+        return List<TabStep>(len) {
+            FfiConverterTypeTabStep.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TabStep>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTabStep.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TabStep>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTabStep.write(it, buf)
         }
     }
 }

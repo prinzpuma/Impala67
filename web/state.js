@@ -38,8 +38,8 @@ export const S = {
 	attachTarget: "side", // zuletzt geöffneter Datei-Dialog; Zuordnung erst nach Dateiauswahl
 	settingsSection: "general",
 	sidebarMode: "files", // "files" | "chats"
-	navHistory: [],
-	navIndex: -1,
+	canGoBack: false, // Zurück/Vor-Knöpfe; den Verlauf je Tab führt der Kern (STATE.tabNav)
+	canGoForward: false,
 	aiThinkingDraft: "",
 	thinkingLiveExpanded: false,
 	pdfOpen: true,
@@ -179,44 +179,35 @@ export const STATE = (() => {
 		if (touched.chatSessions) _chatRev++;
 		if (touched.heft) _heftMeta.delete(touched.heft);
 		if (touched.blob) _heftMeta.clear();
-		if (touched.closedPages) closePageTabs(touched.closedPages);
+		if (touched.closedPages || touched.chatSessions) closeGoneTabs(touched.closedPages);
 		// Eigene Tab-Events sichern nur, was die Oberfläche schon zeigt (tabs.js).
-		if (touched.tabs && meta?.remote) adoptTabs();
+		if (touched.tabs && meta?.remote) tabNav("adopt");
 		if (!_loading) emitDomainEvents(ev, meta);
 	}
 
-	// Gespeicherte Tabs (uiTabsSet) in die Oberfläche übernehmen. Den aktiven Tab gibt nur der Start vor:
-	// Danach bleibt offen, was hier gerade offen ist, auch wenn ein anderes Gerät den Tab wechselt oder
-	// schließt. Sonst war ein anderer Tab markiert als angezeigt, und der nächste Klick ersetzte ihn.
-	let _tabsLoaded = false;
-	function adoptTabs() {
-		const t = parse(M.tabs());
-		const before = S.tabs || [];
+	// Offene Tabs und Zurück/Vor führt der Kern (impala_model::tab_nav), gleich für alle Versionen; `S` hält nur,
+	// was die Oberfläche davon zeichnet. Aktionen: core/impala-wasm/src/tab_nav.rs. Wechselt dabei das Angezeigte
+	// (Tab geschlossen, Seite anderswo gelöscht), zeigt es tabs.js über „tabs:show“.
+	let _shownEntry = "home";
+	function tabNav(action, target) {
+		const t = parse(M.tabNav(action, target));
 		S.tabs = t.tabs;
-		if (!_tabsLoaded) {
-			_tabsLoaded = true;
-			S.activeTabId = t.activeTabId;
-			return;
+		S.activeTabId = t.active;
+		S.canGoBack = t.back;
+		S.canGoForward = t.forward;
+		if (t.current !== _shownEntry) {
+			_shownEntry = t.current;
+			BUS.emit("tabs:show", t.current);
 		}
-		const own = S.activeTabId;
-		if (!own || S.tabs.includes(own)) return;
-		if (String(own).startsWith("chat:") || (S.pages[own] && !S.pages[own].trashed)) {
-			S.tabs.splice(Math.max(before.indexOf(own), 0), 0, own);
-		} else {
-			S.activeTabId = null;
-		}
+		return t;
 	}
 
-	// Entfernte Seiten: Tabs und offene Ansicht schließen (gespeicherte Tabs schließt der Kern).
-	function closePageTabs(list) {
-		const gone = new Set(list || []);
-		if (!gone.size) return;
-		S.tabs = (S.tabs || []).filter((id) => !gone.has(id));
-		if (gone.has(S.activeTabId)) S.activeTabId = null;
-		if (gone.has(S.currentPageId)) {
-			S.currentPageId = null;
-			if (S.view === "page") S.view = "home";
-		}
+	// Entfernte und archivierte Seiten, gelöschte Chats: Tabs und offene Ansicht schließen (gespeicherte Tabs
+	// schließt der Kern).
+	function closeGoneTabs(pages) {
+		if (pages?.includes(S.currentPageId)) S.currentPageId = null;
+		for (const id of pages || []) if (S.tabs.includes(id)) tabNav("close", id);
+		tabNav("closeMissing");
 	}
 
 	// Vektoren liegen bewusst außerhalb des Event-Logs; beim endgültigen Löschen müssen sie mit weg.
@@ -452,7 +443,7 @@ export const STATE = (() => {
 			VIEWS.reset();
 			_pageRev++; _cardRev++; _learningRev++; _chatRev++; _stateRevision++;
 			_pageMemo.clear(); _cardMemo.clear(); _heftMeta.clear();
-			adoptTabs();
+			tabNav("adopt");
 			_loading = false;
 			registerHeftBlobPolicy();
 			const queued = _queuedRemoteEvents;
@@ -894,7 +885,7 @@ export const STATE = (() => {
 	const homeRecall = () => cardMemo("recall|" + U.dayKey(), () => M.homeRecall(Date.now()));
 
 	return {
-		onChange: null, dispatch, dispatchBuilt, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
+		onChange: null, tabNav, dispatch, dispatchBuilt, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftText, heftHeads, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,

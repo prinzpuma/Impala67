@@ -2332,6 +2332,81 @@ void uniffi_impala_ffi_fn_method_synclistener_on_progress(uint64_t ptr, RustBuff
 void uniffi_impala_ffi_fn_method_synclistener_on_sync_needed(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_TABNAV
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_TABNAV
+uint64_t uniffi_impala_ffi_fn_clone_tabnav(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_TABNAV
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_TABNAV
+void uniffi_impala_ffi_fn_free_tabnav(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_TABNAV_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_TABNAV_NEW
+uint64_t uniffi_impala_ffi_fn_constructor_tabnav_new(uint64_t core, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_ADOPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_ADOPT
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_adopt(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_BACK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_BACK
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_back(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_CLOSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_CLOSE
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_close(uint64_t ptr, RustBuffer tab, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_FORWARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_FORWARD
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_forward(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_GO_HOME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_GO_HOME
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_go_home(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_JUMP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_JUMP
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_jump(uint64_t ptr, uint32_t place, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_MOVE_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_MOVE_TAB
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_move_tab(uint64_t ptr, RustBuffer tab, RustBuffer to, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_open(uint64_t ptr, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN_NEW_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN_NEW_TAB
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_open_new_tab(uint64_t ptr, RustBuffer entry, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_OPEN_TAB
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_open_tab(uint64_t ptr, RustBuffer tab, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_REFRESH
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_refresh(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_RESTORE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TABNAV_RESTORE
+RustBuffer uniffi_impala_ffi_fn_method_tabnav_restore(uint64_t ptr, RustBuffer shown, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_DEVICEZONE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_DEVICEZONE
 uint64_t uniffi_impala_ffi_fn_clone_devicezone(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -6085,6 +6160,78 @@ uint16_t uniffi_impala_ffi_checksum_method_synclistener_on_sync_needed(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_ADOPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_ADOPT
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_adopt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_BACK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_BACK
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_back(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_CLOSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_CLOSE
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_close(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_FORWARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_FORWARD
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_forward(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_GO_HOME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_GO_HOME
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_go_home(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_JUMP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_JUMP
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_jump(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_MOVE_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_MOVE_TAB
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_move_tab(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_open(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN_NEW_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN_NEW_TAB
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_open_new_tab(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN_TAB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_OPEN_TAB
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_open_tab(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_REFRESH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_REFRESH
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_refresh(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_RESTORE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_TABNAV_RESTORE
+uint16_t uniffi_impala_ffi_checksum_method_tabnav_restore(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DEVICEZONE_OFFSET_MINUTES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DEVICEZONE_OFFSET_MINUTES
 uint16_t uniffi_impala_ffi_checksum_method_devicezone_offset_minutes(void
@@ -6154,6 +6301,12 @@ uint16_t uniffi_impala_ffi_checksum_constructor_learningclock_new(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_CLOUDSYNC_NEW
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_CLOUDSYNC_NEW
 uint16_t uniffi_impala_ffi_checksum_constructor_cloudsync_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_TABNAV_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_TABNAV_NEW
+uint16_t uniffi_impala_ffi_checksum_constructor_tabnav_new(void
     
 );
 #endif

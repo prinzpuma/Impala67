@@ -286,6 +286,7 @@ pub struct ModelCore {
     pub(crate) m: Model,
     pub(crate) search: NoteSearch,
     pub(crate) day_totals: DayTotals,
+    pub(crate) nav: impala_model::tab_nav::TabNav,
     load: Option<Prefetched>,
 }
 
@@ -299,7 +300,13 @@ impl Default for ModelCore {
 impl ModelCore {
     #[wasm_bindgen(constructor)]
     pub fn new() -> ModelCore {
-        ModelCore { m: Model::new(), search: NoteSearch::new(), day_totals: DayTotals::default(), load: None }
+        ModelCore {
+            m: Model::new(),
+            search: NoteSearch::new(),
+            day_totals: DayTotals::default(),
+            nav: Default::default(),
+            load: None,
+        }
     }
 
     // ---- Start ---------------------------------------------------------------------------
@@ -689,12 +696,6 @@ impl ModelCore {
 
     pub fn telemetry(&self) -> String {
         text(&self.m.state().telemetry)
-    }
-
-    /// `{ tabs, activeTabId }` wie gespeichert.
-    pub fn tabs(&self) -> String {
-        let s = self.m.state();
-        json!({ "tabs": s.tabs, "activeTabId": s.active_tab_id }).to_string()
     }
 
     // ---- Hefte ------------------------------------------------------------------------------

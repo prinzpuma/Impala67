@@ -188,7 +188,7 @@ internal fun ReorderableTabs(nav: ShellNav, horizontal: Boolean = true, chip: @C
                             val other = nav.tabs.getOrNull(j) ?: return@detectDragGesturesAfterLongPress
                             val size = (sizes[other] ?: return@detectDragGesturesAfterLongPress) + gap
                             if (kotlin.math.abs(shift) > size / 2) {
-                                nav.moveTab(i, j)
+                                nav.moveTab(tab, other)
                                 shift -= if (shift > 0) size else -size
                             }
                         },

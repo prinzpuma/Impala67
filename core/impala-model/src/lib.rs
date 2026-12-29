@@ -40,6 +40,7 @@ pub mod stats_text;
 pub mod study;
 pub mod study_log;
 pub mod subjects;
+pub mod tab_nav;
 pub mod tree;
 pub mod types;
 pub mod view;

@@ -6,17 +6,13 @@ import { CHATS } from "./chats.js";
 import { BUS } from "./event-bus.js";
 import { POPOVERS } from "./popovers.js";
 import { U } from "./util.js";
-import {
-	HOME, viewEntry, viewNameOf, navState, navSeqOf,
-	activeHistory, getActiveSlot, syncState, ensureTabHistory,
-	setActiveSlot, moveTabHistory, deleteTabHistory,
-	resetHomeHistory, resetAllHistories, pushToHistory,
-	createInheritedTabHistory, displayedEntry,
-	prevValidIndex, nextValidIndex, canGoBack, canGoForward
-} from "./nav-history.js";
+
+// tabs.js — Tabs und Zurück/Vor in der Oberfläche. Welcher Tab offen ist und was in seinem Verlauf steht, regelt
+// der Kern (STATE.tabNav). Ziele: "home", Seiten-ID, "chat:<id>" oder "view:<name>" für Ansichten ohne Tab
+// (Bibliothek, Papierkorb, Zeitstrahl, Noten, Karteikarten).
+const VIEW_PREFIX = "view:";
 
 const render = (...args) => BUS.emit("ui:render", args[0]);
-const renderTabs = () => BUS.emit("ui:render-tabs");
 
 // Der Tab-Arbeitsbereich wird als kleiner Snapshot gespeichert: Reihenfolge
 // und aktiver Tab gehören zusammen. Chats sind jetzt Event-Log-/Drive-synchronisiert
@@ -55,40 +51,13 @@ function saveSessionNow() {
 		.catch((e) => { savedKey = null; throw e; });
 }
 
-function dropEvictedTab() {
-	while (S.tabs.length > 12) {
-		const evicted = S.tabs.shift();
-		deleteTabHistory(evicted);
-	}
-}
-
-// Gibt zurück, wie der Tab aktiviert wurde: "existing" | "new" | "replaced" (+ oldId).
-function activateTab(pageId, { newTab = false } = {}) {
-	const existingIdx = S.tabs.indexOf(pageId);
-	const activeIdx = S.activeTabId != null ? S.tabs.indexOf(S.activeTabId) : -1;
-
-	if (existingIdx !== -1 && !newTab) {
-		S.activeTabId = pageId;
-		return { mode: "existing" };
-	}
-	if (newTab || activeIdx === -1 || !S.tabs.length) {
-		if (existingIdx === -1) {
-			S.tabs.push(pageId);
-			dropEvictedTab();
-		}
-		S.activeTabId = pageId;
-		return { mode: existingIdx === -1 ? "new" : "existing" };
-	}
-	const oldId = S.tabs[activeIdx];
-	S.tabs[activeIdx] = pageId;
-	S.tabs = S.tabs.filter((id, i) => id !== pageId || i === activeIdx);
-	S.activeTabId = pageId;
-	return { mode: "replaced", oldId };
-}
-
 // ---------- Browser-Verlauf: Browser-Zurück/Vor steuert den aktiven Tab ----------
 const hasHistory = () => typeof window !== "undefined" && Boolean(window.history);
 let browserSeq = 0;
+// Kennung dieses Seitenaufrufs: Verlaufseinträge eines früheren Ladens (Reload) gelten als fremd.
+const SID = Math.random().toString(36).slice(2);
+const navState = (seq) => ({ impalaNav: true, sid: SID, seq });
+const navSeqOf = (state) => (state && state.sid === SID && Number.isInteger(state.seq) ? state.seq : null);
 
 function pushBrowserEntry() {
 	if (!hasHistory()) return;
@@ -107,25 +76,36 @@ function onPopState(e) {
 	if (seq != null) {
 		const dir = seq - browserSeq;
 		browserSeq = seq;
-		if (dir < 0) {
-			if (canGoBack()) stepHistory(prevValidIndex());
-		} else if (dir > 0) {
-			if (canGoForward()) stepHistory(nextValidIndex());
-		}
+		if (dir < 0) navBack();
+		else if (dir > 0) navForward();
 		return;
 	}
 	// Fremder Eintrag vor unserer Sitzung: solange der aktive Tab noch Zurück-Verlauf hat,
 	// innerhalb der App zurückgehen statt die PWA zu verlassen.
-	if (canGoBack()) {
-		stepHistory(prevValidIndex());
+	if (S.canGoBack) {
+		navBack();
 		pushBrowserEntry();
 	}
 }
 
 if (typeof window !== "undefined") window.addEventListener("popstate", onPopState);
 
-// ---------- Ansichts-Wechsel für Verlaufsschritte (ohne Verlauf zu verändern) ----------
-function applyPageState(pageId) {
+// ---------- Angezeigtes Ziel in S übernehmen (ohne zu zeichnen) ----------
+function showEntry(entry) {
+	if (entry === "home") {
+		S.view = "home";
+		S.sidebarMode = "files";
+		S.currentPageId = null;
+	} else if (entry.startsWith(VIEW_PREFIX)) {
+		S.view = entry.slice(VIEW_PREFIX.length);
+		S.sidebarMode = "files";
+	} else {
+		showPage(entry);
+	}
+}
+BUS.on("tabs:show", showEntry);
+
+function showPage(pageId) {
 	if (S.highlightedPageId && S.highlightedPageId !== pageId) {
 		S.highlightedPageId = null;
 		S.highlightedDiff = null;
@@ -137,163 +117,42 @@ function applyPageState(pageId) {
 		S.view = "chat";
 		S.sidebarMode = "chats";
 		if (S.sideChatId === chatId) { S.sideChat = []; S.sideChatId = null; }
-		return true;
+		return;
 	}
 	const pg = S.pages[pageId];
-	if (!pg) return false;
+	if (!pg) return;
 	S.currentPageId = pageId;
 	S.sideContextOff = null;
 	S.currentWorkspaceId = pg.workspaceId || "default";
 	S.view = "page";
 	S.sidebarMode = "files";
-	return true;
 }
 
-function stepHistory(targetIdx) {
-	const h = activeHistory();
-	if (targetIdx < 0 || targetIdx >= h.entries.length) return;
-	h.index = targetIdx;
-	syncState();
-	const id = h.entries[targetIdx];
-
-	if (id === HOME) {
-		// Tab bleibt offen in S.tabs; activeSlot bleibt erhalten, damit „Vor“ zurückführt.
-		showHome();
-		return;
-	}
-	const vn = viewNameOf(id);
-	if (vn) {
-		S.view = vn;
-		S.sidebarMode = "files";
-		S.activeTabId = null;
-		POPOVERS.blurActive();
-		render();
-		return;
-	}
-	if (!applyPageState(id)) return;
-	// Im aktiven Tab-Slot den Tab-Chip auf die Zielseite zurückstellen (falls nicht schon woanders offen).
-	const slot = getActiveSlot();
-	if (slot && slot !== id) {
-		const slotIdx = S.tabs.indexOf(slot);
-		if (slotIdx !== -1 && !S.tabs.includes(id)) {
-			S.tabs[slotIdx] = id;
-			moveTabHistory(slot, id);
-		}
-	}
-	if (!S.tabs.includes(id)) {
-		S.tabs.push(id);
-		dropEvictedTab();
-	}
-	S.activeTabId = id;
+// Eine Aktion ausführen, zeigen und speichern.
+function go(action, target) {
+	const { step, current } = STATE.tabNav(action, target);
+	// Auch ohne Wechsel: Wer die offene Seite nochmals öffnet, will ihren Arbeitsbereich und die Seitenliste sehen.
+	showEntry(current);
+	if (step) pushBrowserEntry();
 	saveSessionSoon();
 	POPOVERS.blurActive();
 	render();
 }
 
-// ---------- Zentrale Navigation: tabspezifischer Verlauf, Home immer am Ende ----------
-export function openPage(pageId, opts) {
-	opts = opts || {};
-	const fromEntry = displayedEntry();
-	const fromNonTab = viewNameOf(fromEntry) !== null;
-	const sourceHist = fromNonTab ? activeHistory() : null;
-
-	if (!applyPageState(pageId)) return;
-
-	if (opts.switchTab) {
-		if (!S.tabs.includes(pageId)) {
-			S.tabs.push(pageId);
-			dropEvictedTab();
-		}
-		S.activeTabId = pageId;
-		const h = ensureTabHistory(pageId);
-		// Falls der Tab zuletzt per „Zurück“ auf Home/Bibliothek stand, stellt ein Klick auf
-		// den Tab-Chip wieder die Seite dieses Tabs als aktiven Punkt im Verlauf ein.
-		if (h.entries[h.index] !== pageId) {
-			const idx = h.entries.lastIndexOf(pageId);
-			if (idx !== -1) h.index = idx;
-			else pushToHistory(h, pageId);
-		}
-		setActiveSlot(pageId);
-		if (!opts.restoreSession) saveSessionSoon();
-		POPOVERS.blurActive();
-		render();
-		return;
-	}
-
-	const res = activateTab(pageId, opts);
-
-	if (opts.restoreSession) {
-		ensureTabHistory(pageId);
-		setActiveSlot(pageId);
-	} else if (!opts.skipHistory) {
-		let pushed = false;
-		if (res.mode === "replaced") {
-			moveTabHistory(res.oldId, pageId);
-			pushed = pushToHistory(ensureTabHistory(pageId), pageId);
-			setActiveSlot(pageId);
-		} else if (res.mode === "new") {
-			if (fromNonTab && sourceHist && !opts.newTab) {
-				createInheritedTabHistory(pageId, sourceHist);
-			} else {
-				ensureTabHistory(pageId);
-				setActiveSlot(pageId);
-			}
-			pushed = true;
-		} else {
-			// Bereits in einem Tab offen: zu diesem Tab wechseln.
-			const h = ensureTabHistory(pageId);
-			if (fromNonTab) {
-				// Aus Bibliothek/Papierkorb/… auf einen bereits offenen Tab geklickt:
-				// Herkunft direkt vor die Zielseite setzen (ohne die Zielseite zu doppeln).
-				if (h.entries[h.index] === pageId && h.entries[h.index - 1] !== fromEntry) {
-					h.entries = h.entries.slice(0, h.index);
-					h.index = Math.max(h.entries.length - 1, 0);
-					pushToHistory(h, fromEntry);
-					pushed = pushToHistory(h, pageId) || true;
-				} else if (h.entries[h.index] !== pageId) {
-					if (h.entries[h.index] !== fromEntry) pushToHistory(h, fromEntry);
-					pushed = pushToHistory(h, pageId) || true;
-				}
-			} else if (h.entries[h.index] !== pageId) {
-				const idx = h.entries.lastIndexOf(pageId);
-				if (idx !== -1) h.index = idx;
-				else pushed = pushToHistory(h, pageId);
-			}
-			setActiveSlot(pageId);
-		}
-		if (pushed) pushBrowserEntry();
-	}
-
-	if (!opts.restoreSession) saveSessionSoon();
-	POPOVERS.blurActive();
-	render();
+// ---------- Zentrale Navigation ----------
+/** `newTab`: in neuem Tab öffnen; `switchTab`: auf einen Tab der Leiste geklickt. */
+export function openPage(pageId, { newTab = false, switchTab = false } = {}) {
+	if (!String(pageId).startsWith("chat:") && !S.pages[pageId]) return;
+	go(switchTab ? "openTab" : newTab ? "openNew" : "open", pageId);
 }
 
 // Ansichten ohne Tab-Chip (Bibliothek, Papierkorb, Zeitstrahl, Noten, Karteikarten) als reguläre Verlaufsziele.
-export function openView(viewName, opts) {
-	opts = opts || {};
-	const entry = viewEntry(viewName);
-	S.view = viewName;
-	S.sidebarMode = "files";
-	S.activeTabId = null;
+export function openView(viewName, { libMode, resetFolder = true } = {}) {
 	if (viewName === "library") {
-		if (opts.libMode) S.libMode = opts.libMode;
-		if (opts.resetFolder !== false) S.libFolder = null;
+		if (libMode) S.libMode = libMode;
+		if (resetFolder) S.libFolder = null;
 	}
-	if (!opts.skipHistory) {
-		let pushed = false;
-		if (getActiveSlot() != null) {
-			// Aus einem offenen Tab in Bibliothek/Papierkorb/… gewechselt: Tab bleibt unberührt,
-			// neuer Pfad beginnt sauber bei [HOME, view].
-			resetHomeHistory(entry);
-			pushed = true;
-		} else {
-			pushed = pushToHistory(activeHistory(), entry);
-		}
-		if (pushed) pushBrowserEntry();
-	}
-	POPOVERS.blurActive();
-	render();
+	go("open", VIEW_PREFIX + viewName);
 }
 
 // Plus in der Tab-Leiste: neuen Tab mit der aktuellen Seite (oder Home-Seite) öffnen.
@@ -307,8 +166,7 @@ export function openNewTab(pageId) {
 }
 
 export async function closeTab(pageId) {
-	const idx = S.tabs.indexOf(pageId);
-	if (idx === -1) return;
+	if (!S.tabs.includes(pageId)) return;
 	if (pageId.startsWith("chat:")) {
 		const chatId = pageId.slice(5);
 		const isActiveChat = S.currentChatId === chatId;
@@ -322,81 +180,33 @@ export async function closeTab(pageId) {
 			if (!(await U.confirm(msg, { title: "Chat schließen", ok: "Schließen", danger: true }))) return;
 		}
 	}
-	const i = S.tabs.indexOf(pageId);
-	if (i === -1) return;
-	const wasActive = S.activeTabId === pageId || getActiveSlot() === pageId;
-	S.tabs.splice(i, 1);
-	deleteTabHistory(pageId);
+	const shown = S.activeTabId === pageId;
+	STATE.tabNav("close", pageId); // den Nachbarn zeigt „tabs:show“
 	saveSessionSoon();
-	if (wasActive && S.activeTabId === pageId) {
-		const next = S.tabs[i] || S.tabs[i - 1] || null;
-		if (next) {
-			openPage(next, { switchTab: true });
-		} else {
-			resetHomeHistory();
-			showHome();
-		}
-	} else {
-		renderTabs();
-	}
-}
-
-// Die Home-Übersicht ist immer das feste Ende von „Zurück“ (Index 0).
-function showHome() {
-	S.view = "home";
-	S.sidebarMode = "files";
-	S.currentPageId = null;
-	S.activeTabId = null;
+	if (!shown) { BUS.emit("ui:render-tabs"); return; }
 	POPOVERS.blurActive();
 	render();
 }
 
-export function openHomeOverview() {
-	resetHomeHistory();
-	showHome();
-}
-
-export function navBack() {
-	const prev = prevValidIndex();
-	if (prev === -1) return;
-	stepHistory(prev);
-}
-
-export function navForward() {
-	const next = nextValidIndex();
-	if (next === -1) return;
-	stepHistory(next);
-}
+export const openHomeOverview = () => go("home");
+export const navBack = () => { if (S.canGoBack) go("back"); };
+export const navForward = () => { if (S.canGoForward) go("forward"); };
 
 // Wird nach STATE.load() aufgerufen. Ungültige/gelöschte Seiten und Chats werden
 // ignoriert; die letzte gültige aktive Ansicht ist anschließend direkt geöffnet.
-export async function restoreSession() {
-	markSessionSaved();
-	const tabs = syncableTabs();
-	const active = tabs.includes(S.activeTabId) ? S.activeTabId : (tabs[tabs.length - 1] || null);
-	if (tabs.length !== S.tabs.length || active !== S.activeTabId) {
-		S.tabs = tabs;
-		S.activeTabId = active;
-		await saveSessionNow();
-	}
-	resetBrowserEntry();
+export function restoreSession() {
 	// Geräte-Einstellung „In der Heft-Bibliothek starten“: Tabs bleiben offen, angezeigt wird das Regal.
 	let startLibrary = false;
 	try { startLibrary = localStorage.getItem("impala67StartLibrary") === "on"; } catch { /* ignore */ }
 	if (startLibrary) {
-		resetAllHistories(S.tabs, viewEntry("library"));
-		S.view = "library";
 		S.libMode = "hefte";
 		S.libFolder = null;
-		S.activeTabId = null;
-		pushBrowserEntry();
-		return;
 	}
-	resetAllHistories(S.tabs);
-	if (active) {
-		openPage(active, { restoreSession: true });
-		pushBrowserEntry();
-	}
+	const { current } = STATE.tabNav("restore", startLibrary ? VIEW_PREFIX + "library" : "");
+	markSessionSaved();
+	resetBrowserEntry();
+	showEntry(current);
+	if (current !== "home") pushBrowserEntry();
 }
 
 // Beim Hintergrundwechsel/Minimieren/Schließen sofort synchron speichern (Best Practice für PWA)
@@ -417,8 +227,6 @@ export const TABS = {
 	closeTab,
 	navBack,
 	navForward,
-	canGoBack,
-	canGoForward,
 	openHomeOverview,
 	restoreSession
 };

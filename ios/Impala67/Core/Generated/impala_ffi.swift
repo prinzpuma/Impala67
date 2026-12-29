@@ -9681,6 +9681,319 @@ public func FfiConverterTypeSyncListener_lift(_ handle: UInt64) throws -> SyncLi
 
 
 /**
+ * Tabs mit je eigenem Verlauf wie im Browser. Jeder Aufruf liefert, was danach zu zeigen ist; gespeichert wird
+ * mit [`ImpalaCore::set_ui_tabs`].
+ */
+public protocol TabNavProtocol: AnyObject, Sendable {
+    
+    /**
+     * Gespeicherte Tabs eines anderen Geräts übernehmen; was hier offen ist, bleibt offen.
+     */
+    func adopt()  -> TabState
+    
+    func back()  -> TabState
+    
+    /**
+     * Tab schließen; war er sichtbar, rückt der Nachbar nach.
+     */
+    func close(tab: String)  -> TabState
+    
+    func forward()  -> TabState
+    
+    func goHome()  -> TabState
+    
+    /**
+     * Zu einem Eintrag aus [`TabState::back`] oder [`TabState::forward`] springen.
+     */
+    func jump(place: UInt32)  -> TabState
+    
+    /**
+     * Tab an den Platz eines anderen ziehen.
+     */
+    func moveTab(tab: String, to: String)  -> TabState
+    
+    /**
+     * Navigation zu einem Ziel (Link, Suche, Seitenleiste).
+     */
+    func `open`(entry: String)  -> TabState
+    
+    func openNewTab(entry: String)  -> TabState
+    
+    /**
+     * Auf einen Tab getippt.
+     */
+    func openTab(tab: String)  -> TabState
+    
+    /**
+     * Nach Änderungen: Tabs gelöschter Seiten und Chats schließen, Zurück/Vor neu bestimmen.
+     */
+    func refresh()  -> TabState
+    
+    /**
+     * Start: gespeicherte Tabs holen und den aktiven zeigen. `shown` = stattdessen dieser Verlauf (Start in der
+     * Bibliothek, vom System beendete App), sonst leer.
+     */
+    func restore(shown: [String])  -> TabState
+    
+}
+/**
+ * Tabs mit je eigenem Verlauf wie im Browser. Jeder Aufruf liefert, was danach zu zeigen ist; gespeichert wird
+ * mit [`ImpalaCore::set_ui_tabs`].
+ */
+open class TabNav: TabNavProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_impala_ffi_fn_clone_tabnav(self.handle, $0) }
+    }
+public convenience init(core: ImpalaCore) {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_constructor_tabnav_new(
+        FfiConverterTypeImpalaCore_lower(core),uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_impala_ffi_fn_free_tabnav(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Gespeicherte Tabs eines anderen Geräts übernehmen; was hier offen ist, bleibt offen.
+     */
+open func adopt() -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_adopt(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func back() -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_back(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Tab schließen; war er sichtbar, rückt der Nachbar nach.
+     */
+open func close(tab: String) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_close(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(tab),uniffiCallStatus
+    )
+})
+}
+    
+open func forward() -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_forward(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+open func goHome() -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_go_home(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Zu einem Eintrag aus [`TabState::back`] oder [`TabState::forward`] springen.
+     */
+open func jump(place: UInt32) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_jump(
+            self.uniffiCloneHandle(),
+        FfiConverterUInt32.lower(place),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Tab an den Platz eines anderen ziehen.
+     */
+open func moveTab(tab: String, to: String) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_move_tab(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(tab),
+        FfiConverterString.lower(to),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Navigation zu einem Ziel (Link, Suche, Seitenleiste).
+     */
+open func `open`(entry: String) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_open(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(entry),uniffiCallStatus
+    )
+})
+}
+    
+open func openNewTab(entry: String) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_open_new_tab(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(entry),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Auf einen Tab getippt.
+     */
+open func openTab(tab: String) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_open_tab(
+            self.uniffiCloneHandle(),
+        FfiConverterString.lower(tab),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Nach Änderungen: Tabs gelöschter Seiten und Chats schließen, Zurück/Vor neu bestimmen.
+     */
+open func refresh() -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_refresh(
+            self.uniffiCloneHandle(),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Start: gespeicherte Tabs holen und den aktiven zeigen. `shown` = stattdessen dieser Verlauf (Start in der
+     * Bibliothek, vom System beendete App), sonst leer.
+     */
+open func restore(shown: [String]) -> TabState  {
+    return try!  FfiConverterTypeTabState_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_tabnav_restore(
+            self.uniffiCloneHandle(),
+        FfiConverterSequenceString.lower(shown),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTabNav: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = TabNav
+
+    public static func lift(_ handle: UInt64) throws -> TabNav {
+        return TabNav(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: TabNav) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TabNav {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: TabNav, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTabNav_lift(_ handle: UInt64) throws -> TabNav {
+    return try FfiConverterTypeTabNav.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTabNav_lower(_ value: TabNav) -> UInt64 {
+    return FfiConverterTypeTabNav.lower(value)
+}
+
+
+
+
+
+
+/**
  * Texte zu Vektoren: von der Plattform geliefert (ONNX Runtime Mobile, Core ML …). Wird vom
  * Hintergrund-Thread der Suche aufgerufen; kleine Stapel (höchstens 4 Texte).
  */
@@ -23858,6 +24171,145 @@ public func FfiConverterTypeSyncUiView_lift(_ buf: RustBuffer) throws -> SyncUiV
 }
 
 
+/**
+ * Was die Oberfläche zeigt. Ziele sind `home`, `chat:<id>`, `view:<name>` (Ansicht ohne Tab), `step:<name>`
+ * (Zwischenschritt im Verlauf des Tabs) oder eine Seiten-ID.
+ */
+public struct TabState: Equatable, Hashable {
+    public var tabs: [String]
+    /**
+     * Markierter Tab, `None` auf der Startseite und in Ansichten ohne Tab.
+     */
+    public var active: String?
+    public var current: String
+    /**
+     * Schritte zurück, der nächste zuerst; der letzte ist immer die Startseite.
+     */
+    public var back: [TabStep]
+    public var forward: [TabStep]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tabs: [String], 
+        /**
+         * Markierter Tab, `None` auf der Startseite und in Ansichten ohne Tab.
+         */active: String?, current: String, 
+        /**
+         * Schritte zurück, der nächste zuerst; der letzte ist immer die Startseite.
+         */back: [TabStep], forward: [TabStep]) {
+        self.tabs = tabs
+        self.active = active
+        self.current = current
+        self.back = back
+        self.forward = forward
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TabState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTabState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TabState {
+        return
+            try TabState(
+                tabs: FfiConverterSequenceString.read(from: &buf), 
+                active: FfiConverterOptionString.read(from: &buf), 
+                current: FfiConverterString.read(from: &buf), 
+                back: FfiConverterSequenceTypeTabStep.read(from: &buf), 
+                forward: FfiConverterSequenceTypeTabStep.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TabState, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.tabs, into: &buf)
+        FfiConverterOptionString.write(value.active, into: &buf)
+        FfiConverterString.write(value.current, into: &buf)
+        FfiConverterSequenceTypeTabStep.write(value.back, into: &buf)
+        FfiConverterSequenceTypeTabStep.write(value.forward, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTabState_lift(_ buf: RustBuffer) throws -> TabState {
+    return try FfiConverterTypeTabState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTabState_lower(_ value: TabState) -> RustBuffer {
+    return FfiConverterTypeTabState.lower(value)
+}
+
+
+/**
+ * Möglicher Schritt zurück oder vor: Platz im Verlauf (für [`TabNav::jump`]) und Ziel.
+ */
+public struct TabStep: Equatable, Hashable {
+    public var place: UInt32
+    public var entry: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(place: UInt32, entry: String) {
+        self.place = place
+        self.entry = entry
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension TabStep: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTabStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TabStep {
+        return
+            try TabStep(
+                place: FfiConverterUInt32.read(from: &buf), 
+                entry: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TabStep, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.place, into: &buf)
+        FfiConverterString.write(value.entry, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTabStep_lift(_ buf: RustBuffer) throws -> TabStep {
+    return try FfiConverterTypeTabStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeTabStep_lower(_ value: TabStep) -> RustBuffer {
+    return FfiConverterTypeTabStep.lower(value)
+}
+
+
 public struct TimeSegment: Equatable, Hashable {
     public var startedAt: String
     public var endedAt: String
@@ -33601,6 +34053,31 @@ fileprivate struct FfiConverterSequenceTypeSubjectRow: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeTabStep: FfiConverterRustBuffer {
+    typealias SwiftType = [TabStep]
+
+    public static func write(_ value: [TabStep], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTabStep.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TabStep] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TabStep]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTabStep.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeTimeSegment: FfiConverterRustBuffer {
     typealias SwiftType = [TimeSegment]
 
@@ -37064,6 +37541,42 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_synclistener_on_sync_needed() != 9059) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_tabnav_adopt() != 389) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_back() != 20953) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_close() != 58624) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_forward() != 42301) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_go_home() != 23375) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_jump() != 60212) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_move_tab() != 58289) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_open() != 6159) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_open_new_tab() != 32689) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_open_tab() != 13499) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_refresh() != 60506) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_tabnav_restore() != 49703) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_devicezone_offset_minutes() != 14931) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -37098,6 +37611,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 8370) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_constructor_tabnav_new() != 61042) {
         return InitializationResult.apiChecksumMismatch
     }
 

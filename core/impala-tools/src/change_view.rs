@@ -136,7 +136,11 @@ impl Entry<'_> {
             );
             if self.differs("title") {
                 let (old, new) = (text(self.before, "title"), text(self.after, "title"));
-                notes.push(if old.is_empty() { "Titel gesetzt".into() } else { format!("Titel: „{old}“ → „{new}“") });
+                notes.push(if old.is_empty() {
+                    "Titel gesetzt".into()
+                } else {
+                    format!("Titel: „{old}“ → „{new}“")
+                });
             }
             if self.differs("parentId") {
                 notes.push("Verschoben".into());
@@ -295,7 +299,10 @@ mod tests {
         assert_eq!(counts, ["Neu: 1", "Geändert: 7", "Gelöscht: 1"]);
         assert_eq!(v.pages[0].detail, "Archiviert · Titel: „Alt“ → „Neu“ · Verschoben");
         assert!(v.pages[0].content_changed);
-        assert_eq!((v.pages[1].badge.as_str(), v.pages[1].detail.as_str()), ("Papierkorb", "In den Papierkorb verschoben"));
+        assert_eq!(
+            (v.pages[1].badge.as_str(), v.pages[1].detail.as_str()),
+            ("Papierkorb", "In den Papierkorb verschoben")
+        );
         assert_eq!((v.pages[2].badge.as_str(), v.pages[2].detail.as_str()), ("Neu", ""));
         let items: Vec<(&str, &str)> =
             v.sections.iter().flat_map(|s| &s.items).map(|i| (i.label.as_str(), i.detail.as_str())).collect();
@@ -314,7 +321,8 @@ mod tests {
 
     #[test]
     fn aeltere_nachrichten_und_leeres() {
-        let v = change_view(&json!({ "pageId": "p", "pageTitle": "Seite", "created": true, "after": { "content": "x" } }));
+        let v =
+            change_view(&json!({ "pageId": "p", "pageTitle": "Seite", "created": true, "after": { "content": "x" } }));
         let page = &v.unwrap().pages[0];
         assert_eq!((page.title.as_str(), page.badge.as_str(), page.after.as_str()), ("Seite", "Neu", "x"));
         assert_eq!(change_view(&json!({ "undo": { "pages": [], "cards": [] } })), None);

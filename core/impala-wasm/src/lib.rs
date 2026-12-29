@@ -26,6 +26,7 @@ mod search;
 mod srs;
 mod status;
 mod sync;
+mod tab_nav;
 
 use impala_sync::{Field, JsLike, Kind};
 use js_sys::{Array, Object};

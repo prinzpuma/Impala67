@@ -211,7 +211,7 @@ private struct SearchSheet: View {
             },
             Action(id: "open-archive", icon: "archive", label: "Archiv in Bibliothek öffnen") {
                 libMode = LibraryMode.archive.rawValue
-                dismiss(); shell.open("library")
+                dismiss(); shell.openLibrary()
             },
             Action(id: "open-trash", icon: "trash", label: "Papierkorb öffnen") { shell.sheet = .trash },
             Action(id: "open-sync-settings", icon: "cloud", label: "Drive-Sync in Einstellungen öffnen") { shell.sheet = .settings },

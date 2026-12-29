@@ -126,7 +126,9 @@ pub fn ai_diff_lines(before: String, after: String) -> Option<Vec<AiDiffLine>> {
             AiDiffLine { mark, text: l.text }
         }
         UnifiedRow::Gap(1) => AiDiffLine { mark: AiDiffMark::Gap, text: "··· 1 unveränderte Zeile ···".into() },
-        UnifiedRow::Gap(n) => AiDiffLine { mark: AiDiffMark::Gap, text: format!("··· {n} unveränderte Zeilen ···") },
+        UnifiedRow::Gap(n) => {
+            AiDiffLine { mark: AiDiffMark::Gap, text: format!("··· {n} unveränderte Zeilen ···") }
+        }
     };
     Some(unified_diff(&before, &after)?.into_iter().map(line).collect())
 }

@@ -9,7 +9,6 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { POPOVERS } from "./popovers.js";
 import { FACH } from "./fach.js";
-import { canGoBack, canGoForward } from "./nav-history.js";
 import { icon, pageIcon, pageTitle, resolvePageIcon } from "./icons.js";
 import { UI } from "./ui.js";
 import { ZS } from "./zeitstrahl.js";
@@ -137,8 +136,8 @@ export function syncActiveTabChip(bar) {
 	}
 	for (const chip of chips) chip.classList.toggle("active", isActiveTab(chip.dataset.tabopen));
 
-	const canBack = canGoBack();
-	const canFwd = canGoForward();
+	const canBack = S.canGoBack;
+	const canFwd = S.canGoForward;
 	for (const id of ["btnNavBack", "btnPageNavBack"]) { const b = $(id); if (b) b.disabled = !canBack; }
 	for (const id of ["btnNavForward", "btnPageNavForward"]) { const b = $(id); if (b) b.disabled = !canFwd; }
 	return true;
@@ -363,8 +362,8 @@ export function pageMenuHtml(pg) {
 
 // Heft-Ecken werden nur beim Aufbau des Hefts gezeichnet — bei jedem Tab-Render mitziehen.
 export function syncHeftNavButtons() {
-	const back = !canGoBack();
-	const fwd = !canGoForward();
+	const back = !S.canGoBack;
+	const fwd = !S.canGoForward;
 	for (const b of document.querySelectorAll("[data-henavback]")) b.disabled = back;
 	for (const b of document.querySelectorAll("[data-henavforward]")) b.disabled = fwd;
 }
@@ -377,8 +376,8 @@ export function renderTabs() {
 	if (bar.dataset.renderRevision === rev && syncActiveTabChip(bar)) return;
 
 	const chatById = chatTitlesMap(S.tabs);
-	const canBack = canGoBack();
-	const canFwd = canGoForward();
+	const canBack = S.canGoBack;
+	const canFwd = S.canGoForward;
 	const chips = S.tabs.map((id) => {
 		let title;
 		if (id.startsWith("chat:")) {

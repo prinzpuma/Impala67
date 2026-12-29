@@ -53,7 +53,6 @@ import org.impala67.app.R
 import org.impala67.app.ai.AiChatViewModel
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
-import org.impala67.app.ui.shell.CHAT_TAB
 import org.impala67.app.ui.shell.ChatRoute
 import org.impala67.app.ui.shell.ImpalaSnackbar
 import org.impala67.app.ui.shell.ReviewRoute
@@ -83,13 +82,11 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import org.impala67.app.settings.DevicePrefs
@@ -342,34 +339,16 @@ private fun SidebarResizer(width: Dp, onDrag: (Dp) -> Unit, onDragEnd: () -> Uni
 }
 
 /**
- * Offene Tabs wie `restoreSession`/`saveSessionSoon` in tabs.js: beim Start aus dem Ereignisprotokoll holen
- * (nur Ziele, die es noch gibt), danach jede Änderung kurz gesammelt zurückschreiben – geräteübergreifend.
+ * Offene Tabs wie `restoreSession`/`saveSessionSoon` in tabs.js: beim Start aus dem Ereignisprotokoll holen, danach jede Änderung kurz gesammelt zurückschreiben – geräteübergreifend.
  */
 @OptIn(FlowPreview::class)
 @Composable
 private fun DeskSession(store: ImpalaStore, nav: ShellNav, prefs: DevicePrefs) {
     LaunchedEffect(store, nav, prefs) {
-        val startLib = prefs.startLibrary.first()
-        val (saved, active) = withContext(Dispatchers.IO) {
-            val core = store.core
-            val ui = core.uiTabs()
-            val pageIds = ui.tabs.filter { !it.startsWith(CHAT_TAB) }
-            val pages = if (pageIds.isEmpty()) emptySet() else core.pageSummaries(pageIds).mapTo(HashSet()) { it.id }
-            val chats = if (ui.tabs.any { it.startsWith(CHAT_TAB) }) core.chats().mapTo(HashSet()) { it.id } else emptySet()
-            // Ein „anki:main“ älterer Versionen fällt heraus: Karteikarten haben keinen Tab mehr.
-            ui.tabs.filter { t -> (t.startsWith(CHAT_TAB) && t.removePrefix(CHAT_TAB) in chats) || t in pages } to ui.activeTabId
-        }
-        nav.restoreSession(saved, active, startLib)
-        // Wie `closePageTabs` der PWA; nach einem Neuladen (`everything`) zählt, welche Seiten es noch gibt.
+        nav.restoreSession(prefs.startLibrary.first())
         launch {
             store.changes.collect { c ->
-                nav.dropPages(
-                    if (!c.everything) c.closedPages.toSet()
-                    else {
-                        val open = nav.tabs.filter { !it.startsWith(CHAT_TAB) }
-                        open.toSet() - withContext(Dispatchers.IO) { store.core.pageSummaries(open) }.map { it.id }.toSet()
-                    },
-                )
+                if (c.everything || c.pagesMeta || c.closedPages.isNotEmpty() || c.chatsAll || c.chats.isNotEmpty()) nav.refresh(c.closedPages)
             }
         }
         snapshotFlow { nav.tabs.toList() to nav.currentTab }

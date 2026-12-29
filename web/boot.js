@@ -154,7 +154,7 @@ export async function initApp() {
 	await seedIfEmpty();
 	// Der synchronisierte Arbeitsbereich wird geladen, bevor die erste Ansicht
 	// erscheint. Ohne gültigen gespeicherten Tab bleibt die Startseite sichtbar.
-	await TABS.restoreSession();
+	TABS.restoreSession();
 	APP.wireEvents();
 	// FIX (Start-Performance): Hook erst nach Abschluss aller Start-Migrationen
 	// aktivieren, damit Dispatches beim Boot keine verfrühten Renders hinter dem Splash auslösen.

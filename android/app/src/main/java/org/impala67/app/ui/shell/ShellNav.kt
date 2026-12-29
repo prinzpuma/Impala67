@@ -5,7 +5,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavBackStack
@@ -20,6 +19,8 @@ import org.impala67.app.share.importSharedFiles
 import org.impala67.app.share.importSharedText
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.TabNav
+import uniffi.impala_ffi.TabState
 
 /** Navigation und App-weite Aktionen, die Bildschirme als Callbacks bekommen. */
 class ShellNav(
@@ -40,17 +41,18 @@ class ShellNav(
     /** Einstellungsfenster öffnen, ohne [section] mit der Übersicht. */
     fun openSettings(section: String? = null) { settingsSection = section.orEmpty() }
 
+    // Offene Tabs und ihren Verlauf regelt der Kern, gleich für alle Versionen. Der Stapel von Navigation 3 zeigt
+    // davon den sichtbaren Weg: die Schritte zurück bis zur Startseite.
+    private val tabNav = TabNav(store.core)
+    private var shown by mutableStateOf(tabNav.refresh())
+    private var restored = false
+
+    /** Ziele ohne Tab zu ihrem Eintrag im Kern ([entryOf]). */
+    private val routes = HashMap<String, NavKey>()
+
     /** Offene Tabs (in der PWA `S.tabs`): Seiten-IDs, `chat:<id>`. Karteikarten sind wie die Bibliothek eine Ansicht ohne Tab. */
-    val tabs = mutableStateListOf<String>()
-
-    /** Mit „Zurück“ verlassene Ziele für „Vor“ (`S.navHistory` hinter `S.navIndex`); neue Navigation leert sie. */
-    private val forwardStack = mutableStateListOf<NavKey>()
-    val canGoForward: Boolean get() = forwardStack.isNotEmpty()
-
-    /** Tabspezifischer Verlauf: je Tab ein eigener Zurück/Vor-Stapel mit Home am Boden. */
-    private data class TabHistory(val back: MutableList<NavKey>, val forward: MutableList<NavKey>)
-    private val tabHistories = mutableMapOf<String, TabHistory>()
-    private var activeSlot: String? = null
+    val tabs: List<String> get() = shown.tabs
+    val canGoForward: Boolean get() = shown.forward.isNotEmpty()
 
     /** Nächste Seitensuche öffnet ihr Ergebnis in einem neuen Tab („In neuem Tab öffnen…“ im „+“-Menü). */
     var searchInNewTab by mutableStateOf(false)
@@ -63,107 +65,33 @@ class ShellNav(
         return true
     }
 
-    private fun saveActiveSlot() {
-        val slot = activeSlot ?: return
-        tabHistories[slot] = TabHistory(backStack.filterTo(mutableListOf()) { it != SearchRoute }, forwardStack.toMutableList())
-    }
+    // funktion: shell.ansichten-ohne-tab
+    /** Eintrag im Kern: Ansichten ohne Tab beginnen einen neuen Weg ab Start (`view:`), PDF und Konflikte sind Zwischenschritte. */
+    private fun entryOf(key: NavKey): String = tabKey(key) ?: when (key) {
+        HomeRoute -> "home"
+        is PdfRoute, ConflictsRoute -> "step:$key"
+        else -> "view:$key"
+    }.also { routes[it] = key }
 
-    private fun loadStack(back: List<NavKey>, forward: List<NavKey>) {
-        backStack.clear()
-        if (back.firstOrNull() != HomeRoute) backStack.add(HomeRoute)
-        backStack.addAll(back)
-        forwardStack.clear()
-        forwardStack.addAll(forward)
-    }
-
-    private fun ensureTabHistory(tab: String): TabHistory =
-        tabHistories.getOrPut(tab) { TabHistory(mutableListOf(HomeRoute, tabRoute(tab)), mutableListOf()) }
-
-    private fun moveTabHistory(oldId: String, newId: String) {
-        if (oldId == newId) return
-        tabHistories.remove(oldId)?.let { tabHistories[newId] = it }
-        if (activeSlot == oldId) activeSlot = newId
-    }
-
-    private fun trimTabs() {
-        while (tabs.size > MAX_TABS) {
-            val evicted = tabs.removeAt(0)
-            tabHistories.remove(evicted)
-            if (activeSlot == evicted) activeSlot = null
-        }
+    /** Neuen Stand zeigen. Die Suche ist eine Ebene darüber und bleibt bei Änderungen im Hintergrund offen. */
+    private fun show(next: TabState) {
+        shown = next
+        val stack = (next.back.asReversed().map { it.entry } + next.current).mapTo(mutableListOf()) { routes[it] ?: tabRoute(it) }
+        if (backStack.lastOrNull() == SearchRoute) stack.add(SearchRoute)
+        // Was gleich bleibt, nicht anfassen: Der sichtbare Stapel soll nicht grundlos neu zeichnen.
+        val same = stack.zip(backStack).takeWhile { (a, b) -> a == b }.size
+        while (backStack.size > same) backStack.removeAt(backStack.lastIndex)
+        backStack.addAll(stack.drop(same))
     }
 
     fun open(key: NavKey) {
-        // Die Suche ist eine Ebene, kein Verlaufsschritt: Was über ihr aufgeht (Teilen, Shortcut), ersetzt sie.
-        if (key != SearchRoute) closeSearch()
-        if (backStack.lastOrNull() == key) return
-        val targetTab = tabKey(key)
-        if (targetTab == null) {
-            if (key == SearchRoute) {
-                backStack.add(key)
-                return
-            }
-            if (activeSlot != null && isStandaloneView(key)) {
-                saveActiveSlot()
-                activeSlot = null
-                loadStack(listOf(HomeRoute, key), emptyList())
-                return
-            }
-            forwardStack.clear()
-            backStack.add(key)
+        if (key == SearchRoute) {
+            if (backStack.lastOrNull() != key) backStack.add(key)
             return
         }
-
-        val fromNonTab = activeSlot == null && backStack.size > 1 && tabKey(backStack.last()) == null
-        val prevNonTab = if (fromNonTab) backStack.last() else null
-
-        if (targetTab in tabs) {
-            if (activeSlot == targetTab) {
-                forwardStack.clear()
-                backStack.add(key)
-                saveActiveSlot()
-            } else {
-                saveActiveSlot()
-                val h = ensureTabHistory(targetTab)
-                activeSlot = targetTab
-                loadStack(h.back, h.forward)
-                if (prevNonTab != null) {
-                    if (backStack.lastOrNull() == key && (backStack.size < 2 || backStack[backStack.lastIndex - 1] != prevNonTab)) {
-                        forwardStack.clear()
-                        backStack.removeLastOrNull()
-                        if (backStack.lastOrNull() != prevNonTab) backStack.add(prevNonTab)
-                        backStack.add(key)
-                    } else if (backStack.lastOrNull() != key) {
-                        forwardStack.clear()
-                        if (backStack.lastOrNull() != prevNonTab) backStack.add(prevNonTab)
-                        backStack.add(key)
-                    }
-                } else if (backStack.lastOrNull() != key) {
-                    forwardStack.clear()
-                    backStack.add(key)
-                }
-                saveActiveSlot()
-            }
-            return
-        }
-
-        val curTab = currentTab
-        val curIdx = curTab?.let(tabs::indexOf) ?: -1
-        if (curTab != null && curIdx >= 0) {
-            tabs[curIdx] = targetTab
-            moveTabHistory(curTab, targetTab)
-            forwardStack.clear()
-            backStack.add(key)
-            activeSlot = targetTab
-            saveActiveSlot()
-        } else {
-            tabs.add(targetTab)
-            trimTabs()
-            forwardStack.clear()
-            backStack.add(key)
-            activeSlot = targetTab
-            saveActiveSlot()
-        }
+        // Die Suche ist kein Verlaufsschritt: Was über ihr aufgeht (Teilen, Shortcut), ersetzt sie.
+        closeSearch()
+        show(tabNav.open(entryOf(key)))
     }
 
     /** Seite in einem neuen Tab öffnen (Seiten-⋯ „In neuem Tab öffnen“). */
@@ -171,17 +99,8 @@ class ShellNav(
 
     /** Ziel mit eigenem Tab ([tabKey]) in einem neuen Tab öffnen. */
     fun openNewTab(key: NavKey) {
-        val tab = tabKey(key) ?: run { open(key); return }
         closeSearch()
-        saveActiveSlot()
-        if (tab !in tabs) {
-            tabs.add(tab)
-            trimTabs()
-            tabHistories[tab] = TabHistory(mutableListOf(HomeRoute, key), mutableListOf())
-        }
-        val h = ensureTabHistory(tab)
-        activeSlot = tab
-        loadStack(h.back, h.forward)
+        show(tabNav.openNewTab(entryOf(key)))
     }
 
     /** Gibt das KI-Panel einen Chat ab, bevor er in einem eigenen Tab aufgeht (setzt `DeskShell`). */
@@ -199,93 +118,32 @@ class ShellNav(
     /** Tab antippen: in seinen eigenen Verlauf wechseln. */
     fun openTab(tab: String) {
         closeSearch()
-        if (activeSlot == tab && currentTab == tab) return
-        saveActiveSlot()
-        if (tab !in tabs) {
-            tabs.add(tab)
-            trimTabs()
-        }
-        val h = ensureTabHistory(tab)
-        activeSlot = tab
-        loadStack(h.back, h.forward)
-        if (currentTab != tab) {
-            val route = tabRoute(tab)
-            val idx = backStack.indexOfLast { tabKey(it) == tab }
-            if (idx >= 0) {
-                while (backStack.lastIndex > idx) backStack.removeLastOrNull()
-            } else {
-                forwardStack.clear()
-                backStack.add(route)
-            }
-            saveActiveSlot()
-        }
+        show(tabNav.openTab(tab))
     }
 
     /** Tab schließen; war er sichtbar, rückt der Nachbar samt eigenem Verlauf nach (sonst Start). */
-    fun closeTab(tab: String) {
-        val i = tabs.indexOf(tab)
-        if (i < 0) return
-        val wasVisible = currentTab == tab
-        tabs.removeAt(i)
-        tabHistories.remove(tab)
-        if (activeSlot == tab) activeSlot = null
-        if (!wasVisible) return
-        val next = tabs.getOrNull(i) ?: tabs.getOrNull(i - 1)
-        if (next != null) openTab(next) else go(TopLevel.Home)
+    fun closeTab(tab: String) = show(tabNav.close(tab))
+
+    /** Seiten oder Chats haben sich geändert (auch auf einem anderen Gerät): Tabs von [closed] und von Gelöschtem schließen. */
+    fun refresh(closed: List<String>) {
+        closed.filter { it in tabs }.forEach(::closeTab)
+        show(tabNav.refresh())
     }
 
-    /** Seiten im Papierkorb oder Archiv (auch von einem anderen Gerät): Tabs schließen, aus jedem Verlauf nehmen. */
-    fun dropPages(ids: Set<String>) {
-        if (ids.isEmpty()) return
-        tabs.filter { it in ids }.forEach(::closeTab)
-        for (h in tabHistories.values) dropFrom(h.back, h.forward, ids)
-        dropFrom(backStack, forwardStack, ids)
-    }
-
-    /** Seiten aus einem Verlauf nehmen; steht danach zweimal dasselbe hintereinander, täte ein Schritt nichts. */
-    private fun dropFrom(back: MutableList<NavKey>, forward: MutableList<NavKey>, ids: Set<String>) {
-        val gone = { key: NavKey -> key is PageRoute && key.id in ids }
-        // Ohne Treffer nichts anfassen: Der sichtbare Stapel soll nicht grundlos neu zeichnen.
-        if (back.none(gone) && forward.none(gone)) return
-        back.removeAll(gone)
-        forward.removeAll(gone)
-        for (list in listOf(back, forward)) for (i in list.lastIndex downTo 1) if (list[i] == list[i - 1]) list.removeAt(i)
-        while (forward.isNotEmpty() && forward.last() == back.lastOrNull()) forward.removeAt(forward.lastIndex)
-    }
-
-    /** Tab an eine andere Stelle schieben (Tab-Leiste/Seitenleiste: halten und ziehen). */
-    fun moveTab(from: Int, to: Int) {
-        if (from !in tabs.indices || to !in tabs.indices || from == to) return
-        tabs.add(to, tabs.removeAt(from))
-    }
+    /** [tab] an den Platz von [target] schieben (Tab-Leiste/Seitenleiste: halten und ziehen). */
+    fun moveTab(tab: String, target: String) = show(tabNav.moveTab(tab, target))
 
     /**
-     * Gespeicherte Tabs übernehmen (`restoreSession` in tabs.js), solange noch keiner offen ist; beim
-     * frischen Start (nur Start auf dem Stapel) öffnet der aktive Tab – sonst der letzte.
+     * Gespeicherte Tabs übernehmen (`restoreSession` in tabs.js). Beim frischen Start (nur Start auf dem Stapel)
+     * öffnet der aktive Tab; hat Android die App im Hintergrund beendet, bleibt der wiederhergestellte Stapel sichtbar.
      */
-    fun restoreSession(saved: List<String>, active: String?, startLibrary: Boolean = false) {
-        if (tabs.isNotEmpty()) return
-        tabs.addAll(saved.takeLast(MAX_TABS))
-        for (t in tabs) ensureTabHistory(t)
-        if (backStack.size == 1 && backStack[0] == HomeRoute) {
-            if (startLibrary) {
-                org.impala67.app.library.LibraryViewModel.initialMode = org.impala67.app.library.LibraryMode.HEFTE
-                activeSlot = null
-                backStack.add(LibraryRoute)
-            } else if (saved.isNotEmpty()) {
-                val show = active?.takeIf { it in tabs } ?: tabs.last()
-                activeSlot = show
-                backStack.add(tabRoute(show))
-                saveActiveSlot()
-            }
-        } else {
-            // Android hat die App im Hintergrund beendet und den Stapel wiederhergestellt: Er gehört dem
-            // sichtbaren Tab. Ohne Zuordnung ging sein Verlauf beim nächsten Tabwechsel verloren.
-            currentTab?.takeIf { it in tabs }?.let {
-                activeSlot = it
-                saveActiveSlot()
-            }
-        }
+    fun restoreSession(startLibrary: Boolean = false) {
+        if (restored) return
+        restored = true
+        val toLibrary = startLibrary && backStack.size == 1
+        if (toLibrary) org.impala67.app.library.LibraryViewModel.initialMode = org.impala67.app.library.LibraryMode.HEFTE
+        val stack = if (toLibrary) listOf(LibraryRoute) else backStack.filter { it != SearchRoute }
+        show(tabNav.restore(stack.map(::entryOf)))
     }
 
     /** Aktive Seite (für Tab-Leiste und Seitenleiste). */
@@ -297,46 +155,18 @@ class ShellNav(
     /** Zurück; endet immer auf der Startseite (`HomeRoute`). */
     fun back() {
         if (backStack.size <= 1) return
-        val leaving = currentTab
         // Die Suche ist wie die Befehlspalette eine Ebene, kein Verlaufsschritt: „Vor“ öffnet sie nicht erneut.
-        if (closeSearch()) return
-        backStack.removeLastOrNull()?.let(forwardStack::add)
-        adoptTab(leaving)
-        saveActiveSlot()
+        if (!closeSearch()) show(tabNav.back())
     }
 
     /** Vor (`navForward`): das zuletzt mit „Zurück“ verlassene Ziel wieder zeigen. */
-    fun forward() {
-        val next = forwardStack.removeLastOrNull() ?: return
-        val leaving = currentTab
-        backStack.add(next)
-        adoptTab(leaving)
-        saveActiveSlot()
-    }
-
-    private fun adoptTab(leaving: String?) {
-        val now = currentTab ?: return
-        if (now in tabs) return
-        val slot = leaving ?: activeSlot
-        val i = slot?.let(tabs::indexOf) ?: -1
-        if (i >= 0) {
-            tabs[i] = now
-            moveTabHistory(slot!!, now)
-        } else {
-            tabs.add(now)
-            trimTabs()
-        }
-    }
+    fun forward() = show(tabNav.forward())
 
     /** Hauptbereich wechseln: Start bleibt unten liegen, damit „Zurück“ immer dort endet. */
     fun go(top: TopLevel) {
         closeSearch()
-        saveActiveSlot()
-        activeSlot = null
-        forwardStack.clear()
-        backStack.clear()
-        backStack.add(HomeRoute)
-        if (top != TopLevel.Home) backStack.add(top.route)
+        val home = tabNav.goHome()
+        show(if (top == TopLevel.Home) home else tabNav.open(entryOf(top.route)))
     }
 
     fun toast(text: String) { showToast(text) }
@@ -451,21 +281,11 @@ data class NewPageRequest(val parentId: String?, val workspaceId: String?, val n
 /** Präfix der Chat-Tabs (`chat:<id>`). */
 const val CHAT_TAB = "chat:"
 
-private const val MAX_TABS = 12
-
 /** Welcher Tab zu einem Ziel gehört; `null` = Ziel ohne eigenen Tab (Start, Karteikarten, Bibliothek, Papierkorb …). */
 fun tabKey(key: NavKey): String? = when (key) {
     is PageRoute -> key.id
     is ChatRoute -> CHAT_TAB + key.id
     else -> null
-}
-
-// funktion: shell.ansichten-ohne-tab
-/** Eigenständige Ansichten ohne Tab-Chip, die einen neuen Pfad ab Home beginnen. */
-private fun isStandaloneView(key: NavKey): Boolean = when (key) {
-    LibraryRoute, TrashRoute, ArchiveRoute, GraphRoute, DailyRoute,
-    StudyRoute, is ReviewRoute, is CardBrowserRoute, is StatsRoute, CardArchiveRoute -> true
-    else -> false
 }
 
 /** Ziel eines Tabs. */

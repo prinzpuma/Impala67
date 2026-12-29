@@ -11,7 +11,6 @@ import { updateLassoBarUI } from "./heft-lasso.js";
 import { selectedShape } from "./heft-shape.js";
 import { TRAY_DOCK_PX, trayCss, toolbarHtml as buildToolbarHtml, plusPopHtml as buildPlusPopHtml, imgPopHtml } from "./heft-toolbar-ui.js";
 import { pagesGridHtml, pagesHistoryHtml, selectionSub, selectAllLabel } from "./heft-pages-ui.js";
-import { canGoBack, canGoForward } from "./nav-history.js";
 import { lead } from "./icons.js";
 
 export function createHeftChrome(st, fx) {
@@ -71,8 +70,8 @@ export function createHeftChrome(st, fx) {
 		pens: st.pens,
 		penSlot: st.penSlot,
 		popKind: st.pop ? st.pop.dataset.kind : "",
-		canBack: canGoBack(),
-		canForward: canGoForward(),
+		canBack: S.canGoBack,
+		canForward: S.canGoForward,
 		trayPos,
 		hostHeight: st.host ? st.host.clientHeight : 0,
 	});
