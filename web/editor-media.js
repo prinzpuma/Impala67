@@ -9,7 +9,7 @@ import { DB } from "./db.js";
 import { HEFT } from "./heft.js";
 import { PDFS } from "./pdfs.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
-import { LISTY, TEXTY, mimeFromName } from "./editor-markdown.js";
+import { LISTY, mimeFromName } from "./editor-markdown.js";
 import { inlineHtml, splitFieldAtCaret, hydrateKatex, hydrateInlineMath, caretInfo, FIELD_SEL } from "./editor-inline.js";
 import { codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } from "./editor-html.js";
 
@@ -29,6 +29,7 @@ export function createEditorMedia(ctx) {
 		fieldOf,
 		focusBlock,
 		mutate,
+		command,
 		render,
 		parse,
 		reportTyping,
@@ -222,12 +223,7 @@ export function createEditorMedia(ctx) {
 		const nb = isImg
 			? { id: uid(), type: "image", src: blobId, alt: file.name.replace(/\.[a-z0-9]+$/i, "") }
 			: { id: uid(), type: "file", src: blobId, name: file.name };
-		mutate(() => {
-			const c = afterBid && findContext(afterBid);
-			if (!c) { getBlocks().push(nb); return; }
-			if (TEXTY[c.block.type] && !String(c.block.text || "").trim()) c.list.splice(c.index, 1, nb);
-			else c.list.splice(c.index + 1, 0, nb);
-		});
+		if (!afterBid || !command({ op: "insert", id: afterBid, block: nb }, false)) mutate(() => { getBlocks().push(nb); });
 		return nb.id;
 	}
 

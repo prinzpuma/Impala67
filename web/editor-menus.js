@@ -4,7 +4,7 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { icon, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
-import { slashCommands, TEXTY } from "./editor-markdown.js";
+import { slashCommands, turnTargets, TEXTY } from "./editor-markdown.js";
 import { inlineMathParts, INLINE_FIELD_SEL } from "./editor-inline.js";
 
 // ---------- Menü- und Popover-Zustand ----------
@@ -25,11 +25,8 @@ let env = {
 	findBlock: () => null,
 	findContext: () => null,
 	mutate: (fn) => fn(),
-	paintTextField: () => {},
+	command: () => false,
 	pickFile: () => {},
-	newBlock: () => ({}),
-	focusBlock: () => {},
-	turnInto: () => {},
 	syncFieldToModel: () => {},
 };
 
@@ -113,33 +110,17 @@ export function openSlash(bid, query, end) {
 	slash = { items, index: keepIndex, bid, query: q, end, len: 1 + String(query || "").length };
 }
 
-// Führt eine Slash-Auswahl aus: "/befehl" aus dem Text entfernen, Block wandeln.
+// Führt eine Slash-Auswahl aus. Was mit dem Text passiert, regelt der Kern (Befehl `slash`); hier folgt nur,
+// was die Oberfläche braucht: Link-Menü, Dateiauswahl, neues Heft.
 export async function applySlash(kind) {
 	if (!slash) return;
 	const { bid, end, len } = slash;
 	closeMenus();
-	let c = env.findContext(bid);
-	if (!c) return;
-	// Nur "/befehl" an der Caret-Stelle entfernen. Vorher fiel alles ab dem letzten
-	// "/" weg — bei einem Befehl mitten im Satz auch der Text HINTER dem Caret.
-	const full = String(c.block.text || "");
-	const atCaret = end != null && full[end - len] === "/";
-	const text = atCaret ? full.slice(0, end - len) + full.slice(end) : full.replace(/\/[^/]*$/, "");
-	if (kind === "link") {
-		const cut = atCaret ? end - len : text.length;
-		const withLink = text.slice(0, cut) + "[[" + text.slice(cut);
-		env.mutate(() => { c.block.text = withLink; }, { soft: true });
-		env.paintTextField(bid, withLink, cut + 2);
-		openLinkMenu(bid, "", cut + 2);
-		return;
-	}
-	if (kind === "image" || kind === "file" || kind === "pdf") {
-		env.mutate(() => { c.block.text = text; }, { soft: true });
-		env.paintTextField(bid, text, text.length, false);
-		env.pickFile(bid, kind === "image" ? "image/*" : (kind === "pdf" ? "application/pdf,.pdf" : ""));
-		return;
-	}
-	if (kind === "heft") {
+	const media = kind === "image" || kind === "file" || kind === "pdf";
+	if (!env.command({ op: "slash", id: bid, key: kind, end, query: len - 1 }, !media)) return;
+	if (kind === "link") openLinkMenu(bid, "", end - len + 2);
+	else if (media) env.pickFile(bid, kind === "image" ? "image/*" : (kind === "pdf" ? "application/pdf,.pdf" : ""));
+	else if (kind === "heft") {
 		const heftPageId = U.uid();
 		const pageId = env.getPageId();
 		// Erst die Zielseite dauerhaft anlegen. So kann weder die Vorschau vor der
@@ -149,47 +130,8 @@ export async function applySlash(kind) {
 			id: heftPageId, title: "Heft", parentId: pageId,
 			workspaceId: S.pages[pageId] && S.pages[pageId].workspaceId, kind: "heft",
 		});
-		c = env.findContext(bid);
-		if (!c) return;
-		env.mutate(() => {
-			const nb = { id: U.uid(), type: "heft", heftId: heftPageId };
-			c.block.text = text;
-			c.list.splice(c.index + 1, 0, nb);
-		});
-		env.paintTextField(bid, text, text.length, false);
-		return;
+		env.command({ op: "insert", id: bid, block: { id: U.uid(), type: "heft", heftId: heftPageId } }, false);
 	}
-	env.mutate(() => {
-		if (TEXTY[c.block.type] && (kind === "table" || kind === "columns" || kind === "code" || kind === "math" ||
-			kind === "mermaid" || kind === "svg" || kind === "divider" || kind === "callout" || kind === "toggle")) {
-			// Strukturblock: Rest-Text bleibt als eigener Block erhalten
-			const nb = env.newBlock(kind);
-			if (kind === "callout" && text) nb.children = [{ id: U.uid(), type: "p", text }];
-			if (kind === "toggle" && text) nb.summary = text;
-			if (text && kind !== "callout" && kind !== "toggle") {
-				c.block.text = text;
-				c.list.splice(c.index + 1, 0, nb);
-			} else {
-				c.list.splice(c.index, 1, nb);
-			}
-			setTimeout(() => {
-				if (kind === "table") env.focusBlock(nb.id, 0, "cell", nb.id + ":0:0");
-				else if (kind === "toggle") env.focusBlock(nb.id, null, "summary");
-				else if (kind === "code" || kind === "mermaid" || kind === "svg") env.focusBlock(nb.id, 0, "code");
-				else if (kind === "math") openMathPop(nb.id);
-				else if (nb.columns && nb.columns[0] && nb.columns[0][0]) env.focusBlock(nb.columns[0][0].id, 0);
-				else if (nb.children && nb.children[0]) env.focusBlock(nb.children[0].id, 0);
-				else if (kind !== "divider") env.focusBlock(nb.id, 0);
-			}, 0);
-		} else {
-			env.turnInto(c.block, kind);
-			c.block.text = text;
-		}
-	});
-	// Falls der ursprüngliche Textblock erhalten blieb, muss sein geschützter
-	// contenteditable-DOM denselben Stand wie das Modell erhalten. Bei ersetzten
-	// Strukturblöcken existiert das Feld nicht mehr und der Aufruf ist wirkungslos.
-	env.paintTextField(bid, text, atCaret ? end - len : text.length);
 }
 
 // ---------- [[ Seiten-Link-Menü ----------
@@ -216,35 +158,16 @@ export function applyLink(pid) {
 	if (!linkMenu) return;
 	const { bid, end } = linkMenu;
 	closeMenus();
-	const c = env.findContext(bid);
 	const page = S.pages[pid];
-	if (!c || !page) return;
-	// Eckige Klammern im Titel beendeten den Link-Text vorzeitig (aus „[Kap. 1] Zelle“ wurde Kaputtes).
-	const label = (page.title || "Ohne Titel").replace(/[[\]]/g, "");
-	const link = "[" + label + "](#" + pid + ")";
-	// Nur "[[suche" vor dem Caret ersetzen — Text dahinter bleibt stehen.
-	const full = String(c.block.text || "");
-	const start = end != null ? full.lastIndexOf("[[", end - 2) : -1;
-	const newText = start >= 0 ? full.slice(0, start) + link + full.slice(end) : full.replace(/\[\[[^\]]*$/, () => link);
-	env.mutate(() => {
-		c.block.text = newText;
-	});
-	// Caret hinter den Link (Markdown-Position; paintTextField rechnet in sichtbare um)
-	env.paintTextField(bid, newText, start >= 0 ? start + link.length : newText.length);
+	if (page) env.command({ op: "link", id: bid, end, page: pid, title: page.title || "" });
 }
 
 // ---------- ⋮⋮-Blockmenü (Umwandeln, Farbe, Duplizieren, Löschen …) ----------
-export const TURN_TYPES = [
-	["p", "Text"], ["h1", "Überschrift 1"], ["h2", "Überschrift 2"], ["h3", "Überschrift 3"],
-	["todo", "To-do-Liste"], ["bullet", "Aufzählung"], ["number", "Nummerierte Liste"],
-	["toggle", "Toggle-Liste"], ["quote", "Zitat"], ["callout", "Callout"], ["code", "Code"],
-];
-
 export function openBlockMenu(bid, anchorEl) {
 	const b = env.findBlock(bid);
 	if (!b) return;
 	const turn = TEXTY[b.type] || b.type === "toggle" || b.type === "callout" || b.type === "code"
-		? '<div class="blk-msec">Umwandeln in</div>' + TURN_TYPES.map(([k, label]) =>
+		? '<div class="blk-msec">Umwandeln in</div>' + turnTargets().map(({ key: k, label }) =>
 			'<div class="blk-mi' + (b.type === k ? " active" : "") + '" data-turninto="' + bid + ":" + k + '">' + esc(label) + "</div>").join("")
 		: "";
 	const colorsHtml = TEXTY[b.type] || b.type === "callout"

@@ -12,7 +12,7 @@ struct EditorMenuPanel: View {
                     VStack(alignment: .leading, spacing: 0) {
                         switch m.kind {
                         case .slash:
-                            ForEach(Array(slashItems(m.query).enumerated()), id: \.offset) { i, cmd in
+                            ForEach(Array(slashCommands(query: m.query).enumerated()), id: \.offset) { i, cmd in
                                 MenuRow(selected: i == m.selected, title: cmd.label, hint: cmd.hint) {
                                     if let icon = cmd.icon { Icon(icon, size: 18) } else { Text(cmd.glyph).font(.system(size: TextSize.base, weight: .semibold)) }
                                 } action: {
@@ -48,7 +48,7 @@ struct EditorMenuPanel: View {
 
 extension EditorMenuPanel {
     private func rowCount(_ m: MenuQuery) -> Int {
-        m.kind == .slash ? slashItems(m.query).count : model.linkItems(m.query).count
+        m.kind == .slash ? slashCommands(query: m.query).count : model.linkItems(m.query).count
     }
 }
 

@@ -95,11 +95,11 @@ private fun BlockMenu(open: Boolean, onDismiss: () -> Unit, block: MdBlock, vm: 
         val k = block.kind
         if (block.isText() || k is MdBlockKind.Toggle || k is MdBlockKind.Callout) {
             Section("Umwandeln in")
-            TurnInto.entries.forEach { t ->
+            turnTargets.forEach { t ->
                 val current = block.typeKey() == t.key
                 DropdownMenuItem(
                     { Text(t.label, color = if (current) c.accent else c.text) },
-                    { onDismiss(); vm.turnInto(block.id, t) },
+                    { onDismiss(); vm.turnInto(block.id, t.key) },
                 )
             }
         }

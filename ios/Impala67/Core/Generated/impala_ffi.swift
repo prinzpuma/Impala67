@@ -19998,60 +19998,6 @@ public func FfiConverterTypeMdPatch_lift(_ buf: RustBuffer) throws -> MdPatch {
 }
 
 
-public struct MdShortcutResult: Equatable, Hashable {
-    public var shortcutType: MdShortcutType
-    public var rest: String
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(shortcutType: MdShortcutType, rest: String) {
-        self.shortcutType = shortcutType
-        self.rest = rest
-    }
-
-    
-
-    
-}
-
-#if compiler(>=6)
-extension MdShortcutResult: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeMdShortcutResult: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdShortcutResult {
-        return
-            try MdShortcutResult(
-                shortcutType: FfiConverterTypeMdShortcutType.read(from: &buf), 
-                rest: FfiConverterString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: MdShortcutResult, into buf: inout [UInt8]) {
-        FfiConverterTypeMdShortcutType.write(value.shortcutType, into: &buf)
-        FfiConverterString.write(value.rest, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeMdShortcutResult_lift(_ buf: RustBuffer) throws -> MdShortcutResult {
-    return try FfiConverterTypeMdShortcutResult.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeMdShortcutResult_lower(_ value: MdShortcutResult) -> RustBuffer {
-    return FfiConverterTypeMdShortcutResult.lower(value)
-}
-
-
 public struct MdWrapResult: Equatable, Hashable {
     public var text: String
     public var caret: UInt32
@@ -28635,6 +28581,41 @@ public enum MdCommand: Equatable, Hashable {
     )
     case delete(id: String
     )
+    /**
+     * Eintrag `key` des Slash-Menüs gewählt; „/suche“ (`query` UTF-16-Zeichen) steht vor `end`.
+     */
+    case slash(id: String, key: String, end: UInt32, query: UInt32
+    )
+    /**
+     * „[[suche“ vor `end` durch einen Link auf die Seite ersetzen.
+     */
+    case link(id: String, end: UInt32, page: String, title: String
+    )
+    /**
+     * Kürzel beim Tippen („## “, „---“, „$$“, „```js“); `text` ist der ganze Text des Absatzes.
+     */
+    case shortcut(id: String, text: String, caret: UInt32
+    )
+    /**
+     * „Umwandeln in“; `target` ist der Schlüssel aus dem Slash-Menü.
+     */
+    case turnInto(id: String, target: String
+    )
+    /**
+     * Blockfarbe, ohne `color` entfernen.
+     */
+    case color(id: String, color: String?, background: Bool
+    )
+    /**
+     * Bild, Datei oder Heft dahinter einfügen, statt eines leeren Textblocks an dessen Stelle.
+     */
+    case insert(id: String, block: MdBlock
+    )
+    /**
+     * Neuer Absatz mit „/“ darunter (Plus am Griff).
+     */
+    case slashBelow(id: String
+    )
 
 
 
@@ -28678,6 +28659,27 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
         )
         
         case 8: return .delete(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 9: return .slash(id: try FfiConverterString.read(from: &buf), key: try FfiConverterString.read(from: &buf), end: try FfiConverterUInt32.read(from: &buf), query: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 10: return .link(id: try FfiConverterString.read(from: &buf), end: try FfiConverterUInt32.read(from: &buf), page: try FfiConverterString.read(from: &buf), title: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 11: return .shortcut(id: try FfiConverterString.read(from: &buf), text: try FfiConverterString.read(from: &buf), caret: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 12: return .turnInto(id: try FfiConverterString.read(from: &buf), target: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 13: return .color(id: try FfiConverterString.read(from: &buf), color: try FfiConverterOptionString.read(from: &buf), background: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 14: return .insert(id: try FfiConverterString.read(from: &buf), block: try FfiConverterTypeMdBlock.read(from: &buf)
+        )
+        
+        case 15: return .slashBelow(id: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -28732,6 +28734,53 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
             writeInt(&buf, Int32(8))
             FfiConverterString.write(id, into: &buf)
             
+        
+        case let .slash(id,key,end,query):
+            writeInt(&buf, Int32(9))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterString.write(key, into: &buf)
+            FfiConverterUInt32.write(end, into: &buf)
+            FfiConverterUInt32.write(query, into: &buf)
+            
+        
+        case let .link(id,end,page,title):
+            writeInt(&buf, Int32(10))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterUInt32.write(end, into: &buf)
+            FfiConverterString.write(page, into: &buf)
+            FfiConverterString.write(title, into: &buf)
+            
+        
+        case let .shortcut(id,text,caret):
+            writeInt(&buf, Int32(11))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterString.write(text, into: &buf)
+            FfiConverterUInt32.write(caret, into: &buf)
+            
+        
+        case let .turnInto(id,target):
+            writeInt(&buf, Int32(12))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterString.write(target, into: &buf)
+            
+        
+        case let .color(id,color,background):
+            writeInt(&buf, Int32(13))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterOptionString.write(color, into: &buf)
+            FfiConverterBool.write(background, into: &buf)
+            
+        
+        case let .insert(id,block):
+            writeInt(&buf, Int32(14))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterTypeMdBlock.write(block, into: &buf)
+            
+        
+        case let .slashBelow(id):
+            writeInt(&buf, Int32(15))
+            FfiConverterString.write(id, into: &buf)
+            
         }
     }
 }
@@ -28784,6 +28833,11 @@ public enum MdFocus: Equatable, Hashable {
      */
     case select(id: String
     )
+    /**
+     * Neue Formel oder Tabelle zum Bearbeiten öffnen.
+     */
+    case `open`(id: String
+    )
 
 
 
@@ -28820,6 +28874,9 @@ public struct FfiConverterTypeMdFocus: FfiConverterRustBuffer {
         case 5: return .select(id: try FfiConverterString.read(from: &buf)
         )
         
+        case 6: return .`open`(id: try FfiConverterString.read(from: &buf)
+        )
+        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -28851,6 +28908,11 @@ public struct FfiConverterTypeMdFocus: FfiConverterRustBuffer {
         
         case let .select(id):
             writeInt(&buf, Int32(5))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .`open`(id):
+            writeInt(&buf, Int32(6))
             FfiConverterString.write(id, into: &buf)
             
         }
@@ -29092,117 +29154,6 @@ public func FfiConverterTypeMdListStyle_lift(_ buf: RustBuffer) throws -> MdList
 #endif
 @Sendable public func FfiConverterTypeMdListStyle_lower(_ value: MdListStyle) -> RustBuffer {
     return FfiConverterTypeMdListStyle.lower(value)
-}
-
-
-
-
-public enum MdShortcutType: Equatable, Hashable {
-    
-    case h1
-    case h2
-    case h3
-    case bullet
-    case number
-    case todo(checked: Bool
-    )
-    case quote
-    case code
-
-
-
-
-
-}
-
-#if compiler(>=6)
-extension MdShortcutType: Sendable {}
-#endif
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeMdShortcutType: FfiConverterRustBuffer {
-    typealias SwiftType = MdShortcutType
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdShortcutType {
-        let variant: Int32 = try readInt(&buf)
-        switch variant {
-        
-        case 1: return .h1
-        
-        case 2: return .h2
-        
-        case 3: return .h3
-        
-        case 4: return .bullet
-        
-        case 5: return .number
-        
-        case 6: return .todo(checked: try FfiConverterBool.read(from: &buf)
-        )
-        
-        case 7: return .quote
-        
-        case 8: return .code
-        
-        default: throw UniffiInternalError.unexpectedEnumCase
-        }
-    }
-
-    public static func write(_ value: MdShortcutType, into buf: inout [UInt8]) {
-        switch value {
-        
-        
-        case .h1:
-            writeInt(&buf, Int32(1))
-        
-        
-        case .h2:
-            writeInt(&buf, Int32(2))
-        
-        
-        case .h3:
-            writeInt(&buf, Int32(3))
-        
-        
-        case .bullet:
-            writeInt(&buf, Int32(4))
-        
-        
-        case .number:
-            writeInt(&buf, Int32(5))
-        
-        
-        case let .todo(checked):
-            writeInt(&buf, Int32(6))
-            FfiConverterBool.write(checked, into: &buf)
-            
-        
-        case .quote:
-            writeInt(&buf, Int32(7))
-        
-        
-        case .code:
-            writeInt(&buf, Int32(8))
-        
-        }
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeMdShortcutType_lift(_ buf: RustBuffer) throws -> MdShortcutType {
-    return try FfiConverterTypeMdShortcutType.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-@Sendable public func FfiConverterTypeMdShortcutType_lower(_ value: MdShortcutType) -> RustBuffer {
-    return FfiConverterTypeMdShortcutType.lower(value)
 }
 
 
@@ -31167,30 +31118,6 @@ fileprivate struct FfiConverterOptionTypeMdPatch: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeMdPatch.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionTypeMdShortcutResult: FfiConverterRustBuffer {
-    typealias SwiftType = MdShortcutResult?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterTypeMdShortcutResult.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterTypeMdShortcutResult.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -35555,15 +35482,6 @@ public func editorTrigger(beforeCaret: String) -> EditorTrigger?  {
     )
 })
 }
-public func mdConvertBlock(block: MdBlock, targetType: String) -> MdBlock  {
-    return try!  FfiConverterTypeMdBlock_lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_impala_ffi_fn_func_md_convert_block(
-        FfiConverterTypeMdBlock_lower(block),
-        FfiConverterString.lower(targetType),uniffiCallStatus
-    )
-})
-}
 /**
  * Inline-Markdown eines Textblocks in lückenlose Läufe zerlegen (fett, kursiv, Farben, Code,
  * Formeln, Links, Wiki-Links).
@@ -35573,6 +35491,18 @@ public func mdInlineRuns(text: String) -> [MdInlineRun]  {
         uniffiCallStatus in
     uniffi_impala_ffi_fn_func_md_inline_runs(
         FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
+ * Löst der Text `text` eines Absatzes beim Tippen ein Kürzel aus (`MdCommand::Shortcut`)?
+ */
+public func mdIsLiveShortcut(text: String, caret: UInt32) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_md_is_live_shortcut(
+        FfiConverterString.lower(text),
+        FfiConverterUInt32.lower(caret),uniffiCallStatus
     )
 })
 }
@@ -35609,24 +35539,13 @@ public func mdPlainText(block: MdBlock) -> String  {
     )
 })
 }
-public func mdShortcutType(line: String) -> MdShortcutResult?  {
-    return try!  FfiConverterOptionTypeMdShortcutResult.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_impala_ffi_fn_func_md_shortcut_type(
-        FfiConverterString.lower(line),uniffiCallStatus
-    )
-})
-}
 /**
- * „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
- * (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
+ * Ziele von „Umwandeln in“ (`MdCommand::TurnInto`) in Menü-Reihenfolge.
  */
-public func mdTurnInto(block: MdBlock, targetType: String) -> MdBlock  {
-    return try!  FfiConverterTypeMdBlock_lift(try! rustCall() {
+public func mdTurnTargets() -> [SlashCommand]  {
+    return try!  FfiConverterSequenceTypeSlashCommand.lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_impala_ffi_fn_func_md_turn_into(
-        FfiConverterTypeMdBlock_lower(block),
-        FfiConverterString.lower(targetType),uniffiCallStatus
+    uniffi_impala_ffi_fn_func_md_turn_targets(uniffiCallStatus
     )
 })
 }
@@ -36446,10 +36365,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_editor_trigger() != 48491) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_md_convert_block() != 55360) {
+    if (uniffi_impala_ffi_checksum_func_md_inline_runs() != 64337) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_md_inline_runs() != 64337) {
+    if (uniffi_impala_ffi_checksum_func_md_is_live_shortcut() != 45531) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_keep_ids() != 33293) {
@@ -36461,10 +36380,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_md_plain_text() != 41981) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_md_shortcut_type() != 1392) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_md_turn_into() != 5016) {
+    if (uniffi_impala_ffi_checksum_func_md_turn_targets() != 14519) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_wrap_markers() != 59743) {

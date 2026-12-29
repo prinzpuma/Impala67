@@ -5,15 +5,19 @@ import uniffi.impala_ffi.MdBlockKind
 import uniffi.impala_ffi.MdHeadingLevel
 import uniffi.impala_ffi.MdListStyle
 import uniffi.impala_ffi.MdPatch
-import uniffi.impala_ffi.mdConvertBlock
 import uniffi.impala_ffi.mdListNumbers
+import uniffi.impala_ffi.mdTurnTargets
 import java.util.UUID
 
 /** Blocktypen der Werkzeugleiste (SLASH-Liste in web/editor-menus.js, soweit tippbar). */
-internal enum class BlockType(val label: String) {
-    Text("Text"), H1("Überschrift 1"), H2("Überschrift 2"), H3("Überschrift 3"),
-    Bullet("Aufzählung"), Todo("To-do-Liste"), Number("Nummerierte Liste"), Quote("Zitat"), Code("Code"),
+internal enum class BlockType(val key: String) {
+    Text("p"), H1("h1"), H2("h2"), H3("h3"), Bullet("bullet"), Todo("todo"), Number("number"), Quote("quote"), Code("code");
+
+    val label: String get() = turnTargets.firstOrNull { it.key == key }?.label ?: key
 }
+
+/** Ziele von „Umwandeln in“ (Reihenfolge und Texte aus dem Kern). */
+internal val turnTargets by lazy { mdTurnTargets() }
 
 /** Blöcke mit direkt tippbarem Text; alles andere wird als Ganzes angezeigt bzw. als Rohtext bearbeitet. */
 internal fun MdBlock.isText() = kind.let {
@@ -72,22 +76,6 @@ internal fun MdBlock.typeKey(): String = when (val k = kind) {
 internal fun newBlock(kind: MdBlockKind) = MdBlock(UUID.randomUUID().toString().take(8), kind, null, null)
 
 internal fun paragraph(text: String = "") = newBlock(MdBlockKind.Paragraph(text))
-
-/** Block in einen anderen Textblock umwandeln; Text, Einzug und Farben bleiben. */
-internal fun MdBlock.convertTo(type: BlockType): MdBlock {
-    val target = when (type) {
-        BlockType.Text -> "text"
-        BlockType.H1 -> "h1"
-        BlockType.H2 -> "h2"
-        BlockType.H3 -> "h3"
-        BlockType.Bullet -> "bullet"
-        BlockType.Number -> "number"
-        BlockType.Todo -> "todo"
-        BlockType.Quote -> "quote"
-        BlockType.Code -> "code"
-    }
-    return mdConvertBlock(this, target)
-}
 
 internal fun MdBlock.withChecked(checked: Boolean): MdBlock {
     val k = kind as? MdBlockKind.ListItem ?: return this

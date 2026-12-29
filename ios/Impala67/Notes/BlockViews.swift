@@ -123,8 +123,8 @@ struct BlockMenuItems: View {
     var body: some View {
         let id = block.id
         Menu {
-            ForEach(TurnInto.allCases, id: \.self) { t in
-                Button(t.label) { model.turnInto(id, t) }
+            ForEach(turnTargets, id: \.key) { t in
+                Button(t.label) { model.turnInto(id, t.key) }
             }
         } label: { Label { Text("Umwandeln in") } icon: { Icon("rotate") } }
         // funktion: editor.blockfarbe

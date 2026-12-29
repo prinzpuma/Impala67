@@ -335,6 +335,7 @@ final class NoteModel {
         switch focus {
         case .text(let id, let offset): activate(id, at: Int(offset))
         case .end(let id): activate(id, at: nil)
+        case .open(let id): activate(id, at: 0)
         case .inside(let id):
             if let b = blocks.deep(id), let target = [b].lastEditable { activate(target.id, at: nil) }
         case .summary, .select, nil: break
@@ -452,54 +453,11 @@ final class NoteModel {
             }
             return
         }
-        if b.type == .text {
-            // Live-Markdown-Kürzel (wie in web/editor.js:1065-1085)
-            // „—-“ / „–-“: Intelligente Gedankenstriche machen aus „--“ einen Strich.
-            if text == "---" || text == "—-" || text == "–-" {
-                guard let (_, i) = place(id) else { return }
-                menu = nil
-                let after = MdBlock.paragraph("")
-                mutateSiblings(of: id) { list in
-                    Array(list[..<i]) + [MdBlock.make(.divider), after] + Array(list[(i + 1)...])
-                }
-                activate(after.id, at: 0)
-                return
-            }
-            // Nur „```sprache“ als ganzer Text mit Caret am Ende (wie die PWA): sonst würden drei
-            // Backticks vor bestehendem Text diesen zur „Sprache“ machen und er wäre weg.
-            if at == ns.length, text.hasPrefix("```"),
-               !text.dropFirst(3).contains(where: { $0.isWhitespace || $0 == "`" }) {
-                menu = nil
-                let lang = String(text.dropFirst(3)).trimmingCharacters(in: .whitespaces)
-                let language = lang.isEmpty ? "javascript" : lang
-                mutate(structural: true) { list in
-                    list.mapDeep(id) { $0.withKind(.code(language: language, text: "")) }
-                }
-                activate(id, at: 0)
-                return
-            }
-            if text == "$$" {
-                menu = nil
-                mutate(structural: true) { list in
-                    list.mapDeep(id) { $0.withKind(.math(text: "")) }
-                }
-                activate(id, at: 0)
-                return
-            }
-            // Kürzel nur direkt nach dem Tippen des Leerzeichens (wie PWA/Android), nicht wenn Löschen
-            // zufällig „1. “ vor dem Caret übrig lässt.
-            let typedSpace = at > 0 && ns.character(at: at - 1) == 32 && ns.length > b.text.utf16.count
-            if typedSpace, let t = shortcutType(ns.substring(to: at)) {
-                let rest = ns.substring(from: at)
-                mutate(structural: true) { list in
-                    list.mapDeep(id) { b in
-                        let c = b.withText(rest).converted(to: t.type)
-                        return t.checked ? c.toggledTodo() : c
-                    }
-                }
-                activate(id, at: 0)
-                return
-            }
+        // Nur beim Tippen, nicht wenn Löschen zufällig „1. “ vor dem Caret übrig lässt.
+        if b.type == .text, ns.length > b.text.utf16.count, mdIsLiveShortcut(text: text, caret: UInt32(at)) {
+            menu = nil
+            run(.shortcut(id: id, text: text, caret: UInt32(at)), on: id)
+            return
         }
         mutate(structural: false, textOnly: true) { list in list.mapDeep(id) { $0.withText(text) } }
         if !b.keepsNewlines { updateMenu(id, text: text, caret: at) }
@@ -528,7 +486,7 @@ final class NoteModel {
 
     func convert(_ type: BlockType) {
         guard let id = activeId else { return }
-        mutate(structural: true) { list in list.mapDeep(id) { $0.isText ? $0.converted(to: type) : $0 } }
+        run(.turnInto(id: id, target: type.rawValue), on: id, moveFocus: false)
         activate(id, at: caret)
     }
 

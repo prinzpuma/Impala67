@@ -45,6 +45,8 @@ import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.EditorTrigger
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
+import uniffi.impala_ffi.MdCommand
+import uniffi.impala_ffi.mdIsLiveShortcut
 
 /**
  * Eingabefeld des gerade bearbeiteten Textblocks. Der Text ist der Markdown-Text des Blocks; fett,
@@ -85,9 +87,6 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
             onValueChange = { v ->
                 LearningInput.typed()
                 val upto = v.text.substring(0, v.selection.start.coerceIn(0, v.text.length))
-                // Markdown-Kürzel nur direkt nach dem Leerzeichen-Tippen am Absatzanfang (TRANSFORMS in editor.js).
-                val typedSpace = v.selection.collapsed && v.text.length > text.length && upto.endsWith(' ')
-                val shortcut = if (typedSpace && block.kind is MdBlockKind.Paragraph) shortcutType(upto) else null
                 // Nur neu getippte Zeilenumbrüche teilen den Block; weiche Umbrüche (Shift+Enter) bleiben stehen.
                 val newBreaks = v.text.count { it == '\n' } > value.text.count { it == '\n' }
                 when {
@@ -98,13 +97,12 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                         val lines = if (single) listOf(v.text.substring(0, at), v.text.substring(at + 1)) else v.text.split('\n')
                         vm.split(block.id, lines, v.text.length - v.selection.end)
                     }
-                    shortcut != null -> {
+                    // funktion: editor.live-kuerzel
+                    // Nur beim Tippen, nicht wenn Löschen zufällig „1. “ vor dem Caret übrig lässt.
+                    block.kind is MdBlockKind.Paragraph && v.selection.collapsed && v.text.length > text.length &&
+                        mdIsLiveShortcut(v.text, v.selection.start.toUInt()) -> {
                         menus.close()
-                        vm.retype(block.id, shortcut.type, v.text.substring(upto.length), 0, shortcut.checked)
-                    }
-                    !isCode && v.selection.collapsed && v.text.length > text.length && isLiveShortcut(v.text, upto) -> {
-                        menus.close()
-                        vm.applyLiveShortcut(block.id, v.text)
+                        vm.runMenu(MdCommand.Shortcut(block.id, v.text, v.selection.start.toUInt()))
                     }
                     else -> {
                         val typing = !isCode && v.selection.collapsed

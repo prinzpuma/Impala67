@@ -63,50 +63,6 @@ internal class EditorMenus(val slash: SlashState, val links: LinkState, val pick
 }
 
 /**
- * Befehle des Slash-Menüs. Texte, Reihenfolge und Suche kommen aus dem Kern (`slashCommands`), hier
- * steht nur, was Android damit tut: Blocktyp bzw. Sonderaktion und das Icon. Strukturblöcke (Toggle,
- * Callout, Gleichung, Tabelle, Spalten) öffnen danach gleich ihren Markdown-Rohtext, Diagramm und SVG
- * sind Codeblöcke mit eigener Sprache.
- */
-internal enum class SlashCmd(val key: String, val type: BlockType?, val drawable: Int? = null) {
-    Paragraph("p", BlockType.Text),
-    H1("h1", BlockType.H1),
-    H2("h2", BlockType.H2),
-    H3("h3", BlockType.H3),
-    Todo("todo", BlockType.Todo, R.drawable.ic_i_check_square),
-    Bullet("bullet", BlockType.Bullet),
-    Number("number", BlockType.Number),
-    Toggle("toggle", null),
-    Quote("quote", BlockType.Quote),
-    Callout("callout", null, R.drawable.ic_i_bulb),
-    Code("code", BlockType.Code),
-    Math("math", null),
-    Mermaid("mermaid", null, R.drawable.ic_i_graph),
-    Svg("svg", null, R.drawable.ic_i_pen_tool),
-    Table("table", null),
-    Columns("columns", null, R.drawable.ic_i_columns),
-    Divider("divider", null),
-    Image("image", null, R.drawable.ic_i_image),
-    Pdf("pdf", null, R.drawable.ic_i_file),
-    File("file", null, R.drawable.ic_i_paperclip),
-    Heft("heft", null, R.drawable.ic_i_notebook),
-    Link("link", null, R.drawable.ic_i_link);
-
-    private val info: SlashCommand get() = CATALOG.getValue(key)
-    val label: String get() = info.label
-    val hint: String get() = info.hint
-    val glyph: String get() = info.glyph
-
-    private companion object {
-        val CATALOG: Map<String, SlashCommand> by lazy { slashCommands("").associateBy { it.key } }
-    }
-}
-
-/** Befehle, deren Name oder Schlüssel [query] enthält (leer = alle) – Suche im Kern. */
-internal fun slashItems(query: String): List<SlashCmd> =
-    slashCommands(query).mapNotNull { c -> SlashCmd.entries.firstOrNull { it.key == c.key } }
-
-/**
  * Slash-Menü am Eingabefeld von [blockId]. Das Menü nimmt den Fokus nicht (focusable = false), damit
  * die Tastatur und der Textblock offen bleiben. Ohne Treffer oder für einen anderen Block bleibt es zu.
  * Pfeiltasten, Enter/Tab und Esc behandelt das Textfeld ([handleMenuKey]).
@@ -116,7 +72,7 @@ internal fun SlashDropdown(menus: EditorMenus, vm: EditorViewModel, blockId: Str
     val c = Impala.colors
     val slash = menus.slash
     val q = slash.current?.takeIf { it.blockId == blockId }
-    val items = slashItems(q?.query.orEmpty())
+    val items = slashCommands(q?.query.orEmpty())
     DropdownMenu(
         expanded = q != null && items.isNotEmpty(),
         onDismissRequest = { slash.close() },
@@ -142,9 +98,24 @@ internal fun SlashDropdown(menus: EditorMenus, vm: EditorViewModel, blockId: Str
     }
 }
 
+/** Icon-Name aus dem Kern (web/icons.svg) → Bild der App. */
+private fun slashDrawable(icon: String?): Int? = when (icon) {
+    "check-square" -> R.drawable.ic_i_check_square
+    "bulb" -> R.drawable.ic_i_bulb
+    "graph" -> R.drawable.ic_i_graph
+    "pen-tool" -> R.drawable.ic_i_pen_tool
+    "columns" -> R.drawable.ic_i_columns
+    "image" -> R.drawable.ic_i_image
+    "file" -> R.drawable.ic_i_file
+    "paperclip" -> R.drawable.ic_i_paperclip
+    "notebook" -> R.drawable.ic_i_notebook
+    "link" -> R.drawable.ic_i_link
+    else -> null
+}
+
 @Composable
-private fun SlashIcon(cmd: SlashCmd) {
-    val drawable = cmd.drawable
+private fun SlashIcon(cmd: SlashCommand) {
+    val drawable = slashDrawable(cmd.icon)
     if (drawable != null) {
         Icon(painterResource(drawable), null, Modifier.size(20.dp))
     } else {

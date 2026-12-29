@@ -9,13 +9,13 @@ import {
 	parse as parseMarkdown,
 	keepIds,
 	TEXTY,
-	turnIntoBlock,
 	wrapMarkers,
 } from "./editor-markdown.js";
 import {
 	initEditorMenus,
 	closeMenus,
 	commitMathPop,
+	openMathPop,
 	slash,
 	linkMenu,
 	mathEdit,
@@ -92,7 +92,6 @@ export const EDITOR = (() => {
 	const getMorphTpl = () => morphTpl || (morphTpl = document.createElement("template"));
 	const getScratch = () => scratchDiv || (scratchDiv = document.createElement("div"));
 	const focusKindOf = (type) => (type === "toggle" ? "summary" : type === "code" ? "code" : "text");
-	const dropKeys = (obj, keys) => { for (const k of keys) delete obj[k]; };
 
 	// Sitzung der Seite öffnen; ein früherer Verlauf dieser Seite bleibt.
 	function openSession(pid) {
@@ -110,29 +109,7 @@ export const EDITOR = (() => {
 		}
 	}
 
-	// Eine Blockauswahl erzeugt NUR Struktur, nie Platzhaltertext.
-	function newBlock(kind) {
-		const id = uid();
-		switch (kind) {
-			case "table": return { id, type: "table", rows: [["", ""], ["", ""]] };
-			case "columns": return { id, type: "columns", columns: [[newBlock("p")], [newBlock("p")]] };
-			case "code": return { id, type: "code", language: "javascript", text: "" };
-			case "mermaid":
-			case "svg": return { id, type: "code", language: kind, text: "" };
-			case "math": return { id, type: "math", text: "" };
-			case "divider": return { id, type: "divider" };
-			case "callout": return { id, type: "callout", color: "blue", children: [newBlock("p")] };
-			case "toggle": return { id, type: "toggle", summary: "", open: true, children: [newBlock("p")] };
-			case "todo": return { id, type: "todo", checked: false, indent: 0, text: "" };
-			case "bullet":
-			case "number": return { id, type: kind, indent: 0, text: "" };
-			case "h1":
-			case "h2":
-			case "h3":
-			case "quote": return { id, type: kind, text: "" };
-			default: return { id, type: "p", text: "" };
-		}
-	}
+	const newBlock = () => ({ id: uid(), type: "p", text: "" });
 
 	function scanContext(id, list, parent) {
 		for (let index = 0; index < list.length; index++) {
@@ -252,16 +229,6 @@ export const EDITOR = (() => {
 		if (node) node._edHtml = null;
 	}
 
-	function paintTextField(bid, text, offset, refocus = true) {
-		const field = fieldOf(bid, "text");
-		if (!field) return false;
-		forgetHtml(field);
-		field.innerHTML = inlineHtml(text);
-		hydrateInlineMath(field);
-		if (refocus) setCaret(field, visibleOffset(text, offset));
-		return true;
-	}
-
 	const viewState = () => JSON.stringify({ focus: caretInfo(), scrollTop: scrollRoot()?.scrollTop || 0 });
 
 	function send(from, removed, fresh, typing, view) {
@@ -310,9 +277,10 @@ export const EDITOR = (() => {
 		if (!b) return;
 		if (at === "join" && focusBoundary(host.querySelector("[data-caret-boundary]"))) return;
 		if (at === "inside") focusNeighbor(b, -1);
+		else if (at === "open") b.type === "math" ? openMathPop(id) : focusBlock(id, 0, "cell", id + ":0:0");
 		else if (at === "select") {
 			if (selection.selectTopOf(b)) document.activeElement?.closest?.(FIELD_SEL)?.blur();
-		} else focusBlock(id, at === "offset" ? offset : null, at === "summary" ? "summary" : focusKindOf(b.type));
+		} else focusBlock(id, at !== "offset" ? null : TEXTY[b.type] ? visibleOffset(b.text || "", offset) : offset, at === "summary" ? "summary" : focusKindOf(b.type));
 	}
 
 	// Befehl im Kern ausführen ({ op, id, … }, siehe EditCommand in core/impala-markdown/src/ops.rs).
@@ -504,7 +472,7 @@ export const EDITOR = (() => {
 		if (!host) return;
 		const finish = PERF_PROFILER.start("editor.render", { blocks: blocks?.length }, 16);
 		if (!blocks.length) {
-			blocks.push(newBlock("p"));
+			blocks.push(newBlock());
 			bustCtxIdx();
 			sent = blocks.map((b) => JSON.stringify(b));
 			session.replace(`[${sent}]`); // kein Verlaufsschritt
@@ -533,16 +501,6 @@ export const EDITOR = (() => {
 		selection.follow();
 		selection.applyClasses();
 		finish();
-	}
-
-	// Regeln im Kern (turn_into): Text, Haken, Einzug und Farben bleiben; Tabellen/Toggles geben ihren
-	// Klartext ab, Code/Tabelle/Bild werden als Ganzes Kind eines neuen Toggles/Callouts. Das Objekt
-	// selbst bleibt (Aufrufer halten Verweise darauf).
-	function turnInto(b, kind) {
-		if (b.type === kind) return;
-		const conv = turnIntoBlock(b, kind);
-		dropKeys(b, Object.keys(b));
-		Object.assign(b, conv);
 	}
 
 	function writeFieldModel(kind, bid, cell, val) {
@@ -646,6 +604,7 @@ export const EDITOR = (() => {
 		fieldOf,
 		focusBlock,
 		mutate,
+		command,
 		render,
 		parse,
 		reportTyping,
@@ -674,11 +633,8 @@ export const EDITOR = (() => {
 		findBlock,
 		findContext,
 		mutate,
-		paintTextField,
+		command,
 		pickFile: (bid, accept) => media.pickFile(bid, accept),
-		newBlock,
-		focusBlock,
-		turnInto,
 		syncFieldToModel,
 	});
 
@@ -690,7 +646,6 @@ export const EDITOR = (() => {
 		focusBlock,
 		findBlock,
 		findContext,
-		turnInto,
 		newBlock,
 		selectTopOf: (b) => selection.selectTopOf(b),
 	});
@@ -704,7 +659,6 @@ export const EDITOR = (() => {
 		findBlock,
 		findContext,
 		newBlock,
-		turnInto,
 		mutate,
 		command,
 		undoRedo,
@@ -713,7 +667,6 @@ export const EDITOR = (() => {
 		handleTableKeys,
 		handleCodeKeys,
 		handleTextBlockKeys,
-		paintTextField,
 		focusKindOf,
 		tryInlineShortcut,
 		selection,
@@ -789,7 +742,7 @@ export const EDITOR = (() => {
 				if (last && TEXTY[last.type] && !String(last.text || "").trim()) {
 					focusBlock(last.id, 0);
 				} else {
-					const nb = newBlock("p");
+					const nb = newBlock();
 					mutate(() => { blocks.push(nb); });
 					focusBlock(nb.id, 0);
 				}
@@ -891,7 +844,7 @@ export const EDITOR = (() => {
 				blocks = pageChanged || !blocks.length ? parse(content) : keepIds(blocks, parse(content));
 				if (pg.pdfId) {
 					const filtered = blocks.filter((b) => !media.isPdfDuplicateBlock(b, pg));
-					if (filtered.length !== blocks.length) blocks = filtered.length ? filtered : [newBlock("p")];
+					if (filtered.length !== blocks.length) blocks = filtered.length ? filtered : [newBlock()];
 				}
 				bustCtxIdx();
 				lastSaved = content;

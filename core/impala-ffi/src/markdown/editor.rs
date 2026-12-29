@@ -1,24 +1,6 @@
-//! Editor-Hilfen: Markdown-Kürzel, Blöcke umwandeln, Inline-Läufe, Slash-Menü, Auslöser.
+//! Editor-Hilfen: Markdown-Kürzel, Inline-Läufe, Slash-Menü, Auslöser.
 
 use super::*;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum MdShortcutType {
-    H1,
-    H2,
-    H3,
-    Bullet,
-    Number,
-    Todo { checked: bool },
-    Quote,
-    Code,
-}
-
-#[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct MdShortcutResult {
-    pub shortcut_type: MdShortcutType,
-    pub rest: String,
-}
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct MdWrapResult {
@@ -26,36 +8,10 @@ pub struct MdWrapResult {
     pub caret: u32,
 }
 
+/// Löst der Text `text` eines Absatzes beim Tippen ein Kürzel aus (`MdCommand::Shortcut`)?
 #[uniffi::export]
-pub fn md_shortcut_type(line: String) -> Option<MdShortcutResult> {
-    impala_markdown::shortcut_type(&line).map(|(st, rest)| {
-        let shortcut_type = match st {
-            impala_markdown::ShortcutType::H1 => MdShortcutType::H1,
-            impala_markdown::ShortcutType::H2 => MdShortcutType::H2,
-            impala_markdown::ShortcutType::H3 => MdShortcutType::H3,
-            impala_markdown::ShortcutType::Bullet => MdShortcutType::Bullet,
-            impala_markdown::ShortcutType::Number => MdShortcutType::Number,
-            impala_markdown::ShortcutType::Todo { checked } => MdShortcutType::Todo { checked },
-            impala_markdown::ShortcutType::Quote => MdShortcutType::Quote,
-            impala_markdown::ShortcutType::Code => MdShortcutType::Code,
-        };
-        MdShortcutResult { shortcut_type, rest }
-    })
-}
-
-#[uniffi::export]
-pub fn md_convert_block(block: MdBlock, target_type: String) -> MdBlock {
-    let b: Block = block.into();
-    let res = impala_markdown::convert_block(&b, &target_type);
-    res.into()
-}
-
-/// „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
-/// (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
-#[uniffi::export]
-pub fn md_turn_into(block: MdBlock, target_type: String) -> MdBlock {
-    let mut new_id = || uuid::Uuid::new_v4().to_string();
-    impala_markdown::turn_into(&block.into(), &target_type, &mut new_id).into()
+pub fn md_is_live_shortcut(text: String, caret: u32) -> bool {
+    impala_markdown::is_live_shortcut(&text, caret)
 }
 
 /// Neu geparste Blöcke (Änderung von außen) mit den angezeigten abgleichen: unveränderte Blöcke behalten
@@ -154,16 +110,25 @@ pub struct SlashCommand {
 /// Slash-Befehle, deren Name oder Schlüssel `query` enthält (leer = alle).
 #[uniffi::export]
 pub fn slash_commands(query: String) -> Vec<SlashCommand> {
-    impala_markdown::slash_commands(&query)
-        .into_iter()
-        .map(|c| SlashCommand {
+    impala_markdown::slash_commands(&query).into_iter().map(Into::into).collect()
+}
+
+/// Ziele von „Umwandeln in“ (`MdCommand::TurnInto`) in Menü-Reihenfolge.
+#[uniffi::export]
+pub fn md_turn_targets() -> Vec<SlashCommand> {
+    impala_markdown::turn_targets().into_iter().map(Into::into).collect()
+}
+
+impl From<impala_markdown::SlashCommand> for SlashCommand {
+    fn from(c: impala_markdown::SlashCommand) -> Self {
+        SlashCommand {
             key: c.key.into(),
             label: c.label.into(),
             hint: c.hint.into(),
             icon: c.icon.map(Into::into),
             glyph: c.glyph.into(),
-        })
-        .collect()
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

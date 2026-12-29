@@ -23,122 +23,6 @@ struct LinkPrompt: Equatable {
 /// Slash „Bild“, „PDF“, „Datei / Medien“.
 enum MediaKind: Equatable { case image, pdf, file }
 
-/// Befehle des Slash-Menüs, Texte wörtlich aus SLASH in web/editor-menus.js.
-enum SlashCmd: CaseIterable {
-    case paragraph, h1, h2, h3, todo, bullet, number, toggle, quote, callout, code, math, mermaid, svg,
-         table, columns, divider, image, pdf, file, heft, link
-
-    var key: String {
-        switch self {
-        case .paragraph: "p"
-        case .h1: "h1"
-        case .h2: "h2"
-        case .h3: "h3"
-        case .todo: "todo"
-        case .bullet: "bullet"
-        case .number: "number"
-        case .toggle: "toggle"
-        case .quote: "quote"
-        case .callout: "callout"
-        case .code: "code"
-        case .math: "math"
-        case .mermaid: "mermaid"
-        case .svg: "svg"
-        case .table: "table"
-        case .columns: "columns"
-        case .divider: "divider"
-        case .image: "image"
-        case .pdf: "pdf"
-        case .file: "file"
-        case .heft: "heft"
-        case .link: "link"
-        }
-    }
-
-    /// Texte und Icon aus dem Kern-Katalog (`slashCommands`).
-    private static let catalog: [String: SlashCommand] =
-        Dictionary(uniqueKeysWithValues: slashCommands(query: "").map { ($0.key, $0) })
-    private var info: SlashCommand? { Self.catalog[key] }
-    var label: String { info?.label ?? key }
-    var hint: String { info?.hint ?? "" }
-    /// Sprite-Icon oder (nil) das Zeichen aus `glyph`.
-    var icon: String? { info?.icon }
-    var glyph: String { info?.glyph ?? "" }
-
-    var type: BlockType? {
-        switch self {
-        case .paragraph: .text
-        case .h1: .h1
-        case .h2: .h2
-        case .h3: .h3
-        case .todo: .todo
-        case .bullet: .bullet
-        case .number: .number
-        case .quote: .quote
-        case .code: .code
-        default: nil
-        }
-    }
-}
-
-/// Befehle, deren Name oder Schlüssel `query` enthält (leer = alle) – Suche im Kern.
-func slashItems(_ query: String) -> [SlashCmd] {
-    slashCommands(query: query).compactMap { c in SlashCmd.allCases.first { $0.key == c.key } }
-}
-
-/// Ziele von „Umwandeln in“ (TURN_TYPES in editor-menus.js); Toggle und Callout sind keine Textblöcke.
-enum TurnInto: CaseIterable {
-    case text, h1, h2, h3, todo, bullet, number, toggle, quote, callout, code
-
-    var label: String {
-        switch self {
-        case .text: "Text"
-        case .h1: "Überschrift 1"
-        case .h2: "Überschrift 2"
-        case .h3: "Überschrift 3"
-        case .todo: "To-do-Liste"
-        case .bullet: "Aufzählung"
-        case .number: "Nummerierte Liste"
-        case .toggle: "Toggle-Liste"
-        case .quote: "Zitat"
-        case .callout: "Callout"
-        case .code: "Code"
-        }
-    }
-
-    var type: BlockType? {
-        switch self {
-        case .text: .text
-        case .h1: .h1
-        case .h2: .h2
-        case .h3: .h3
-        case .todo: .todo
-        case .bullet: .bullet
-        case .number: .number
-        case .quote: .quote
-        case .code: .code
-        case .toggle, .callout: nil
-        }
-    }
-
-    /// Typname für den Kern (`mdTurnInto`).
-    var key: String {
-        switch self {
-        case .text: "p"
-        case .h1: "h1"
-        case .h2: "h2"
-        case .h3: "h3"
-        case .todo: "todo"
-        case .bullet: "bullet"
-        case .number: "number"
-        case .toggle: "toggle"
-        case .quote: "quote"
-        case .callout: "callout"
-        case .code: "code"
-        }
-    }
-}
-
 /// Tasten der Hardware-Tastatur im Eingabefeld (web/editor-keys.js).
 enum BlockKey {
     case tab, shiftTab, up, down, escape, softBreak, deleteForward
@@ -192,7 +76,7 @@ extension NoteModel {
 
     private var menuCount: Int {
         guard let m = menu else { return 0 }
-        return m.kind == .slash ? slashItems(m.query).count : linkItems(m.query).count
+        return m.kind == .slash ? slashCommands(query: m.query).count : linkItems(m.query).count
     }
 
     /// Menü am Block offen und mit Treffern. Ohne Treffer („[[xyz“) zeigt es nichts an: Dann wirken Enter,
@@ -210,103 +94,41 @@ extension NoteModel {
     func pickMenuItem() {
         guard let m = menu else { return }
         switch m.kind {
-        case .slash: if let cmd = slashItems(m.query)[safe: m.selected] { applySlash(cmd) }
+        case .slash: if let cmd = slashCommands(query: m.query)[safe: m.selected] { applySlash(cmd) }
         case .link: if let page = linkItems(m.query)[safe: m.selected] { applyLink(page) }
         }
     }
 
-    /// Slash-Befehl gewählt: „/suchbegriff“ vor dem Caret entfällt, dann wirkt der Befehl.
-    func applySlash(_ cmd: SlashCmd) {
-        guard let q = menu, q.kind == .slash, let b = blocks.deep(q.blockId) else { return }
+    /// Slash-Befehl gewählt. Was mit dem Text passiert, regelt der Kern; hier folgt nur, was die App dazutut.
+    func applySlash(_ cmd: SlashCommand) {
+        guard let q = menu, q.kind == .slash else { return }
         menu = nil
-        let id = b.id
-        let full = b.text as NSString
-        let end = min(q.end, full.length)
-        let start = end - (q.query as NSString).length - 1
-        let cut = start >= 0 && full.character(at: start) == 47 // "/"
-        let rest = cut ? full.replacingCharacters(in: NSRange(location: start, length: end - start), with: "") : b.text
-        let caret = cut ? start : end
-        if let type = cmd.type {
-            mutate(structural: true) { list in list.mapDeep(id) { $0.withText(rest).converted(to: type) } }
-            activate(id, at: caret)
-            return
-        }
-        switch cmd {
-        case .divider:
-            guard let (_, i) = place(id) else { return }
-            let after = MdBlock.paragraph(rest)
-            mutateSiblings(of: id) { list in Array(list[..<i]) + [MdBlock.make(.divider), after] + Array(list[(i + 1)...]) }
-            activate(after.id, at: 0)
-        case .link:
-            // „[[“ an die Caret-Stelle, dann sofort das Link-Menü.
-            let ns = rest as NSString
-            let withLink = ns.substring(to: caret) + "[[" + ns.substring(from: caret)
-            setTextAt(id, withLink, caret + 2)
-            open(.link, id, "", caret + 2)
-        case .heft:
-            setTextAt(id, rest, caret)
-            insertHeft(after: id)
-        case .image, .pdf, .file:
-            setTextAt(id, rest, caret)
+        let id = q.blockId
+        let edit = run(.slash(id: id, key: cmd.key, end: UInt32(q.end), query: UInt32(q.query.utf16.count)), on: id)
+        // Toggle-Titel haben hier kein Eingabefeld.
+        if case .summary = edit.focus { endEditing() }
+        switch cmd.key {
+        case "link": if case .text(_, let caret) = edit.focus { open(.link, id, "", Int(caret)) }
+        case "heft": insertHeft(after: id)
+        case "image", "pdf", "file":
             mediaAfter = id
-            mediaRequest = cmd == .image ? .image : cmd == .pdf ? .pdf : .file
-        default:
-            insertStructure(id, rest: rest, cmd: cmd)
+            mediaRequest = cmd.key == "image" ? .image : cmd.key == "pdf" ? .pdf : .file
+        default: break
         }
-    }
-
-    /// Strukturblock (`newBlock` in editor.js): Callout und Toggle nehmen den Resttext auf, sonst bleibt
-    /// er als eigener Block davor. Danach wird der neue Block bearbeitet, soweit er ein Eingabefeld hat.
-    private func insertStructure(_ id: String, rest: String, cmd: SlashCmd) {
-        guard let (sib, i) = place(id) else { return }
-        let kind: MdBlockKind = switch cmd {
-        case .toggle: .toggle(summary: rest, open: true, children: [.paragraph()])
-        case .callout: .callout(color: "blue", children: [.paragraph(rest)])
-        case .mermaid: .code(language: "mermaid", text: "")
-        case .svg: .code(language: "svg", text: "")
-        case .table: .table(rows: [["", ""], ["", ""]])
-        case .columns: .columns(columns: [[.paragraph()], [.paragraph()]])
-        default: .math(text: "")
-        }
-        let nb = MdBlock.make(kind)
-        let keep = !rest.isEmpty && cmd != .toggle && cmd != .callout
-        let current = sib[i]
-        mutateSiblings(of: id) { list in
-            Array(list[..<i]) + (keep ? [current.withText(rest), nb] : [nb]) + Array(list[(i + 1)...])
-        }
-        if nb.isEditable || cmd == .table { activate(nb.id, at: 0) } else { endEditing() }
     }
 
     /// Plus im Griff: neuer Absatz mit „/“ darunter, das Slash-Menü öffnet sofort (wie in PWA & Android).
     func insertSlashBelow(_ id: String) {
-        guard let (_, i) = place(id) else { return }
-        let b = MdBlock.paragraph("/")
-        mutateSiblings(of: id) { list in
-            var copy = list
-            let target = list.firstIndex(where: { $0.id == id }).map { $0 + 1 } ?? (i + 1)
-            copy.insert(b, at: min(target, copy.count))
-            return copy
+        if case .text(let new, _) = run(.slashBelow(id: id), on: id).focus {
+            menu = MenuQuery(kind: .slash, blockId: new, query: "", end: 1, selected: 0)
         }
-        activate(b.id, at: 1)
-        menu = MenuQuery(kind: .slash, blockId: b.id, query: "", end: 1, selected: 0)
     }
 
-    /// `applyLink` (editor-menus.js): „[[suche“ vor dem Caret wird zu `[Titel](#id)`.
+    /// „[[suche“ vor dem Caret wird zu `[Titel](#id)`.
     func applyLink(_ page: PageSummary) {
-        guard let q = menu, q.kind == .link, let b = blocks.deep(q.blockId) else { return }
+        guard let q = menu, q.kind == .link else { return }
         menu = nil
-        let full = b.text as NSString
-        let end = min(q.end, full.length)
-        let start = full.range(of: "[[", options: .backwards, range: NSRange(location: 0, length: end)).location
-        let title = PageStyle.title(page).replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: "")
-        let link = "[\(title)](#\(page.id))"
-        let len = (link as NSString).length
-        if start != NSNotFound {
-            let text = full.substring(to: start) + link + full.substring(from: end)
-            setTextAt(b.id, text, start + len)
-        } else {
-            setTextAt(b.id, b.text + link, full.length + len)
-        }
+        run(.link(id: q.blockId, end: UInt32(q.end), page: page.id, title: PageStyle.title(page)), on: q.blockId)
     }
 
     func setTextAt(_ id: String, _ text: String, _ caret: Int) {
@@ -472,24 +294,12 @@ extension NoteModel {
 
     /// Farbe setzen: Text- und Hintergrundfarbe schließen sich aus; nil entfernt beide.
     func setColor(_ id: String, _ name: String?, background: Bool) {
-        mutate(structural: true) { list in
-            list.mapDeep(id) { b in
-                var c = b
-                c.textColor = name != nil && !background ? name : nil
-                c.bgColor = name != nil && background ? name : nil
-                return c
-            }
-        }
+        run(.color(id: id, color: name, background: background), on: id, moveFocus: false)
     }
 
-    /// `turnInto` (editor.js) über den Kern: Text, Haken und Farben bleiben; Tabellen/Toggles geben ihren
-    /// Klartext ab, Code, Tabellen und Bilder werden als Ganzes Kind eines neuen Toggles/Callouts.
-    func turnInto(_ id: String, _ to: TurnInto) {
-        guard let b = blocks.deep(id) else { return }
-        let result = mdTurnInto(block: b, targetType: to.key)
-        guard result != b else { return }
-        mutate(structural: true) { list in list.mapDeep(id) { _ in result } }
-        if result.isEditable { activate(id, at: (result.text as NSString).length) } else if activeId == id { endEditing() }
+    /// „Umwandeln in“ (`turnTargets`); nichts geht verloren, siehe `turn_into` im Kern.
+    func turnInto(_ id: String, _ target: String) {
+        if case .summary = run(.turnInto(id: id, target: target), on: id).focus, activeId == id { endEditing() }
     }
 
     /// „Lernkarte erstellen“: Klartext des Blocks als Vorderseite, mit Verweis auf die Seite.
@@ -522,17 +332,10 @@ extension NoteModel {
         let after = mediaAfter
         let first = mediaFirst
         mediaFirst = false
-        mutate(structural: true) { all in
-            if first { return [nb] + all }
-            guard let after, all.deep(after) != nil else { return all + [nb] }
-            return all.withSiblings(of: after) { list in
-                guard let i = list.firstIndex(where: { $0.id == after }) else { return list + [nb] }
-                let b = list[i]
-                if b.isText, !b.isCode, b.text.trimmingCharacters(in: .whitespaces).isEmpty {
-                    return Array(list[..<i]) + [nb] + Array(list[(i + 1)...])
-                }
-                return Array(list[...i]) + [nb] + Array(list[(i + 1)...])
-            }
+        if !first, let after, blocks.deep(after) != nil {
+            run(.insert(id: after, block: nb), on: after, moveFocus: false)
+        } else {
+            mutate(structural: true) { all in first ? [nb] + all : all + [nb] }
         }
         mediaAfter = nb.id
         return true
@@ -571,8 +374,8 @@ extension NoteModel {
 
     /// Slash „Heft“: neues Heft als Unterseite anlegen und dahinter einbetten.
     private func insertHeft(after id: String) {
-        guard let (_, i) = place(id), let heftId = attempt("createHeft", { try core.createHeft(title: "Heft", parentId: pageId, workspaceId: nil) }) else { return }
-        mutateSiblings(of: id) { list in Array(list[...i]) + [MdBlock.make(.heft(heftId: heftId))] + Array(list[(i + 1)...]) }
+        guard place(id) != nil, let heftId = attempt("createHeft", { try core.createHeft(title: "Heft", parentId: pageId, workspaceId: nil) }) else { return }
+        run(.insert(id: id, block: .make(.heft(heftId: heftId))), on: id, moveFocus: false)
     }
 }
 

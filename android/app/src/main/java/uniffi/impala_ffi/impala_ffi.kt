@@ -1205,9 +1205,9 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_editor_trigger(
     ): Int
-    external fun uniffi_impala_ffi_checksum_func_md_convert_block(
-    ): Int
     external fun uniffi_impala_ffi_checksum_func_md_inline_runs(
+    ): Int
+    external fun uniffi_impala_ffi_checksum_func_md_is_live_shortcut(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_md_keep_ids(
     ): Int
@@ -1215,9 +1215,7 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_md_plain_text(
     ): Int
-    external fun uniffi_impala_ffi_checksum_func_md_shortcut_type(
-    ): Int
-    external fun uniffi_impala_ffi_checksum_func_md_turn_into(
+    external fun uniffi_impala_ffi_checksum_func_md_turn_targets(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_md_wrap_markers(
     ): Int
@@ -2966,19 +2964,17 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_editor_trigger(`beforeCaret`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_func_md_convert_block(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_md_inline_runs(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_md_is_live_shortcut(`text`: RustBuffer.ByValue,`caret`: Int,uniffi_out_err: Pointer, 
+    ): Byte
     external fun uniffi_impala_ffi_fn_func_md_keep_ids(`old`: RustBuffer.ByValue,`new`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_md_list_numbers(`blocks`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_md_plain_text(`block`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_func_md_shortcut_type(`line`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_func_md_turn_into(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_impala_ffi_fn_func_md_turn_targets(uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_md_wrap_markers(`text`: RustBuffer.ByValue,`startUtf16`: Int,`endUtf16`: Int,`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -3465,10 +3461,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_func_editor_trigger() and 0xFFFF) != 48491) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_func_md_convert_block() and 0xFFFF) != 55360) {
+    if ((lib.uniffi_impala_ffi_checksum_func_md_inline_runs() and 0xFFFF) != 64337) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_func_md_inline_runs() and 0xFFFF) != 64337) {
+    if ((lib.uniffi_impala_ffi_checksum_func_md_is_live_shortcut() and 0xFFFF) != 45531) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_md_keep_ids() and 0xFFFF) != 33293) {
@@ -3480,10 +3476,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_func_md_plain_text() and 0xFFFF) != 41981) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_func_md_shortcut_type() and 0xFFFF) != 1392) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_impala_ffi_checksum_func_md_turn_into() and 0xFFFF) != 5016) {
+    if ((lib.uniffi_impala_ffi_checksum_func_md_turn_targets() and 0xFFFF) != 14519) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_md_wrap_markers() and 0xFFFF) != 59743) {
@@ -26091,44 +26084,6 @@ public object FfiConverterTypeMdPatch: FfiConverterRustBuffer<MdPatch> {
 
 
 
-data class MdShortcutResult (
-    var `shortcutType`: MdShortcutType
-    , 
-    var `rest`: kotlin.String
-    
-){
-    
-
-    
-
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeMdShortcutResult: FfiConverterRustBuffer<MdShortcutResult> {
-    override fun read(buf: ByteBuffer): MdShortcutResult {
-        return MdShortcutResult(
-            FfiConverterTypeMdShortcutType.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: MdShortcutResult) = (
-            FfiConverterTypeMdShortcutType.allocationSize(value.`shortcutType`) +
-            FfiConverterString.allocationSize(value.`rest`)
-    )
-
-    override fun write(value: MdShortcutResult, buf: ByteBuffer) {
-            FfiConverterTypeMdShortcutType.write(value.`shortcutType`, buf)
-            FfiConverterString.write(value.`rest`, buf)
-    }
-}
-
-
-
 data class MdWrapResult (
     var `text`: kotlin.String
     , 
@@ -33295,6 +33250,102 @@ sealed class MdCommand {
         companion object
     }
     
+    /**
+     * Eintrag `key` des Slash-Menüs gewählt; „/suche“ (`query` UTF-16-Zeichen) steht vor `end`.
+     */
+    data class Slash(
+        val `id`: kotlin.String, 
+        val `key`: kotlin.String, 
+        val `end`: kotlin.UInt, 
+        val `query`: kotlin.UInt) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * „[[suche“ vor `end` durch einen Link auf die Seite ersetzen.
+     */
+    data class Link(
+        val `id`: kotlin.String, 
+        val `end`: kotlin.UInt, 
+        val `page`: kotlin.String, 
+        val `title`: kotlin.String) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Kürzel beim Tippen („## “, „---“, „$$“, „```js“); `text` ist der ganze Text des Absatzes.
+     */
+    data class Shortcut(
+        val `id`: kotlin.String, 
+        val `text`: kotlin.String, 
+        val `caret`: kotlin.UInt) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * „Umwandeln in“; `target` ist der Schlüssel aus dem Slash-Menü.
+     */
+    data class TurnInto(
+        val `id`: kotlin.String, 
+        val `target`: kotlin.String) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Blockfarbe, ohne `color` entfernen.
+     */
+    data class Color(
+        val `id`: kotlin.String, 
+        val `color`: kotlin.String?, 
+        val `background`: kotlin.Boolean) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Bild, Datei oder Heft dahinter einfügen, statt eines leeren Textblocks an dessen Stelle.
+     */
+    data class Insert(
+        val `id`: kotlin.String, 
+        val `block`: uniffi.impala_ffi.MdBlock) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
+    /**
+     * Neuer Absatz mit „/“ darunter (Plus am Griff).
+     */
+    data class SlashBelow(
+        val `id`: kotlin.String) : MdCommand()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -33338,6 +33389,39 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
                 FfiConverterString.read(buf),
                 )
             8 -> MdCommand.Delete(
+                FfiConverterString.read(buf),
+                )
+            9 -> MdCommand.Slash(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterUInt.read(buf),
+                FfiConverterUInt.read(buf),
+                )
+            10 -> MdCommand.Link(
+                FfiConverterString.read(buf),
+                FfiConverterUInt.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            11 -> MdCommand.Shortcut(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterUInt.read(buf),
+                )
+            12 -> MdCommand.TurnInto(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            13 -> MdCommand.Color(
+                FfiConverterString.read(buf),
+                FfiConverterOptionalString.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            14 -> MdCommand.Insert(
+                FfiConverterString.read(buf),
+                FfiConverterTypeMdBlock.read(buf),
+                )
+            15 -> MdCommand.SlashBelow(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -33406,6 +33490,67 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
                 + FfiConverterString.allocationSize(value.`id`)
             )
         }
+        is MdCommand.Slash -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterString.allocationSize(value.`key`)
+                + FfiConverterUInt.allocationSize(value.`end`)
+                + FfiConverterUInt.allocationSize(value.`query`)
+            )
+        }
+        is MdCommand.Link -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterUInt.allocationSize(value.`end`)
+                + FfiConverterString.allocationSize(value.`page`)
+                + FfiConverterString.allocationSize(value.`title`)
+            )
+        }
+        is MdCommand.Shortcut -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterString.allocationSize(value.`text`)
+                + FfiConverterUInt.allocationSize(value.`caret`)
+            )
+        }
+        is MdCommand.TurnInto -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterString.allocationSize(value.`target`)
+            )
+        }
+        is MdCommand.Color -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterOptionalString.allocationSize(value.`color`)
+                + FfiConverterBoolean.allocationSize(value.`background`)
+            )
+        }
+        is MdCommand.Insert -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterTypeMdBlock.allocationSize(value.`block`)
+            )
+        }
+        is MdCommand.SlashBelow -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
     }
 
     override fun write(value: MdCommand, buf: ByteBuffer) {
@@ -33452,6 +33597,53 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
             }
             is MdCommand.Delete -> {
                 buf.putInt(8)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdCommand.Slash -> {
+                buf.putInt(9)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterString.write(value.`key`, buf)
+                FfiConverterUInt.write(value.`end`, buf)
+                FfiConverterUInt.write(value.`query`, buf)
+                Unit
+            }
+            is MdCommand.Link -> {
+                buf.putInt(10)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterUInt.write(value.`end`, buf)
+                FfiConverterString.write(value.`page`, buf)
+                FfiConverterString.write(value.`title`, buf)
+                Unit
+            }
+            is MdCommand.Shortcut -> {
+                buf.putInt(11)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterString.write(value.`text`, buf)
+                FfiConverterUInt.write(value.`caret`, buf)
+                Unit
+            }
+            is MdCommand.TurnInto -> {
+                buf.putInt(12)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterString.write(value.`target`, buf)
+                Unit
+            }
+            is MdCommand.Color -> {
+                buf.putInt(13)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterOptionalString.write(value.`color`, buf)
+                FfiConverterBoolean.write(value.`background`, buf)
+                Unit
+            }
+            is MdCommand.Insert -> {
+                buf.putInt(14)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterTypeMdBlock.write(value.`block`, buf)
+                Unit
+            }
+            is MdCommand.SlashBelow -> {
+                buf.putInt(15)
                 FfiConverterString.write(value.`id`, buf)
                 Unit
             }
@@ -33529,6 +33721,18 @@ sealed class MdFocus {
         companion object
     }
     
+    /**
+     * Neue Formel oder Tabelle zum Bearbeiten öffnen.
+     */
+    data class Open(
+        val `id`: kotlin.String) : MdFocus()
+        
+    {
+        
+
+        companion object
+    }
+    
 
     
 
@@ -33559,6 +33763,9 @@ public object FfiConverterTypeMdFocus : FfiConverterRustBuffer<MdFocus>{
                 FfiConverterString.read(buf),
                 )
             5 -> MdFocus.Select(
+                FfiConverterString.read(buf),
+                )
+            6 -> MdFocus.Open(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -33602,6 +33809,13 @@ public object FfiConverterTypeMdFocus : FfiConverterRustBuffer<MdFocus>{
                 + FfiConverterString.allocationSize(value.`id`)
             )
         }
+        is MdFocus.Open -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
     }
 
     override fun write(value: MdFocus, buf: ByteBuffer) {
@@ -33629,6 +33843,11 @@ public object FfiConverterTypeMdFocus : FfiConverterRustBuffer<MdFocus>{
             }
             is MdFocus.Select -> {
                 buf.putInt(5)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdFocus.Open -> {
+                buf.putInt(6)
                 FfiConverterString.write(value.`id`, buf)
                 Unit
             }
@@ -33787,163 +34006,6 @@ public object FfiConverterTypeMdListStyle : FfiConverterRustBuffer<MdListStyle>{
             is MdListStyle.Todo -> {
                 buf.putInt(3)
                 FfiConverterBoolean.write(value.`checked`, buf)
-                Unit
-            }
-        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
-    }
-}
-
-
-
-
-
-sealed class MdShortcutType {
-    
-    object H1 : MdShortcutType()
-    
-    
-    object H2 : MdShortcutType()
-    
-    
-    object H3 : MdShortcutType()
-    
-    
-    object Bullet : MdShortcutType()
-    
-    
-    object Number : MdShortcutType()
-    
-    
-    data class Todo(
-        val `checked`: kotlin.Boolean) : MdShortcutType()
-        
-    {
-        
-
-        companion object
-    }
-    
-    object Quote : MdShortcutType()
-    
-    
-    object Code : MdShortcutType()
-    
-    
-
-    
-
-    
-    
-
-
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeMdShortcutType : FfiConverterRustBuffer<MdShortcutType>{
-    override fun read(buf: ByteBuffer): MdShortcutType {
-        return when(buf.getInt()) {
-            1 -> MdShortcutType.H1
-            2 -> MdShortcutType.H2
-            3 -> MdShortcutType.H3
-            4 -> MdShortcutType.Bullet
-            5 -> MdShortcutType.Number
-            6 -> MdShortcutType.Todo(
-                FfiConverterBoolean.read(buf),
-                )
-            7 -> MdShortcutType.Quote
-            8 -> MdShortcutType.Code
-            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
-        }
-    }
-
-    override fun allocationSize(value: MdShortcutType): ULong = when(value) {
-        is MdShortcutType.H1 -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.H2 -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.H3 -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.Bullet -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.Number -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.Todo -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterBoolean.allocationSize(value.`checked`)
-            )
-        }
-        is MdShortcutType.Quote -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-        is MdShortcutType.Code -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-            )
-        }
-    }
-
-    override fun write(value: MdShortcutType, buf: ByteBuffer) {
-        when(value) {
-            is MdShortcutType.H1 -> {
-                buf.putInt(1)
-                Unit
-            }
-            is MdShortcutType.H2 -> {
-                buf.putInt(2)
-                Unit
-            }
-            is MdShortcutType.H3 -> {
-                buf.putInt(3)
-                Unit
-            }
-            is MdShortcutType.Bullet -> {
-                buf.putInt(4)
-                Unit
-            }
-            is MdShortcutType.Number -> {
-                buf.putInt(5)
-                Unit
-            }
-            is MdShortcutType.Todo -> {
-                buf.putInt(6)
-                FfiConverterBoolean.write(value.`checked`, buf)
-                Unit
-            }
-            is MdShortcutType.Quote -> {
-                buf.putInt(7)
-                Unit
-            }
-            is MdShortcutType.Code -> {
-                buf.putInt(8)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -36205,38 +36267,6 @@ public object FfiConverterOptionalTypeMdPatch: FfiConverterRustBuffer<MdPatch?> 
         } else {
             buf.put(1)
             FfiConverterTypeMdPatch.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalTypeMdShortcutResult: FfiConverterRustBuffer<MdShortcutResult?> {
-    override fun read(buf: ByteBuffer): MdShortcutResult? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeMdShortcutResult.read(buf)
-    }
-
-    override fun allocationSize(value: MdShortcutResult?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeMdShortcutResult.allocationSize(value)
-        }
-    }
-
-    override fun write(value: MdShortcutResult?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeMdShortcutResult.write(value, buf)
         }
     }
 }
@@ -41408,18 +41438,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
- fun `mdConvertBlock`(`block`: MdBlock, `targetType`: kotlin.String): MdBlock {
-            return FfiConverterTypeMdBlock.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_func_md_convert_block(
-    
-        
-        FfiConverterTypeMdBlock.lower(`block`),
-        FfiConverterString.lower(`targetType`),_status)
-}
-    )
-    }
-    
 
         /**
          * Inline-Markdown eines Textblocks in lückenlose Läufe zerlegen (fett, kursiv, Farben, Code,
@@ -41431,6 +41449,21 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
         
         FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Löst der Text `text` eines Absatzes beim Tippen ein Kürzel aus (`MdCommand::Shortcut`)?
+         */ fun `mdIsLiveShortcut`(`text`: kotlin.String, `caret`: kotlin.UInt): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_md_is_live_shortcut(
+    
+        
+        FfiConverterString.lower(`text`),
+        FfiConverterUInt.lower(`caret`),_status)
 }
     )
     }
@@ -41477,29 +41510,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
- fun `mdShortcutType`(`line`: kotlin.String): MdShortcutResult? {
-            return FfiConverterOptionalTypeMdShortcutResult.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_func_md_shortcut_type(
-    
-        
-        FfiConverterString.lower(`line`),_status)
-}
-    )
-    }
-    
 
         /**
-         * „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
-         * (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
-         */ fun `mdTurnInto`(`block`: MdBlock, `targetType`: kotlin.String): MdBlock {
-            return FfiConverterTypeMdBlock.lift(
+         * Ziele von „Umwandeln in“ (`MdCommand::TurnInto`) in Menü-Reihenfolge.
+         */ fun `mdTurnTargets`(): List<SlashCommand> {
+            return FfiConverterSequenceTypeSlashCommand.lift(
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_func_md_turn_into(
+    UniffiLib.uniffi_impala_ffi_fn_func_md_turn_targets(
     
-        
-        FfiConverterTypeMdBlock.lower(`block`),
-        FfiConverterString.lower(`targetType`),_status)
+        _status)
 }
     )
     }

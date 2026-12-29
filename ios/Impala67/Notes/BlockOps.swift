@@ -1,23 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Blocktypen der Werkzeugleiste (SLASH-Liste in web/editor-menus.js, soweit tippbar), wie `BlockOps.kt`.
-enum BlockType: CaseIterable {
-    case text, h1, h2, h3, bullet, number, todo, quote, code
+/// Ziele von „Umwandeln in“ (Reihenfolge und Texte aus dem Kern).
+let turnTargets = mdTurnTargets()
 
-    var label: String {
-        switch self {
-        case .text: "Text"
-        case .h1: "Überschrift 1"
-        case .h2: "Überschrift 2"
-        case .h3: "Überschrift 3"
-        case .bullet: "Aufzählung"
-        case .number: "Nummerierte Liste"
-        case .todo: "To-do-Liste"
-        case .quote: "Zitat"
-        case .code: "Code"
-        }
-    }
+/// Blocktypen der Werkzeugleiste (SLASH-Liste in web/editor-menus.js, soweit tippbar), wie `BlockOps.kt`.
+/// Rohwert = Schlüssel im Kern.
+enum BlockType: String, CaseIterable {
+    case text = "p", h1, h2, h3, bullet, number, todo, quote, code
+
+    var label: String { turnTargets.first { $0.key == rawValue }?.label ?? rawValue }
 
     /// Kurzzeichen in der Leiste (wie die Android-Werkzeugleiste).
     var glyph: String {
@@ -111,22 +103,6 @@ extension MdBlock {
         case .code: .code
         default: nil
         }
-    }
-
-    /// In einen anderen Textblock umwandeln; Text, Einzug und Farben bleiben.
-    func converted(to type: BlockType) -> MdBlock {
-        let target = switch type {
-        case .text: "text"
-        case .h1: "h1"
-        case .h2: "h2"
-        case .h3: "h3"
-        case .bullet: "bullet"
-        case .number: "number"
-        case .todo: "todo"
-        case .quote: "quote"
-        case .code: "code"
-        }
-        return mdConvertBlock(block: self, targetType: target)
     }
 
     func toggledTodo() -> MdBlock {
@@ -258,22 +234,6 @@ extension Array where Element == MdBlock {
 
 func listNumbers(_ blocks: [MdBlock]) -> [String: Int] {
     mdListNumbers(blocks: blocks).mapValues { Int($0) }
-}
-
-/// Blocktyp für ein Markdown-Kürzel am Blockanfang (TRANSFORMS in web/editor.js); `prefix` ist der Text
-/// bis zum Caret, nur das volle Kürzel zählt. `checked`: „[x] “ ergibt ein abgehaktes To-do.
-func shortcutType(_ prefix: String) -> (type: BlockType, checked: Bool)? {
-    guard let res = mdShortcutType(line: prefix), res.rest.isEmpty else { return nil }
-    return switch res.shortcutType {
-    case .h1: (.h1, false)
-    case .h2: (.h2, false)
-    case .h3: (.h3, false)
-    case .bullet: (.bullet, false)
-    case .number: (.number, false)
-    case .todo(let checked): (.todo, checked)
-    case .quote: (.quote, false)
-    case .code: nil
-    }
 }
 
 /// Benannte Notizfarben der PWA (Text-, Hintergrund- und Callout-Farben), hell/dunkel.

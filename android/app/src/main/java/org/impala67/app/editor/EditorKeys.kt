@@ -10,6 +10,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import uniffi.impala_ffi.MdBlockKind
 import uniffi.impala_ffi.MdCommand
+import uniffi.impala_ffi.slashCommands
 
 /**
  * Tastaturkürzel im Textblock (web/editor.js:1168–1275, web/editor-keys.js). [value] ist der Feldinhalt,
@@ -31,9 +32,8 @@ internal fun EditorViewModel.handleBlockKey(
     if (ctrl && e.isShiftPressed) {
         // Strg+Shift+0–8: Blocktyp; Strg+Shift+↑/↓: Block verschieben.
         val type = when (e.key) {
-            Key.Zero -> TurnInto.Text; Key.One -> TurnInto.H1; Key.Two -> TurnInto.H2; Key.Three -> TurnInto.H3
-            Key.Four -> TurnInto.Todo; Key.Five -> TurnInto.Bullet; Key.Six -> TurnInto.Number
-            Key.Seven -> TurnInto.Toggle; Key.Eight -> TurnInto.Code
+            Key.Zero -> "p"; Key.One -> "h1"; Key.Two -> "h2"; Key.Three -> "h3"; Key.Four -> "todo"
+            Key.Five -> "bullet"; Key.Six -> "number"; Key.Seven -> "toggle"; Key.Eight -> "code"
             else -> null
         }
         if (type != null) { turnInto(id, type); return true }
@@ -69,7 +69,7 @@ internal fun EditorViewModel.handleBlockKey(
             setText(id, t)
             true
         } else false
-        Key.Backspace -> if (isCode && text.isEmpty()) { turnInto(id, TurnInto.Text); true } else false
+        Key.Backspace -> if (isCode && text.isEmpty()) { turnInto(id, "p"); true } else false
         // Im Code wirkt Entf wie im Browser (kein Anhängen des nächsten Blocks).
         Key.Delete -> if (atEnd && !isCode) { run(MdCommand.MergeNext(id)); true } else false
         // Shift+↑/↓ erweitert die Markierung im Feld, statt den Block zu wechseln.
@@ -84,7 +84,7 @@ private fun EditorViewModel.handleMenuKey(e: KeyEvent, id: String, menus: Editor
     val slash = menus.slash.current?.takeIf { it.blockId == id }
     val link = menus.links.current?.takeIf { it.blockId == id }
     if (slash == null && link == null) return false
-    val count = if (slash != null) slashItems(slash.query).size else linkItems(linkPages.value.orEmpty(), pageId, link!!.query).size
+    val count = if (slash != null) slashCommands(slash.query).size else linkItems(linkPages.value.orEmpty(), pageId, link!!.query).size
     if (count == 0) return false
     fun move(d: Int) {
         if (slash != null) menus.slash.selected = (menus.slash.selected + d + count) % count
@@ -96,7 +96,7 @@ private fun EditorViewModel.handleMenuKey(e: KeyEvent, id: String, menus: Editor
         Key.Escape -> { menus.dismiss(); true }
         Key.Enter, Key.NumPadEnter, Key.Tab -> {
             if (slash != null) {
-                val cmd = slashItems(slash.query).getOrNull(menus.slash.selected) ?: return false
+                val cmd = slashCommands(slash.query).getOrNull(menus.slash.selected) ?: return false
                 menus.slash.close()
                 applySlash(id, slash, cmd, menus)
             } else {

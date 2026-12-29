@@ -19,9 +19,9 @@ export const mimeFromName = (name) => CORE.mdMimeFromName(String(name || ""));
 // Klartext eines Blocks (z. B. Vorderseite einer Karte aus einem Block).
 export const plainTextOf = (b) => CORE.mdPlainText(b);
 
-export const shortcutType = (line) => CORE.mdShortcutType(String(line || ""));
+export const isLiveShortcut = (text, caret) => CORE.mdIsLiveShortcut(text, caret);
 // „Umwandeln in“ ohne Inhaltsverlust (Tabelle → Text, Code → Toggle …), neue Kind-Blöcke mit U.uid.
-export const turnIntoBlock = (block, targetType) => CORE.mdTurnInto(block, targetType, U.uid);
+export const turnTargets = () => CORE.mdTurnTargets();
 export const editorTrigger = (beforeCaret) => CORE.mdEditorTrigger(String(beforeCaret || ""));
 export const slashCommands = (query) => CORE.mdSlashCommands(String(query || ""));
 export const wrapMarkers =(text, start, end, before, after) => CORE.mdWrapMarkers(String(text || ""), start, end, before, after);

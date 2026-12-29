@@ -12,6 +12,9 @@ use serde::{Deserialize, Serialize};
 use crate::block::{Block, BlockKind, HeadingLevel, ListStyle};
 use crate::js::{len16, trim};
 
+mod menu;
+pub use menu::{is_live_shortcut, turn_targets};
+
 /// Tiefste Listenebene.
 const MAX_INDENT: u32 = 6;
 
@@ -321,7 +324,7 @@ fn italic_around(pre: &str, post: &str) -> bool {
 // ---------- Befehle ----------
 
 /// Tastendruck oder Menübefehl an einem Block (auch in Callout, Toggle oder Spalte).
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum EditCommand {
     /// Enter bzw. eingefügte Zeilen: Der Text des Blocks verteilt sich auf `lines`. `tail`: so viele
@@ -360,6 +363,46 @@ pub enum EditCommand {
     Delete {
         id: String,
     },
+    /// Eintrag `key` des Slash-Menüs gewählt; „/suche“ (`query` UTF-16-Zeichen) steht vor `end`.
+    Slash {
+        id: String,
+        key: String,
+        end: u32,
+        query: u32,
+    },
+    /// „[[suche“ vor `end` durch einen Link auf die Seite ersetzen.
+    Link {
+        id: String,
+        end: u32,
+        page: String,
+        title: String,
+    },
+    /// Kürzel beim Tippen („## “, „---“, „$$“, „```js“); `text` ist der ganze Text des Absatzes.
+    Shortcut {
+        id: String,
+        text: String,
+        caret: u32,
+    },
+    /// „Umwandeln in“; `target` ist der Schlüssel aus dem Slash-Menü.
+    TurnInto {
+        id: String,
+        target: String,
+    },
+    /// Blockfarbe, ohne `color` entfernen.
+    Color {
+        id: String,
+        color: Option<String>,
+        background: bool,
+    },
+    /// Bild, Datei oder Heft dahinter einfügen, statt eines leeren Textblocks an dessen Stelle.
+    Insert {
+        id: String,
+        block: Block,
+    },
+    /// Neuer Absatz mit „/“ darunter (Plus am Griff).
+    SlashBelow {
+        id: String,
+    },
 }
 
 impl EditCommand {
@@ -372,7 +415,14 @@ impl EditCommand {
             | EditCommand::Move { id, .. }
             | EditCommand::Place { id, .. }
             | EditCommand::Duplicate { id }
-            | EditCommand::Delete { id } => id,
+            | EditCommand::Delete { id }
+            | EditCommand::Slash { id, .. }
+            | EditCommand::Link { id, .. }
+            | EditCommand::Shortcut { id, .. }
+            | EditCommand::TurnInto { id, .. }
+            | EditCommand::Color { id, .. }
+            | EditCommand::Insert { id, .. }
+            | EditCommand::SlashBelow { id } => id,
         }
     }
 }
@@ -392,6 +442,8 @@ pub enum FocusAt {
     Inside,
     /// Den (obersten) Block als Ganzes auswählen.
     Select,
+    /// Neue Formel oder Tabelle zum Bearbeiten öffnen.
+    Open,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -486,6 +538,21 @@ pub fn apply(root: &mut Vec<Block>, cmd: &EditCommand, uid: NewId) -> Outcome {
             Outcome::changed()
         }
         EditCommand::Delete { .. } => delete(root, &place, uid),
+        _ => {
+            let (list, i) = (list_at(root, &place.path), place.index);
+            match cmd {
+                EditCommand::Slash { key, end, query, .. } => menu::slash(list, i, key, *end, *query, uid),
+                EditCommand::Link { end, page, title, .. } => menu::link(&mut list[i], *end, page, title),
+                EditCommand::Shortcut { text, caret, .. } => menu::run_shortcut(list, i, text, *caret, uid),
+                EditCommand::TurnInto { target, .. } => menu::turn(&mut list[i], target, uid),
+                EditCommand::Color { color, background, .. } => {
+                    menu::color(&mut list[i], color.as_deref(), *background)
+                }
+                EditCommand::Insert { block, .. } => menu::insert(list, i, block),
+                EditCommand::SlashBelow { .. } => menu::slash_below(list, i, uid),
+                _ => Outcome::NOTHING,
+            }
+        }
     }
 }
 

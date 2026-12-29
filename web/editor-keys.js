@@ -13,7 +13,7 @@ import { splitFieldAtCaret, visibleLength, caretInfo, caretOnEdgeLine, caretX, s
 export const plainVertical = (e) => (e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !e.ctrlKey && !e.metaKey;
 
 export function createBlockKeys(ctx) {
-	const { mutate, command, focusBlock, findBlock, findContext, turnInto, newBlock, selectTopOf } = ctx;
+	const { mutate, command, focusBlock, findBlock, findContext, newBlock, selectTopOf } = ctx;
 
 	// Enter/Backspace/Delete/Tab in normalen Textblöcken — exakt wie Notion.
 	function handleTextBlockKeys(e, field, c, caret) {
@@ -237,7 +237,7 @@ export function createBlockKeys(ctx) {
 			const caret = caretInfo();
 			if (b && caret && caret.offset === 0 && !String(b.text || "").length) {
 				e.preventDefault();
-				mutate(() => { turnInto(b, "p"); });
+				command({ op: "turnInto", id: bid, target: "p" }, false);
 				focusBlock(bid, 0);
 				return true;
 			}
@@ -258,7 +258,7 @@ export function createBlockKeys(ctx) {
 				if (d > 0 && c && !c.parent) {
 					// Unter dem letzten Codeblock einen Absatz anlegen (sonst käme man nie raus)
 					e.preventDefault();
-					const nb = newBlock("p");
+					const nb = newBlock();
 					mutate(() => { ctx.getBlocks().push(nb); });
 					focusBlock(nb.id, 0);
 					return true;

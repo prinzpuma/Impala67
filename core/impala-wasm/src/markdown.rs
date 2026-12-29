@@ -17,11 +17,6 @@ fn blocks_from(v: &JsValue) -> Result<Vec<Block>, JsError> {
     serde_json::from_value(v).map_err(|e| JsError::new(&format!("Blöcke unlesbar: {e}")))
 }
 
-fn block_from(v: &JsValue) -> Result<Block, JsError> {
-    let v = from_js(v).map_err(|e| JsError::new(&e))?;
-    serde_json::from_value(v).map_err(|e| JsError::new(&format!("Block unlesbar: {e}")))
-}
-
 /// Inline-Markdown eines Textblocks in lückenlose Läufe (UTF-16) – dieselbe Regel wie in den nativen
 /// Apps; der Editor baut daraus sein HTML (`web/editor-inline.js`). Gepackt statt als Objekte, weil
 /// der Editor das je Textblock aufruft (JSON kostete das 15-Fache): Läufe durch `\u{1}` getrennt, je
@@ -157,37 +152,10 @@ pub fn first_line(content: &str) -> String {
     impala_markdown::first_line(content)
 }
 
-#[wasm_bindgen(js_name = mdShortcutType)]
-pub fn shortcut_type(line: &str) -> JsValue {
-    if let Some((st, rest)) = impala_markdown::shortcut_type(line) {
-        let (t_str, checked_opt) = match st {
-            impala_markdown::ShortcutType::H1 => ("h1", None),
-            impala_markdown::ShortcutType::H2 => ("h2", None),
-            impala_markdown::ShortcutType::H3 => ("h3", None),
-            impala_markdown::ShortcutType::Bullet => ("bullet", None),
-            impala_markdown::ShortcutType::Number => ("number", None),
-            impala_markdown::ShortcutType::Todo { checked } => ("todo", Some(checked)),
-            impala_markdown::ShortcutType::Quote => ("quote", None),
-            impala_markdown::ShortcutType::Code => ("code", None),
-        };
-        let map = serde_json::json!({
-            "type": t_str,
-            "rest": rest,
-            "checked": checked_opt
-        });
-        to_js(&map)
-    } else {
-        JsValue::NULL
-    }
-}
-
-/// „Umwandeln in“ ohne Inhaltsverlust (`turnInto`); `uid` liefert IDs für neue Kind-Blöcke.
-#[wasm_bindgen(js_name = mdTurnInto)]
-pub fn turn_into(block: &JsValue, target_type: &str, uid: &Function) -> Result<JsValue, JsError> {
-    let b = block_from(block)?;
-    let mut next = || uid.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
-    let res = impala_markdown::turn_into(&b, target_type, &mut next);
-    Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
+/// Löst der Text eines Absatzes beim Tippen ein Kürzel aus (Befehl `shortcut`)?
+#[wasm_bindgen(js_name = mdIsLiveShortcut)]
+pub fn is_live_shortcut(text: &str, caret: u32) -> bool {
+    impala_markdown::is_live_shortcut(text, caret)
 }
 
 /// Neu geparste Blöcke (Fremdänderung): unveränderte bekommen die bisherigen IDs (Fokus bleibt).
@@ -210,6 +178,12 @@ pub fn wrap_markers(text: &str, start_utf16: u32, end_utf16: u32, before: &str, 
 #[wasm_bindgen(js_name = mdSlashCommands)]
 pub fn slash_commands(query: &str) -> JsValue {
     to_js(&serde_json::to_value(impala_markdown::slash_commands(query)).unwrap_or(Value::Null))
+}
+
+/// Ziele von „Umwandeln in“ (Befehl `turnInto`), Felder wie bei `mdSlashCommands`.
+#[wasm_bindgen(js_name = mdTurnTargets)]
+pub fn turn_targets() -> JsValue {
+    to_js(&serde_json::to_value(impala_markdown::turn_targets()).unwrap_or(Value::Null))
 }
 
 /// Menü-Auslöser vor der Schreibmarke: `{ kind: "link" | "slash", query }` oder `null`.

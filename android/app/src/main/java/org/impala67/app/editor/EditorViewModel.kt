@@ -21,6 +21,7 @@ import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
 import uniffi.impala_ffi.MdCommand
 import uniffi.impala_ffi.MdEditSession
+import uniffi.impala_ffi.MdEdit
 import uniffi.impala_ffi.MdFocus
 import uniffi.impala_ffi.PageDetail
 import uniffi.impala_ffi.PageSummary
@@ -257,12 +258,43 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
      * allen Versionen). `true`, wenn sich etwas geändert hat; [moveFocus] setzt den Caret passend.
      */
     internal fun run(command: MdCommand, moveFocus: Boolean = true): Boolean {
-        if (!loaded) return false
+        val edit = execute(command) ?: return false
+        if (moveFocus) edit.focus?.let(::moveCaret)
+        dropLostActive()
+        return edit.patch != null
+    }
+
+    /**
+     * Menübefehl oder Kürzel: Was danach kein eigenes Textfeld hat (Formel, Tabelle, Callout …), öffnet sich
+     * als Rohtext. Liefert den Ort des Carets.
+     */
+    internal fun runMenu(command: MdCommand): MdFocus? {
+        val focus = execute(command)?.focus
+        if (focus != null) {
+            val id = when (focus) {
+                is MdFocus.Text -> focus.id
+                is MdFocus.End -> focus.id
+                is MdFocus.Inside -> focus.id
+                is MdFocus.Select -> focus.id
+                is MdFocus.Summary -> focus.id
+                is MdFocus.Open -> focus.id
+            }
+            val top = blocks.firstOrNull { listOf(it).containsDeep(id) }
+            if (top != null && !top.isText()) activate(top.id, EditMode.Raw, 0) else moveCaret(focus)
+        }
+        dropLostActive()
+        return focus
+    }
+
+    private fun execute(command: MdCommand): MdEdit? {
+        if (!loaded) return null
         val edit = session().run(command, now())
         edit.patch?.let { changed(blocks.patched(it)); lastEdit = SystemClock.uptimeMillis() }
-        if (moveFocus) edit.focus?.let(::moveCaret)
+        return edit
+    }
+
+    private fun dropLostActive() {
         if (active?.let { a -> blocks.none { it.id == a.id } } == true) active = null
-        return edit.patch != null
     }
 
     private fun moveCaret(focus: MdFocus) {
@@ -272,6 +304,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             is MdFocus.Inside -> focusEndOf(focus.id)
             is MdFocus.Select -> activate(focus.id, EditMode.Select, 0)
             is MdFocus.Summary -> activate(focus.id, EditMode.Select, 0)
+            is MdFocus.Open -> activate(focus.id, EditMode.Raw, 0)
         }
     }
 
@@ -378,7 +411,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
 
     fun convert(type: BlockType) {
         val a = active ?: return
-        mutate(true) { list -> list.map { if (it.id == a.id && it.isText()) it.convertTo(type) else it } }
+        run(MdCommand.TurnInto(a.id, type.key), moveFocus = false)
         activate(a.id, EditMode.Text, cursor)
     }
 

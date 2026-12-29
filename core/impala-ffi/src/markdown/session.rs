@@ -44,6 +44,46 @@ pub enum MdCommand {
     Delete {
         id: String,
     },
+    /// Eintrag `key` des Slash-Menüs gewählt; „/suche“ (`query` UTF-16-Zeichen) steht vor `end`.
+    Slash {
+        id: String,
+        key: String,
+        end: u32,
+        query: u32,
+    },
+    /// „[[suche“ vor `end` durch einen Link auf die Seite ersetzen.
+    Link {
+        id: String,
+        end: u32,
+        page: String,
+        title: String,
+    },
+    /// Kürzel beim Tippen („## “, „---“, „$$“, „```js“); `text` ist der ganze Text des Absatzes.
+    Shortcut {
+        id: String,
+        text: String,
+        caret: u32,
+    },
+    /// „Umwandeln in“; `target` ist der Schlüssel aus dem Slash-Menü.
+    TurnInto {
+        id: String,
+        target: String,
+    },
+    /// Blockfarbe, ohne `color` entfernen.
+    Color {
+        id: String,
+        color: Option<String>,
+        background: bool,
+    },
+    /// Bild, Datei oder Heft dahinter einfügen, statt eines leeren Textblocks an dessen Stelle.
+    Insert {
+        id: String,
+        block: MdBlock,
+    },
+    /// Neuer Absatz mit „/“ darunter (Plus am Griff).
+    SlashBelow {
+        id: String,
+    },
 }
 
 /// Wohin der Caret nach einem Befehl gehört.
@@ -59,6 +99,8 @@ pub enum MdFocus {
     Inside { id: String },
     /// Den obersten Block als Ganzes auswählen.
     Select { id: String },
+    /// Neue Formel oder Tabelle zum Bearbeiten öffnen.
+    Open { id: String },
 }
 
 /// Ersetzt `removed` oberste Blöcke ab `from` durch `blocks`.
@@ -94,6 +136,13 @@ impl From<MdCommand> for EditCommand {
             MdCommand::Place { id, before } => EditCommand::Place { id, before },
             MdCommand::Duplicate { id } => EditCommand::Duplicate { id },
             MdCommand::Delete { id } => EditCommand::Delete { id },
+            MdCommand::Slash { id, key, end, query } => EditCommand::Slash { id, key, end, query },
+            MdCommand::Link { id, end, page, title } => EditCommand::Link { id, end, page, title },
+            MdCommand::Shortcut { id, text, caret } => EditCommand::Shortcut { id, text, caret },
+            MdCommand::TurnInto { id, target } => EditCommand::TurnInto { id, target },
+            MdCommand::Color { id, color, background } => EditCommand::Color { id, color, background },
+            MdCommand::Insert { id, block } => EditCommand::Insert { id, block: block.into() },
+            MdCommand::SlashBelow { id } => EditCommand::SlashBelow { id },
         }
     }
 }
@@ -107,6 +156,7 @@ impl From<impala_markdown::Focus> for MdFocus {
             FocusAt::Summary => MdFocus::Summary { id },
             FocusAt::Inside => MdFocus::Inside { id },
             FocusAt::Select => MdFocus::Select { id },
+            FocusAt::Open => MdFocus::Open { id },
         }
     }
 }

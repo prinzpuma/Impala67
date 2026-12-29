@@ -6,11 +6,10 @@
 import { STATE } from "./state.js";
 import { U } from "./util.js";
 import {
-	FENCE,
 	TEXTY,
 	plainTextOf,
 	serializeBlock,
-	shortcutType,
+	isLiveShortcut,
 	editorTrigger,
 } from "./editor-markdown.js";
 import {
@@ -56,13 +55,11 @@ export function createEditorActions(ctx) {
 		findBlock,
 		findContext,
 		newBlock,
-		turnInto,
 		mutate,
 		command,
 		undoRedo,
 		focusBlock,
 		focusNeighbor,
-		paintTextField,
 		focusKindOf,
 		tryInlineShortcut,
 		selection,
@@ -124,39 +121,9 @@ export function createEditorActions(ctx) {
 			closeMenus();
 		}
 
-		if (e?.data === " " && c.block.type === "p") {
-			const st = shortcutType(upto);
-			if (st && st.type !== "code" && !st.rest) {
-				const remaining = text.slice(upto.length);
-				mutate(() => {
-					turnInto(c.block, st.type);
-					if (st.type === "todo" && st.checked) c.block.checked = true;
-					c.block.text = remaining;
-				});
-				paintTextField(bid, remaining, 0);
-				return true;
-			}
-		}
-		if (text === "---") {
-			const nb = newBlock("p");
-			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "divider" }, nb); });
-			focusBlock(nb.id, 0);
-			return true;
-		}
-		// Nur „```sprache“ als GANZER Blocktext mit Caret am Ende. Vorher reichte startsWith: drei
-		// Backticks vor bestehendem Text machten ihn zur „Sprache“ und der Text war weg.
-		if (upto === text && text.startsWith(FENCE) && !/[\s\x60]/.test(text.slice(3))) {
-			const language = text.slice(3).trim() || "javascript";
-			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "code", language, text: "" }); });
-			focusBlock(c.block.id, 0, "code");
-			return true;
-		}
-		if (text === "$$") {
-			mutate(() => {
-				c.list.splice(c.index, 1, { id: c.block.id, type: "math", text: "" });
-				setTimeout(() => openMathPop(c.block.id), 0);
-			});
-			return true;
+		// Beim Löschen nicht: „1. “ aus „1. Punkt“ soll keine Liste werden.
+		if (c.block.type === "p" && !String(e?.inputType || "").startsWith("delete") && isLiveShortcut(text, upto.length)) {
+			return command({ op: "shortcut", id: bid, text, caret: upto.length });
 		}
 		if (e && INLINE_TRIGGER_CHAR_RE.test(e.data || "") && INLINE_TRIGGER_PATTERN_RE.test(upto)) {
 			const probe = getScratch();
@@ -186,7 +153,7 @@ export function createEditorActions(ctx) {
 			if (!b) return true;
 			mutate(() => {
 				b.open = true;
-				if (!b.children?.length) b.children = [newBlock("p")];
+				if (!b.children?.length) b.children = [newBlock()];
 			});
 			focusBlock(b.children[0].id, 0);
 			return true;
@@ -202,12 +169,13 @@ export function createEditorActions(ctx) {
 					// Tabelle ohne .text wäre sonst kommentarlos gelöscht worden.
 					const kids = b.children || [];
 					const leer = !kids.length || (kids.length === 1 && TEXTY[kids[0].type] && !String(kids[0].text || "").trim());
-					mutate(() => {
-						if (leer) turnInto(b, "p");
-						else c.list.splice(c.index, 1, ...kids);
-					});
-					if (leer) focusBlock(b.id, 0);
-					else focusNeighbor(kids[0], 1);
+					if (leer) {
+						command({ op: "turnInto", id: b.id, target: "p" }, false);
+						focusBlock(b.id, 0);
+					} else {
+						mutate(() => { c.list.splice(c.index, 1, ...kids); });
+						focusNeighbor(kids[0], 1);
+					}
 					return true;
 				}
 			}
@@ -311,7 +279,7 @@ export function createEditorActions(ctx) {
 			e.preventDefault();
 			const type = BLOCK_TYPE_SHORTCUTS[blockShortcut];
 			const off = caret.offset;
-			mutate(() => { turnInto(c.block, type); });
+			command({ op: "turnInto", id: bid, target: type }, false);
 			focusBlock(bid, off, focusKindOf(type));
 			return;
 		}
@@ -346,13 +314,10 @@ export function createEditorActions(ctx) {
 			if (b) mutate(() => { b.checked = el.checked; });
 		}],
 		["[data-bplus]", (el) => {
-			const c = findContext(el.dataset.bplus);
-			if (!c) return;
-			const nb = newBlock("p");
-			nb.text = "/";
-			mutate(() => { c.list.splice(c.index + 1, 0, nb); });
-			focusBlock(nb.id, 1);
-			openSlash(nb.id, "", 1);
+			const bid = el.dataset.bplus;
+			if (!command({ op: "slashBelow", id: bid })) return;
+			const c = findContext(bid);
+			openSlash(c.list[c.index + 1].id, "", 1);
 		}],
 		["[data-bhandle]", (el, e) => { e.preventDefault(); openBlockMenu(el.dataset.bhandle, el); }],
 		["[data-btogglearrow]", (el) => {
@@ -391,21 +356,12 @@ export function createEditorActions(ctx) {
 		["[data-turninto]", (el) => {
 			const [bid, kind] = el.dataset.turninto.split(":");
 			closeMenus();
-			const b = findBlock(bid);
-			if (b) {
-				mutate(() => { turnInto(b, kind); });
-				focusBlock(bid, null, focusKindOf(kind));
-			}
+			command({ op: "turnInto", id: bid, target: kind });
 		}],
 		["[data-bcolor]", (el) => {
 			const [bid, kind, cname] = el.dataset.bcolor.split(":");
 			closeMenus();
-			const b = findBlock(bid);
-			if (b) mutate(() => {
-				if (kind === "none") { delete b.textColor; delete b.bgColor; }
-				else if (kind === "c") { b.textColor = cname; delete b.bgColor; }
-				else { b.bgColor = cname; delete b.textColor; }
-			});
+			command({ op: "color", id: bid, color: cname || null, background: kind === "bg" }, false);
 		}],
 		["[data-bdup]", (el) => {
 			closeMenus();

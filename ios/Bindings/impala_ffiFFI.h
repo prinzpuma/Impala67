@@ -2888,14 +2888,14 @@ RustBuffer uniffi_impala_ffi_fn_func_code_spans(RustBuffer language, RustBuffer 
 RustBuffer uniffi_impala_ffi_fn_func_editor_trigger(RustBuffer before_caret, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONVERT_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONVERT_BLOCK
-RustBuffer uniffi_impala_ffi_fn_func_md_convert_block(RustBuffer block, RustBuffer target_type, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
 RustBuffer uniffi_impala_ffi_fn_func_md_inline_runs(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_IS_LIVE_SHORTCUT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_IS_LIVE_SHORTCUT
+int8_t uniffi_impala_ffi_fn_func_md_is_live_shortcut(RustBuffer text, uint32_t caret, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_KEEP_IDS
@@ -2913,14 +2913,10 @@ RustBuffer uniffi_impala_ffi_fn_func_md_list_numbers(RustBuffer blocks, RustCall
 RustBuffer uniffi_impala_ffi_fn_func_md_plain_text(RustBuffer block, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
-RustBuffer uniffi_impala_ffi_fn_func_md_shortcut_type(RustBuffer line, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_INTO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_INTO
-RustBuffer uniffi_impala_ffi_fn_func_md_turn_into(RustBuffer block, RustBuffer target_type, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_TARGETS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_TARGETS
+RustBuffer uniffi_impala_ffi_fn_func_md_turn_targets(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_WRAP_MARKERS
@@ -3970,15 +3966,15 @@ uint16_t uniffi_impala_ffi_checksum_func_editor_trigger(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONVERT_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONVERT_BLOCK
-uint16_t uniffi_impala_ffi_checksum_func_md_convert_block(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
 uint16_t uniffi_impala_ffi_checksum_func_md_inline_runs(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_IS_LIVE_SHORTCUT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_IS_LIVE_SHORTCUT
+uint16_t uniffi_impala_ffi_checksum_func_md_is_live_shortcut(void
     
 );
 #endif
@@ -4000,15 +3996,9 @@ uint16_t uniffi_impala_ffi_checksum_func_md_plain_text(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_SHORTCUT_TYPE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_SHORTCUT_TYPE
-uint16_t uniffi_impala_ffi_checksum_func_md_shortcut_type(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_INTO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_INTO
-uint16_t uniffi_impala_ffi_checksum_func_md_turn_into(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_TARGETS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_TARGETS
+uint16_t uniffi_impala_ffi_checksum_func_md_turn_targets(void
     
 );
 #endif
