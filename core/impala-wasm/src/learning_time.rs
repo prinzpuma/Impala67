@@ -1,5 +1,6 @@
 //! Lernzeit-Logik (`web/lernzeit.js`, `web/home-view.js`) für die PWA als WASM.
 
+use impala_model::learning_clock::{self, ClockStep};
 use impala_model::learning_time::{self, LearningSessionData};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
@@ -108,114 +109,49 @@ pub fn greeting(hour: u32) -> String {
     impala_model::relative_time::greeting(hour).into()
 }
 
-/// Erfassungs-Zustandsmaschine (Tracker) für die PWA.
+/// Lernuhr (`impala_model::learning_clock`): misst, wo und wie lange gelernt wird.
 #[wasm_bindgen]
-pub struct LzSessionTracker(learning_time::SessionTracker);
+pub struct LearningClock {
+    clock: learning_clock::LearningClock,
+    uid: js_sys::Function,
+}
 
+impl LearningClock {
+    fn run(&mut self, f: impl FnOnce(&mut learning_clock::LearningClock, &dyn Fn() -> String) -> ClockStep) -> JsValue {
+        let uid = &self.uid;
+        let step = f(&mut self.clock, &|| uid.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default());
+        to_js(&serde_json::to_value(step).unwrap_or(Value::Null))
+    }
+}
+
+/// Jeder Aufruf liefert `{ save, animal, remind }`; `save` ist der Inhalt von `learningSessionUpsert` oder `null`.
 #[wasm_bindgen]
-impl LzSessionTracker {
+impl LearningClock {
     #[wasm_bindgen(constructor)]
-    pub fn new() -> Self {
-        Self(learning_time::SessionTracker::new())
+    pub fn new(uid: js_sys::Function) -> Self {
+        LearningClock { clock: Default::default(), uid }
     }
 
-    #[wasm_bindgen(getter, js_name = isActive)]
-    pub fn is_active(&self) -> bool {
-        self.0.is_active()
+    /// Gezeigte Stelle `{ category, sourceId, subject, subjectSource }` oder `null`.
+    pub fn show(&mut self, now_ms: f64, context: &JsValue) -> JsValue {
+        let context = from_js(context).ok().and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
+        self.run(|c, uid| c.show(now_ms as i64, context, uid))
     }
 
-    #[wasm_bindgen(getter, js_name = hasCurrent)]
-    pub fn has_current(&self) -> bool {
-        self.0.current.is_some()
+    pub fn poke(&mut self, now_ms: f64) -> JsValue {
+        self.run(|c, uid| c.poke(now_ms as i64, uid))
     }
 
-    #[wasm_bindgen(getter, js_name = currentId)]
-    pub fn current_id(&self) -> Option<String> {
-        self.0.current.as_ref().map(|s| s.id.clone())
+    pub fn tick(&mut self, now_ms: f64, reminders: bool) -> JsValue {
+        self.run(|c, _| c.tick(now_ms as i64, reminders))
     }
 
-    #[wasm_bindgen(getter, js_name = pausedAtMs)]
-    pub fn paused_at_ms(&self) -> f64 {
-        self.0.current.as_ref().map_or(0.0, |s| s.paused_at_ms as f64)
+    pub fn hold(&mut self, now_ms: f64, rest: bool) -> JsValue {
+        self.run(|c, _| c.hold(now_ms as i64, rest))
     }
 
-    #[wasm_bindgen(js_name = openSegment)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn open_segment(
-        &mut self,
-        now_ms: f64,
-        now_iso: &str,
-        category: &str,
-        source_id: Option<String>,
-        subject: Option<String>,
-        subject_source: Option<String>,
-        uid_fn: &js_sys::Function,
-    ) -> JsValue {
-        let gen_id = || uid_fn.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
-        let res = self.0.open_segment(
-            now_ms as i64,
-            now_iso,
-            category,
-            source_id.as_deref(),
-            subject.as_deref(),
-            subject_source.as_deref(),
-            gen_id,
-        );
-        match res {
-            Some(p) => to_js(&serde_json::to_value(p).unwrap_or(Value::Null)),
-            None => JsValue::NULL,
-        }
-    }
-
-    #[wasm_bindgen(js_name = pauseSegment)]
-    pub fn pause_segment(&mut self, now_ms: f64, now_iso: &str) -> JsValue {
-        match self.0.pause_segment(now_ms as i64, now_iso) {
-            Some(p) => to_js(&serde_json::to_value(p).unwrap_or(Value::Null)),
-            None => JsValue::NULL,
-        }
-    }
-
-    #[wasm_bindgen(js_name = finishSession)]
-    pub fn finish_session(&mut self, now_ms: f64, now_iso: &str) -> JsValue {
-        match self.0.finish_session(now_ms as i64, now_iso) {
-            Some(p) => to_js(&serde_json::to_value(p).unwrap_or(Value::Null)),
-            None => JsValue::NULL,
-        }
-    }
-
-    #[wasm_bindgen(js_name = maybeSplitSegment)]
-    #[allow(clippy::too_many_arguments)]
-    pub fn maybe_split_segment(
-        &mut self,
-        now_ms: f64,
-        now_iso: &str,
-        category: &str,
-        source_id: Option<String>,
-        subject: Option<String>,
-        subject_source: Option<String>,
-        uid_fn: &js_sys::Function,
-    ) -> JsValue {
-        let gen_id = || uid_fn.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
-        let res = self.0.maybe_split_segment(
-            now_ms as i64,
-            now_iso,
-            category,
-            source_id.as_deref(),
-            subject.as_deref(),
-            subject_source.as_deref(),
-            gen_id,
-        );
-        match res {
-            Some(p) => to_js(&serde_json::to_value(p).unwrap_or(Value::Null)),
-            None => JsValue::NULL,
-        }
-    }
-
-    #[wasm_bindgen(js_name = currentAsSession)]
-    pub fn current_as_session(&self, now_iso: &str) -> JsValue {
-        match self.0.current_as_session(now_iso) {
-            Some(s) => to_js(&serde_json::to_value(s).unwrap_or(Value::Null)),
-            None => JsValue::NULL,
-        }
+    /// Laufende Sitzung für Summen bis jetzt, sonst `null`.
+    pub fn live(&self, now_ms: f64) -> JsValue {
+        self.clock.live(now_ms as i64).map_or(JsValue::NULL, |s| to_js(&serde_json::to_value(s).unwrap_or(Value::Null)))
     }
 }

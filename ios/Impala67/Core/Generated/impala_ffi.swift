@@ -8738,6 +8738,200 @@ public func FfiConverterTypeImpalaCore_lift(_ handle: UInt64) throws -> ImpalaCo
 
 
 /**
+ * Misst die Lernzeit: Leerlauf, Pausen, neue Sitzungen und die Pausen-Erinnerung. Zeiten in UTC-Millisekunden.
+ */
+public protocol LearningClockProtocol: AnyObject, Sendable {
+    
+    /**
+     * Eingabe: hält wach und setzt nach einer Leerlauf-Pause fort.
+     */
+    func poke(nowMs: Int64)  -> ClockStep
+    
+    /**
+     * „5 Min Pause“: pausiert bis zur nächsten Eingabe, der Lernblock beginnt von vorn.
+     */
+    func rest(nowMs: Int64)  -> ClockStep
+    
+    /**
+     * Diese Stelle ist jetzt vorn; `None`: nichts zu messen (andere Ansicht, Hintergrund, Lernanalyse aus).
+     */
+    func show(nowMs: Int64, context: LearnContext?)  -> ClockStep
+    
+    /**
+     * Alle paar Sekunden; `reminders`: Pausen-Erinnerung eingeschaltet.
+     */
+    func tick(nowMs: Int64, reminders: Bool)  -> ClockStep
+    
+}
+/**
+ * Misst die Lernzeit: Leerlauf, Pausen, neue Sitzungen und die Pausen-Erinnerung. Zeiten in UTC-Millisekunden.
+ */
+open class LearningClock: LearningClockProtocol, @unchecked Sendable {
+    fileprivate let handle: UInt64
+
+    /// Used to instantiate a [FFIObject] without an actual handle, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoHandle {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromHandle handle: UInt64) {
+        self.handle = handle
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noHandle: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing handle the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noHandle: NoHandle) {
+        self.handle = 0
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiCloneHandle() -> UInt64 {
+        return try! rustCall { uniffi_impala_ffi_fn_clone_learningclock(self.handle, $0) }
+    }
+public convenience init() {
+    let handle =
+        try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_constructor_learningclock_new(uniffiCallStatus
+    )
+}
+    self.init(unsafeFromHandle: handle)
+}
+
+    deinit {
+        if handle == 0 {
+            // Mock objects have handle=0 don't try to free them
+            return
+        }
+
+        try! rustCall { uniffi_impala_ffi_fn_free_learningclock(handle, $0) }
+    }
+
+    
+
+    
+    /**
+     * Eingabe: hält wach und setzt nach einer Leerlauf-Pause fort.
+     */
+open func poke(nowMs: Int64) -> ClockStep  {
+    return try!  FfiConverterTypeClockStep_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_learningclock_poke(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * „5 Min Pause“: pausiert bis zur nächsten Eingabe, der Lernblock beginnt von vorn.
+     */
+open func rest(nowMs: Int64) -> ClockStep  {
+    return try!  FfiConverterTypeClockStep_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_learningclock_rest(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(nowMs),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Diese Stelle ist jetzt vorn; `None`: nichts zu messen (andere Ansicht, Hintergrund, Lernanalyse aus).
+     */
+open func show(nowMs: Int64, context: LearnContext?) -> ClockStep  {
+    return try!  FfiConverterTypeClockStep_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_learningclock_show(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterOptionTypeLearnContext.lower(context),uniffiCallStatus
+    )
+})
+}
+    
+    /**
+     * Alle paar Sekunden; `reminders`: Pausen-Erinnerung eingeschaltet.
+     */
+open func tick(nowMs: Int64, reminders: Bool) -> ClockStep  {
+    return try!  FfiConverterTypeClockStep_lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_method_learningclock_tick(
+            self.uniffiCloneHandle(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterBool.lower(reminders),uniffiCallStatus
+    )
+})
+}
+    
+
+    
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLearningClock: FfiConverter {
+    typealias FfiType = UInt64
+    typealias SwiftType = LearningClock
+
+    public static func lift(_ handle: UInt64) throws -> LearningClock {
+        return LearningClock(unsafeFromHandle: handle)
+    }
+
+    public static func lower(_ value: LearningClock) -> UInt64 {
+        return value.uniffiCloneHandle()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LearningClock {
+        let handle: UInt64 = try readInt(&buf)
+        return try lift(handle)
+    }
+
+    public static func write(_ value: LearningClock, into buf: inout [UInt8]) {
+        writeInt(&buf, lower(value))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLearningClock_lift(_ handle: UInt64) throws -> LearningClock {
+    return try FfiConverterTypeLearningClock.lift(handle)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLearningClock_lower(_ value: LearningClock) -> UInt64 {
+    return FfiConverterTypeLearningClock.lower(value)
+}
+
+
+
+
+
+
+/**
  * Die App hält ihre angezeigten Blöcke selbst, meldet Änderungen mit [`MdEditSession::splice`] und wendet
  * die [`MdPatch`]es aus Befehlen und Verlauf an. Zeiten in Millisekunden einer stetigen Uhr.
  */
@@ -12140,6 +12334,85 @@ public func FfiConverterTypeChildList_lift(_ buf: RustBuffer) throws -> ChildLis
 #endif
 @Sendable public func FfiConverterTypeChildList_lower(_ value: ChildList) -> RustBuffer {
     return FfiConverterTypeChildList.lower(value)
+}
+
+
+/**
+ * Was die App nach einem Aufruf der [`LearningClock`] tun soll.
+ */
+public struct ClockStep: Equatable, Hashable {
+    /**
+     * Mit `save_learning_session` speichern.
+     */
+    public var save: LearningSessionInput?
+    /**
+     * Leerlauf-Tier zeigen (nie in Notizen).
+     */
+    public var animal: Bool
+    /**
+     * Jetzt an eine Pause erinnern, einmal je Lernblock.
+     */
+    public var remind: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Mit `save_learning_session` speichern.
+         */save: LearningSessionInput?, 
+        /**
+         * Leerlauf-Tier zeigen (nie in Notizen).
+         */animal: Bool, 
+        /**
+         * Jetzt an eine Pause erinnern, einmal je Lernblock.
+         */remind: Bool) {
+        self.save = save
+        self.animal = animal
+        self.remind = remind
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension ClockStep: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeClockStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ClockStep {
+        return
+            try ClockStep(
+                save: FfiConverterOptionTypeLearningSessionInput.read(from: &buf), 
+                animal: FfiConverterBool.read(from: &buf), 
+                remind: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ClockStep, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeLearningSessionInput.write(value.save, into: &buf)
+        FfiConverterBool.write(value.animal, into: &buf)
+        FfiConverterBool.write(value.remind, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeClockStep_lift(_ buf: RustBuffer) throws -> ClockStep {
+    return try FfiConverterTypeClockStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeClockStep_lower(_ value: ClockStep) -> RustBuffer {
+    return FfiConverterTypeClockStep.lower(value)
 }
 
 
@@ -17988,6 +18261,64 @@ public func FfiConverterTypeIndexReport_lift(_ buf: RustBuffer) throws -> IndexR
 #endif
 @Sendable public func FfiConverterTypeIndexReport_lower(_ value: IndexReport) -> RustBuffer {
     return FfiConverterTypeIndexReport.lower(value)
+}
+
+
+/**
+ * Wo gerade gelernt wird: Kategorie (`notes`, `notebook`, `cards`, `ai`) und Quelle (Seite, Stapel, Chat).
+ * Das Fach leitet die Auswertung aus der Quelle ab.
+ */
+public struct LearnContext: Equatable, Hashable {
+    public var category: String
+    public var sourceId: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(category: String, sourceId: String?) {
+        self.category = category
+        self.sourceId = sourceId
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension LearnContext: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeLearnContext: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> LearnContext {
+        return
+            try LearnContext(
+                category: FfiConverterString.read(from: &buf), 
+                sourceId: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: LearnContext, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.category, into: &buf)
+        FfiConverterOptionString.write(value.sourceId, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeLearnContext_lift(_ buf: RustBuffer) throws -> LearnContext {
+    return try FfiConverterTypeLearnContext.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeLearnContext_lower(_ value: LearnContext) -> RustBuffer {
+    return FfiConverterTypeLearnContext.lower(value)
 }
 
 
@@ -29713,6 +30044,30 @@ fileprivate struct FfiConverterOptionTypeHomeRecall: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeLearnContext: FfiConverterRustBuffer {
+    typealias SwiftType = LearnContext?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeLearnContext.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeLearnContext.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeLearningSessionInfo: FfiConverterRustBuffer {
     typealias SwiftType = LearningSessionInfo?
 
@@ -29729,6 +30084,30 @@ fileprivate struct FfiConverterOptionTypeLearningSessionInfo: FfiConverterRustBu
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeLearningSessionInfo.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeLearningSessionInput: FfiConverterRustBuffer {
+    typealias SwiftType = LearningSessionInput?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeLearningSessionInput.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeLearningSessionInput.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -35903,6 +36282,18 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_downloadlistener_on_progress() != 2482) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_learningclock_poke() != 26860) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_learningclock_rest() != 40243) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_learningclock_show() != 12304) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_learningclock_tick() != 9517) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud() != 24219) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35964,6 +36355,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_semanticsearch_with_local_model() != 44373) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_constructor_learningclock_new() != 36648) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 8370) {

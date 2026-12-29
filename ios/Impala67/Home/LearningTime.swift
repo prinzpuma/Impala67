@@ -69,41 +69,16 @@ enum WeekGoal {
 
 // MARK: - Erfassung
 
-/// Wo gerade gelernt wird (lernzeit.js `categoryNow`): Kategorie und Quelle (Stapel, Seite, Chat).
-struct LearnContext: Equatable {
-    let category: String
-    let sourceId: String?
-}
-
-/// Lernzeit-Erfassung wie lernzeit.js und `LearningTracker.kt`: Sitzungen aus aktiven Abschnitten. Nach
-/// 60 s ohne Eingabe (Notizen: 3 min) pausiert sie rückwirkend ab der letzten Eingabe und zeigt (außer in
-/// Notizen) das Leerlauf-Tier; jede Eingabe setzt fort. Nach 15 min Pause beginnt eine neue Sitzung.
-/// Gespeichert wird über den Kern (`saveLearningSession`, Event `learningSessionUpsert`).
+/// Lernzeit-Erfassung: meldet dem Kern (`LearningClock`), was sichtbar ist, jede Eingabe und einen Takt. Leerlauf,
+/// Pausen, neue Sitzungen und die 40-Minuten-Erinnerung regelt der Kern, gleich für alle Versionen; hier bleiben
+/// das Leerlauf-Tier und die Frage, welche Ansicht gerade vorn ist.
 @MainActor @Observable
 final class LearningTracker {
     static let shared = LearningTracker()
 
-    static let sessionGap: TimeInterval = 15 * 60
-    static let idleAfter: TimeInterval = 60
-    /// Notizen liest man oft länger ohne Eingabe.
-    static let notesIdleAfter: TimeInterval = 3 * 60
-    /// Pausen-Erinnerung nach so viel Lernzeit am Stück; eine Pause ab `rest` beginnt von vorn (lernzeit.js).
-    static let breakAfter: TimeInterval = 40 * 60
-    static let rest: TimeInterval = 5 * 60
     /// Nach der ersten Eingabe bleibt das Tier noch kurz sichtbar (lernzeit.js `ANIMAL_LINGER_MS`).
     static let animalLinger: Duration = .milliseconds(2500)
 
-    private struct Session {
-        let id = UUID().uuidString
-        let startedAt = ISODate.string()
-        let ctx: LearnContext
-        var segments: [TimeSegment] = []
-        var activeStart: Date?
-        var pausedAt: Date?
-    }
-
-    /// Pausiert wegen fehlender Eingaben.
-    private(set) var idle = false
     /// Leerlauf-Tier sichtbar (nicht in Notizen) und seine Pose, bei jeder Pause die nächste.
     private(set) var showsAnimal = false
     private(set) var pose = IdlePose.allCases.randomElement() ?? .peek
@@ -111,82 +86,57 @@ final class LearningTracker {
     var orbShown = false
     /// Ansicht, die gerade an eine Pause erinnert (Einstellungen, Lernen).
     var breakOwner: UUID?
-    @ObservationIgnored private var streak: TimeInterval = 0
-    @ObservationIgnored private var lastPause: Date?
-    @ObservationIgnored private var reminded = false
-    @ObservationIgnored private var current: Session?
+    @ObservationIgnored private let clock = LearningClock()
     /// Sichtbare Ansichten, die zuletzt geöffnete hinten: Sie wird gemessen, danach wieder die davor.
     @ObservationIgnored private var visible: [(owner: UUID, ctx: LearnContext)] = []
-    @ObservationIgnored private var lastActivity = Date()
     @ObservationIgnored private weak var core: ImpalaCore?
     @ObservationIgnored private var animalLeave: Task<Void, Never>?
+
+    private var nowMs: Int64 { Int64(Date.now.timeIntervalSince1970 * 1000) }
 
     /// Ansicht `owner` erscheint oder zeigt etwas anderes.
     func open(_ ctx: LearnContext, owner: UUID, core: ImpalaCore) {
         visible.removeAll { $0.owner == owner }
         visible.append((owner, ctx))
-        start(ctx, core: core)
+        resume(core: core)
     }
 
     /// App wieder im Vordergrund: die zuletzt geöffnete Ansicht weiter messen.
     func resume(core: ImpalaCore) {
-        if let last = visible.last { start(last.ctx, core: core) }
+        self.core = core
+        measure()
     }
 
     /// „Lernanalyse“ (Einstellungen, Lernen) umgeschaltet: gilt sofort, auch für die Ansicht hinter den Einstellungen.
-    func recordingChanged() {
-        if let last = visible.last, let core { start(last.ctx, core: core) }
+    func recordingChanged() { measure() }
+
+    private func measure() {
+        // „Lernanalyse“ aus: keine Lernzeiten aufzeichnen.
+        let record = UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true
+        show(record ? visible.last?.ctx : nil)
     }
 
-    /// Abschnitt öffnen oder fortsetzen (`openSegment`).
-    private func start(_ ctx: LearnContext, core: ImpalaCore) {
-        self.core = core
-        // „Lernanalyse“ aus (Einstellungen, Lernen): keine Lernzeiten aufzeichnen.
-        guard UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true else { return suspend() }
-        lastActivity = Date()
-        idle = false
-        hideAnimal()
-        if current?.ctx == ctx, current?.activeStart != nil { return }
-        pause()
-        if let p = lastPause, Date().timeIntervalSince(p) >= Self.rest {
-            streak = 0
-            reminded = false
-        }
-        if var s = current, s.ctx == ctx {
-            if let p = s.pausedAt, Date().timeIntervalSince(p) <= Self.sessionGap {
-                s.activeStart = Date()
-                s.pausedAt = nil
-                current = s
-                return
-            }
-        }
-        var s = Session(ctx: ctx)
-        s.activeStart = Date()
-        current = s
+    private func show(_ ctx: LearnContext?) {
+        if !apply(clock.show(nowMs: nowMs, context: ctx)) { hideAnimal() }
     }
 
-    /// Abschnitt schließen und die Sitzung speichern (`pauseSegment` + `persistCurrent`).
-    /// `at`: Ende des Abschnitts – beim Leerlauf rückwirkend die letzte Eingabe.
-    func pause(at: Date = Date()) {
-        guard var s = current, let start = s.activeStart else { return }
-        let end = max(at, start)
-        s.segments.append(TimeSegment(startedAt: ISODate.string(start), endedAt: ISODate.string(end)))
-        s.activeStart = nil
-        s.pausedAt = end
-        current = s
-        lastPause = end
-        streak += end.timeIntervalSince(start)
-        persist(s)
+    /// Ansicht `owner` verlassen. Beim Seitenwechsel verschwindet die alte Ansicht erst nach dem Überblenden,
+    /// also nach dem Öffnen der neuen: Deren Messung läuft dann weiter.
+    func leave(owner: UUID) {
+        let wasLast = visible.last?.owner == owner
+        if breakOwner == owner { breakOwner = nil }
+        visible.removeAll { $0.owner == owner }
+        if wasLast { measure() }
     }
+
+    /// App im Hintergrund: pausieren, ohne nachzufragen.
+    func suspend() { show(nil) }
 
     // funktion: lernen.pausen-erinnerung
     /// „5 Min Pause“: pausieren, danach zählt der Lernblock von vorn; die nächste Eingabe setzt fort.
     func takeBreak() {
         breakOwner = nil
-        pause()
-        streak = 0
-        reminded = false
-        idle = true
+        apply(clock.rest(nowMs: nowMs))
     }
 
     /// „Weiterlernen“: Bis zur nächsten echten Pause kommt keine Erinnerung mehr.
@@ -198,70 +148,37 @@ final class LearningTracker {
     /// Eingabe: hält die Sitzung wach und setzt sie nach einer Leerlauf-Pause sofort fort. Das Tier geht erst kurz
     /// danach – sonst ist es beim ersten Touch weg, bevor man es wahrnimmt.
     func poke() {
-        lastActivity = Date()
-        guard idle, let ctx = current?.ctx, let core else { return }
-        let wasShowing = showsAnimal
-        start(ctx, core: core)
-        guard wasShowing else { return }
-        showsAnimal = true
+        guard !apply(clock.poke(nowMs: nowMs)), showsAnimal, animalLeave == nil else { return }
         animalLeave = Task { [weak self] in
             try? await Task.sleep(for: Self.animalLinger)
             guard !Task.isCancelled else { return }
-            self?.showsAnimal = false
+            self?.hideAnimal()
         }
+    }
+
+    /// Takt (alle 5 s): Leerlauf und fällige Pause erkennen.
+    func tick() {
+        apply(clock.tick(nowMs: nowMs, reminders: UserDefaults.standard.bool(forKey: "impala67BreakReminder")))
+    }
+
+    /// Führt aus, was die Lernuhr zurückgibt; `true`: Leerlauf, das Tier bleibt.
+    @discardableResult
+    private func apply(_ step: ClockStep) -> Bool {
+        if let save = step.save { _ = try? core?.saveLearningSession(input: save) }
+        if step.remind { breakOwner = visible.last?.owner }
+        if step.animal, !showsAnimal || animalLeave != nil {
+            hideAnimal()
+            let all = IdlePose.allCases
+            pose = all[((all.firstIndex(of: pose) ?? 0) + 1) % all.count]
+            showsAnimal = true
+        }
+        return step.animal
     }
 
     private func hideAnimal() {
         animalLeave?.cancel()
         animalLeave = nil
-        showsAnimal = false
-    }
-
-    /// Takt (alle 5 s): nach 60 s (Notizen: 3 min) ohne Eingabe rückwirkend pausieren, nach 40 min an eine Pause erinnern.
-    func tick() {
-        guard let s = current, let start = s.activeStart else { return }
-        if !reminded, streak + Date().timeIntervalSince(start) >= Self.breakAfter,
-           UserDefaults.standard.bool(forKey: "impala67BreakReminder") {
-            reminded = true
-            breakOwner = visible.last?.owner
-        }
-        let limit = s.ctx.category == "notes" ? Self.notesIdleAfter : Self.idleAfter
-        guard Date().timeIntervalSince(lastActivity) > limit else { return }
-        pause(at: lastActivity)
-        let all = IdlePose.allCases
-        pose = all[((all.firstIndex(of: pose) ?? 0) + 1) % all.count]
-        animalLeave?.cancel()
-        showsAnimal = s.ctx.category != "notes"
-        idle = true
-    }
-
-    /// Ansicht `owner` verlassen. Beim Seitenwechsel verschwindet die alte Ansicht erst nach dem Überblenden,
-    /// also nach dem Öffnen der neuen: Deren Messung läuft dann weiter.
-    func leave(owner: UUID) {
-        let wasLast = visible.last?.owner == owner
-        if breakOwner == owner { breakOwner = nil }
-        visible.removeAll { $0.owner == owner }
-        guard wasLast else { return }
-        if let last = visible.last, let core { start(last.ctx, core: core) } else { suspend() }
-    }
-
-    /// App im Hintergrund oder nichts mehr zu messen: pausieren, ohne nachzufragen.
-    func suspend() {
-        pause()
-        idle = false
-        hideAnimal()
-    }
-
-    private func persist(_ s: Session) {
-        let seconds = s.segments.reduce(0.0) { sum, seg in
-            guard let a = ISODate.parse(seg.startedAt), let b = ISODate.parse(seg.endedAt) else { return sum }
-            return sum + max(0, b.timeIntervalSince(a))
-        }
-        guard seconds >= 1, let end = s.segments.last?.endedAt else { return }
-        _ = try? core?.saveLearningSession(input: LearningSessionInput(
-            id: s.id, startedAt: s.startedAt, endedAt: end, durationSeconds: UInt64(seconds),
-            segments: s.segments, category: s.ctx.category, subject: nil, subjectSource: nil, sourceId: s.ctx.sourceId
-        ))
+        if showsAnimal { showsAnimal = false }
     }
 }
 

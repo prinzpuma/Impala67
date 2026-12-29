@@ -5,7 +5,6 @@ import { U } from "./util.js";
 import { UI } from "./ui.js";
 import { TELE } from "./telemetrie.js";
 import { FACH } from "./fach.js";
-import { idlePromptContextKind } from "./lernzeit-context.js";
 import { TIER_SVG, TIER_SCHLAF_SVG } from "./lernzeit-tier.js";
 import { icon } from "./icons.js";
 import { CORE } from "./rust-core.js";
@@ -15,30 +14,21 @@ import { CORE } from "./rust-core.js";
 // lernanalyse.js). Das frühere eigene Startseiten-Widget ist entfallen.
 
 export const LERNZEIT = (() => {
-	const IDLE_MS = 60000;
-	const NOTES_IDLE_MS = 3 * 60000; // Notizen liest man oft länger ohne Eingabe
-	const SESSION_GAP_MS = 15 * 60000;
-	const BREAK_MS = 5 * 60000; // so lang ist die empfohlene Pause
 	const TICK_MS = 5000;
 	const TIMER_KEY = "impala67_lernzeit_timer_end";
 	const TIMER_MIN_KEY = "impala67_lernzeit_timer_minutes";
 	const TIMER_PAUSE_KEY = "impala67_lernzeit_timer_paused_left"; // Altlast: nur noch aufräumen
 	const GOAL_KEY = "impala67WeekGoalMinutes";
 
-	let lastActivityAt = Date.now();
-	let tracker = new CORE.LzSessionTracker();
-	let idle = false; // Leerlauf-Pause: endet mit der nächsten Eingabe
-	let animal = null; // dezentes Tier am Rand, solange idle (nicht in Notizen)
+	// Leerlauf, Pausen, neue Sitzungen und die 40-Minuten-Erinnerung regelt der Kern, gleich für alle Versionen.
+	const clock = new CORE.LearningClock(() => U.uid());
+	let animal = null; // dezentes Tier am Rand im Leerlauf (nicht in Notizen)
 	let animalLeaveTimer = 0;
 	// Nach der ersten Eingabe bleibt das Tier noch kurz sichtbar und geht dann sanft –
 	// sonst ist es beim ersten Touch weg, bevor man es überhaupt wahrnimmt.
 	const ANIMAL_LINGER_MS = 2500;
 	const ANIMAL_LEAVE_MS = 400;
 	let timerEndsAt = Number(localStorage.getItem(TIMER_KEY) || 0);
-
-	let activeStretchMs = 0;
-	let lastActiveTickAt = 0;
-	let reminderShownForBlock = false;
 
 	function isBreakReminderEnabled() {
 		try {
@@ -50,7 +40,6 @@ export const LERNZEIT = (() => {
 		}
 	}
 
-	function iso() { return new Date().toISOString(); }
 	const dayKey = (value) => U.dayKey(value);
 	function subjectNowMeta() {
 		const page = S.currentPageId && S.pages[S.currentPageId];
@@ -80,77 +69,24 @@ export const LERNZEIT = (() => {
 		return null;
 	}
 
-	async function openSegment(meta = categoryNow()) {
-		if (!meta || away() || idle) return;
-		// Nach einer echten Pause (auch in einem anderen Fenster) zählt „40 Minuten am Stück“ von vorn.
-		if (tracker.hasCurrent && !tracker.isActive && Date.now() - tracker.pausedAtMs >= BREAK_MS) {
-			activeStretchMs = 0;
-			reminderShownForBlock = false;
-		}
-		const toPersist = tracker.openSegment(
-			Date.now(),
-			iso(),
-			meta.category,
-			meta.sourceId || undefined,
-			meta.subject || undefined,
-			meta.subjectSource || undefined,
-			U.uid
-		);
-		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
+	// Führt aus, was die Lernuhr zurückgibt; false: Leerlauf, das Tier darf bleiben.
+	function apply(step) {
+		if (step.save) STATE.dispatch("learningSessionUpsert", step.save).catch((e) => console.warn("[lernzeit] Sitzung speichern:", e));
+		if (step.animal) showAnimal();
+		if (step.remind) showBreakReminderPrompt();
+		return !step.animal;
 	}
 	// Lernzeit zählt nur, solange das Fenster sichtbar UND im Vordergrund ist (eine nebenbei
 	// offene Notiz hinter einem anderen Fenster ist kein Lernen). hasFocus() gilt auch für iframes.
 	function away() {
 		return document.hidden || (typeof document.hasFocus === "function" && !document.hasFocus());
 	}
-	const idleLimit = (meta = categoryNow()) => meta?.category === "notes" ? NOTES_IDLE_MS : IDLE_MS;
-	const isStale = () => Date.now() - lastActivityAt >= idleLimit();
-	// Ende des laufenden Abschnitts: jetzt, oder die letzte Eingabe, wenn die Leerlauf-Frist schon um ist.
-	// Das ist nach dem Ruhezustand der Fall: Der Takt stand still und konnte nicht pausieren.
-	function segmentEnd() {
-		return isStale() ? lastActivityAt : Date.now();
-	}
-	// Vor jedem Zurücksetzen der letzten Eingabe; true, wenn der Abschnitt dabei endete.
-	function closeStaleSegment() {
-		if (!tracker.isActive || !isStale()) return false;
-		pauseSegment(lastActivityAt);
-		return true;
-	}
-	// atMs: Ende des Abschnitts — beim Leerlauf rückwirkend die letzte Eingabe.
-	async function pauseSegment(atMs = segmentEnd()) {
-		const toPersist = tracker.pauseSegment(atMs, new Date(atMs).toISOString());
-		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
-	}
-	async function finishSession() {
-		const atMs = segmentEnd();
-		const toPersist = tracker.finishSession(atMs, new Date(atMs).toISOString());
-		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
-	}
-	async function maybeSplitSegment(meta = categoryNow()) {
-		if (!meta || !tracker.hasCurrent) return;
-		const toPersist = tracker.maybeSplitSegment(
-			Date.now(),
-			iso(),
-			meta.category,
-			meta.sourceId || undefined,
-			meta.subject || undefined,
-			meta.subjectSource || undefined,
-			U.uid
-		);
-		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
-	}
-
 	// Aktivität melden — EINE Stelle für alle Eingabewege (Maus, Stift, Tastatur und das
 	// 🎮 Gamepad aus controller.js, das keine pointer-/keydown-Ereignisse erzeugt). Jede
 	// Eingabe beendet eine Leerlauf-Pause: Lernzeit läuft sofort weiter, das Tier verabschiedet
 	// sich kurz danach (leaveAnimal), die Eingabe selbst wirkt ganz normal.
 	function poke() {
-		const stale = closeStaleSegment();
-		lastActivityAt = Date.now();
-		if (!idle && !stale) return;
-		idle = false;
-		leaveAnimal();
-		openSegment(categoryNow());
+		if (apply(clock.poke(Date.now()))) leaveAnimal();
 	}
 
 	function leaveAnimal() {
@@ -174,7 +110,7 @@ export const LERNZEIT = (() => {
 	const POSES = ["peek", "sleep", "side", "badge"];
 	let poseIdx = Math.floor(Math.random() * POSES.length);
 	function showAnimal() {
-		if (animal || !idlePromptContextKind(S, settingsAreOpen())) return;
+		if (animal) return;
 		const pose = POSES[poseIdx++ % POSES.length];
 		const fab = document.getElementById("btnAiFab");
 		const fabShown = !!fab && getComputedStyle(fab).display !== "none";
@@ -222,80 +158,25 @@ export const LERNZEIT = (() => {
 		localStorage.setItem(TIMER_MIN_KEY, String(min));
 		localStorage.removeItem(TIMER_PAUSE_KEY);
 		poke();
-		openSegment(categoryNow());
 		TELE.log("timerStart", { minutes: min });
 	}
 
 	function tick() {
-		const meta = categoryNow();
-		if (away()) {
-			// Hintergrund oder anderes Fenster vorn: nichts zählen; zurück im Fenster beginnt
-			// die Leerlauf-Frist neu.
-			lastActiveTickAt = 0;
-			if (tracker.isActive) pauseSegment();
-			lastActivityAt = Date.now();
-			idle = false;
-			hideAnimal();
-			return;
-		}
+		// Hintergrund oder anderes Fenster vorn: nichts zählen.
+		const meta = away() ? null : categoryNow();
+		if (apply(clock.show(Date.now(), meta)) && (!meta || meta.category === "notes")) hideAnimal();
+		if (!meta && away()) return;
 		if (timerEndsAt && Date.now() >= timerEndsAt) {
 			const minutes = timerTotalMin();
 			timerEndsAt = 0;
 			localStorage.removeItem(TIMER_KEY);
 			localStorage.removeItem(TIMER_PAUSE_KEY);
 			TELE.log("timerDone", { minutes });
-			idle = true; // die nächste Eingabe setzt fort
-			pauseSegment();
+			apply(clock.hold(Date.now(), false)); // die nächste Eingabe setzt fort
 			openTimerDone(minutes);
 			return;
 		}
-		if (!meta) {
-			lastActiveTickAt = 0;
-			idle = false;
-			hideAnimal();
-			if (tracker.isActive) pauseSegment();
-			else if (tracker.hasCurrent && Date.now() - tracker.pausedAtMs > SESSION_GAP_MS) {
-				finishSession();
-				activeStretchMs = 0;
-				reminderShownForBlock = false;
-			}
-			return;
-		}
-		// Beim Wechsel aus Heft/Chat/Kartenlernen darf ein bereits sichtbares Tier
-		// nicht in eine normale Notiz oder Verwaltungsansicht mitwandern.
-		if (animal && !idlePromptContextKind(S, settingsAreOpen())) hideAnimal();
-		if (idle) {
-			lastActiveTickAt = 0;
-			return;
-		}
-		if (Date.now() - lastActivityAt >= idleLimit(meta)) {
-			// Rückwirkend ab der letzten Eingabe pausieren: Leerlauf zählt nie als Lernzeit.
-			lastActiveTickAt = 0;
-			idle = true;
-			pauseSegment(lastActivityAt);
-			showAnimal();
-			return;
-		}
-		// Nach Fensterwechsel oder Einstellungen ist der Abschnitt nur pausiert: wieder öffnen, sonst
-		// zählte die Zeit bis zum nächsten Leerlauf oder Seitenwechsel nicht mehr.
-		if (tracker.isActive) maybeSplitSegment(meta);
-		else openSegment(meta);
-
-		// Pausen-Erinnerung: Aktive, ununterbrochene Lernzeit tracken (40 min)
-		if (tracker.isActive) {
-			const now = Date.now();
-			if (lastActiveTickAt) {
-				const delta = Math.min(now - lastActiveTickAt, TICK_MS * 3);
-				activeStretchMs += delta;
-			}
-			lastActiveTickAt = now;
-			if (activeStretchMs >= 40 * 60000 && !reminderShownForBlock && isBreakReminderEnabled()) {
-				reminderShownForBlock = true;
-				showBreakReminderPrompt();
-			}
-		} else {
-			lastActiveTickAt = 0;
-		}
+		apply(clock.tick(Date.now(), isBreakReminderEnabled()));
 	}
 
 	// ---------- Auswertung ----------
@@ -308,7 +189,7 @@ export const LERNZEIT = (() => {
 		return Number(CORE.lzMergedSeconds(sessions || []));
 	}
 	function currentAsSession() {
-		return tracker.currentAsSession(iso());
+		return clock.live(Date.now());
 	}
 	function totalsByDay() {
 		return STATE.learningTotals(currentAsSession());
@@ -365,7 +246,7 @@ export const LERNZEIT = (() => {
 
 
 	["pointerdown", "pointermove", "keydown", "wheel", "touchstart"].forEach((type) => window.addEventListener(type, poke, { passive: true }));
-	window.addEventListener("focus", () => { closeStaleSegment(); lastActivityAt = Date.now(); });
+	window.addEventListener("focus", poke);
 	// Das Settings-Overlay ändert S.view nicht. Auf seine DOM-Änderung reagieren wir
 	// deshalb sofort, statt erst bis zum nächsten Fünf-Sekunden-Tick zu warten.
 	const overlay = document.getElementById("overlay");
@@ -373,17 +254,10 @@ export const LERNZEIT = (() => {
 		new MutationObserver(() => tick()).observe(overlay, { childList: true, attributes: true, attributeFilter: ["hidden"] });
 	}
 	document.addEventListener("visibilitychange", () => {
-		if (document.hidden) {
-			idle = false;
-			hideAnimal();
-			pauseSegment();
-		} else {
-			closeStaleSegment();
-			lastActivityAt = Date.now();
-			openSegment(categoryNow());
-		}
+		if (!document.hidden) poke();
+		tick();
 	});
-	window.addEventListener("pagehide", () => { finishSession(); });
+	window.addEventListener("pagehide", () => { apply(clock.show(Date.now(), null)); });
 	document.addEventListener("click", (event) => {
 		const source = event && event.target;
 		const target = source && source.nodeType === 1 && source.closest ? source.closest("[data-lz-start],[data-lz-goal],[data-lz-close],[data-lz-break]") : null;
@@ -392,14 +266,8 @@ export const LERNZEIT = (() => {
 			const action = target.dataset.lzBreak;
 			U.closeOverlay();
 			if (action === "5") {
-				idle = true; // die nächste Eingabe setzt fort
-				pauseSegment();
-				activeStretchMs = 0;
-				reminderShownForBlock = false;
-				lastActiveTickAt = 0;
+				apply(clock.hold(Date.now(), true)); // die nächste Eingabe setzt fort
 				U.toast("5 Minuten Pause — Zeit zum Durchatmen!", "info");
-			} else {
-				reminderShownForBlock = true;
 			}
 		}
 		else if (target.dataset.lzStart) {
@@ -431,11 +299,6 @@ export const LERNZEIT = (() => {
 		weekGoalMinutes,
 		cycleGoal,
 		statsForHome,
-		openSegment,
-		pauseSegment,
-		finishSession,
-		maybeSplitSegment,
-		currentAsSession,
 		poke,
 		contextChanged,
 		startInterval,

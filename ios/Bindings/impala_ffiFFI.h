@@ -2211,6 +2211,42 @@ void uniffi_impala_ffi_fn_init_callback_vtable_downloadlistener(const UniffiVTab
 int8_t uniffi_impala_ffi_fn_method_downloadlistener_on_progress(uint64_t ptr, uint32_t file, uint32_t files, uint64_t done, uint64_t total, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_LEARNINGCLOCK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_LEARNINGCLOCK
+uint64_t uniffi_impala_ffi_fn_clone_learningclock(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_LEARNINGCLOCK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_LEARNINGCLOCK
+void uniffi_impala_ffi_fn_free_learningclock(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_LEARNINGCLOCK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_LEARNINGCLOCK_NEW
+uint64_t uniffi_impala_ffi_fn_constructor_learningclock_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_POKE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_POKE
+RustBuffer uniffi_impala_ffi_fn_method_learningclock_poke(uint64_t ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_REST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_REST
+RustBuffer uniffi_impala_ffi_fn_method_learningclock_rest(uint64_t ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_SHOW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_SHOW
+RustBuffer uniffi_impala_ffi_fn_method_learningclock_show(uint64_t ptr, int64_t now_ms, RustBuffer context, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_TICK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_LEARNINGCLOCK_TICK
+RustBuffer uniffi_impala_ffi_fn_method_learningclock_tick(uint64_t ptr, int64_t now_ms, int8_t reminders, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_CLOUDSYNC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_CLOUDSYNC
 uint64_t uniffi_impala_ffi_fn_clone_cloudsync(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -5937,6 +5973,30 @@ uint16_t uniffi_impala_ffi_checksum_method_downloadlistener_on_progress(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_POKE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_POKE
+uint16_t uniffi_impala_ffi_checksum_method_learningclock_poke(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_REST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_REST
+uint16_t uniffi_impala_ffi_checksum_method_learningclock_rest(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_SHOW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_SHOW
+uint16_t uniffi_impala_ffi_checksum_method_learningclock_show(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_TICK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_LEARNINGCLOCK_TICK
+uint16_t uniffi_impala_ffi_checksum_method_learningclock_tick(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_CLOUDSYNC_COMPACT_CLOUD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_CLOUDSYNC_COMPACT_CLOUD
 uint16_t uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud(void
@@ -6060,6 +6120,12 @@ uint16_t uniffi_impala_ffi_checksum_constructor_semanticsearch_new(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_SEMANTICSEARCH_WITH_LOCAL_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_SEMANTICSEARCH_WITH_LOCAL_MODEL
 uint16_t uniffi_impala_ffi_checksum_constructor_semanticsearch_with_local_model(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_LEARNINGCLOCK_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_LEARNINGCLOCK_NEW
+uint16_t uniffi_impala_ffi_checksum_constructor_learningclock_new(void
     
 );
 #endif

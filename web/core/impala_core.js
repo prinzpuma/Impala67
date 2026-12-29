@@ -766,130 +766,63 @@ export class HeftUndoStack {
 if (Symbol.dispose) HeftUndoStack.prototype[Symbol.dispose] = HeftUndoStack.prototype.free;
 
 /**
- * Erfassungs-Zustandsmaschine (Tracker) für die PWA.
+ * Lernuhr (`impala_model::learning_clock`): misst, wo und wie lange gelernt wird.
  */
-export class LzSessionTracker {
+export class LearningClock {
     __destroy_into_raw() {
         const ptr = this.__wbg_ptr;
         this.__wbg_ptr = 0;
-        LzSessionTrackerFinalization.unregister(this);
+        LearningClockFinalization.unregister(this);
         return ptr;
     }
     free() {
         const ptr = this.__destroy_into_raw();
-        wasm.__wbg_lzsessiontracker_free(ptr, 0);
-    }
-    /**
-     * @param {string} now_iso
-     * @returns {any}
-     */
-    currentAsSession(now_iso) {
-        const ptr0 = passStringToWasm0(now_iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.lzsessiontracker_currentAsSession(this.__wbg_ptr, ptr0, len0);
-        return takeObject(ret);
-    }
-    /**
-     * @returns {string | undefined}
-     */
-    get currentId() {
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.lzsessiontracker_currentId(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            let v1;
-            if (r0 !== 0) {
-                v1 = getStringFromWasm0(r0, r1);
-                wasm.__wbindgen_export5(r0, r1 * 1, 1);
-            }
-            return v1;
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-        }
+        wasm.__wbg_learningclock_free(ptr, 0);
     }
     /**
      * @param {number} now_ms
-     * @param {string} now_iso
+     * @param {boolean} rest
      * @returns {any}
      */
-    finishSession(now_ms, now_iso) {
-        const ptr0 = passStringToWasm0(now_iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.lzsessiontracker_finishSession(this.__wbg_ptr, now_ms, ptr0, len0);
+    hold(now_ms, rest) {
+        const ret = wasm.learningclock_hold(this.__wbg_ptr, now_ms, rest);
         return takeObject(ret);
     }
     /**
-     * @returns {boolean}
-     */
-    get hasCurrent() {
-        const ret = wasm.lzsessiontracker_hasCurrent(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
-     * @returns {boolean}
-     */
-    get isActive() {
-        const ret = wasm.lzsessiontracker_isActive(this.__wbg_ptr);
-        return ret !== 0;
-    }
-    /**
+     * Laufende Sitzung für Summen bis jetzt, sonst `null`.
      * @param {number} now_ms
-     * @param {string} now_iso
-     * @param {string} category
-     * @param {string | null | undefined} source_id
-     * @param {string | null | undefined} subject
-     * @param {string | null | undefined} subject_source
-     * @param {Function} uid_fn
      * @returns {any}
      */
-    maybeSplitSegment(now_ms, now_iso, category, source_id, subject, subject_source, uid_fn) {
-        try {
-            const ptr0 = passStringToWasm0(now_iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(category, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            var ptr2 = isLikeNone(source_id) ? 0 : passStringToWasm0(source_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len2 = WASM_VECTOR_LEN;
-            var ptr3 = isLikeNone(subject) ? 0 : passStringToWasm0(subject, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len3 = WASM_VECTOR_LEN;
-            var ptr4 = isLikeNone(subject_source) ? 0 : passStringToWasm0(subject_source, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len4 = WASM_VECTOR_LEN;
-            const ret = wasm.lzsessiontracker_maybeSplitSegment(this.__wbg_ptr, now_ms, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, addBorrowedObject(uid_fn));
-            return takeObject(ret);
-        } finally {
-            heap[stack_pointer++] = undefined;
-        }
+    live(now_ms) {
+        const ret = wasm.learningclock_live(this.__wbg_ptr, now_ms);
+        return takeObject(ret);
     }
-    constructor() {
-        const ret = wasm.lzsessiontracker_new();
+    /**
+     * @param {Function} uid
+     */
+    constructor(uid) {
+        const ret = wasm.learningclock_new(addHeapObject(uid));
         this.__wbg_ptr = ret;
-        LzSessionTrackerFinalization.register(this, this.__wbg_ptr, this);
+        LearningClockFinalization.register(this, this.__wbg_ptr, this);
         return this;
     }
     /**
      * @param {number} now_ms
-     * @param {string} now_iso
-     * @param {string} category
-     * @param {string | null | undefined} source_id
-     * @param {string | null | undefined} subject
-     * @param {string | null | undefined} subject_source
-     * @param {Function} uid_fn
      * @returns {any}
      */
-    openSegment(now_ms, now_iso, category, source_id, subject, subject_source, uid_fn) {
+    poke(now_ms) {
+        const ret = wasm.learningclock_poke(this.__wbg_ptr, now_ms);
+        return takeObject(ret);
+    }
+    /**
+     * Gezeigte Stelle `{ category, sourceId, subject, subjectSource }` oder `null`.
+     * @param {number} now_ms
+     * @param {any} context
+     * @returns {any}
+     */
+    show(now_ms, context) {
         try {
-            const ptr0 = passStringToWasm0(now_iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len0 = WASM_VECTOR_LEN;
-            const ptr1 = passStringToWasm0(category, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            const len1 = WASM_VECTOR_LEN;
-            var ptr2 = isLikeNone(source_id) ? 0 : passStringToWasm0(source_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len2 = WASM_VECTOR_LEN;
-            var ptr3 = isLikeNone(subject) ? 0 : passStringToWasm0(subject, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len3 = WASM_VECTOR_LEN;
-            var ptr4 = isLikeNone(subject_source) ? 0 : passStringToWasm0(subject_source, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len4 = WASM_VECTOR_LEN;
-            const ret = wasm.lzsessiontracker_openSegment(this.__wbg_ptr, now_ms, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, addBorrowedObject(uid_fn));
+            const ret = wasm.learningclock_show(this.__wbg_ptr, now_ms, addBorrowedObject(context));
             return takeObject(ret);
         } finally {
             heap[stack_pointer++] = undefined;
@@ -897,24 +830,15 @@ export class LzSessionTracker {
     }
     /**
      * @param {number} now_ms
-     * @param {string} now_iso
+     * @param {boolean} reminders
      * @returns {any}
      */
-    pauseSegment(now_ms, now_iso) {
-        const ptr0 = passStringToWasm0(now_iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ret = wasm.lzsessiontracker_pauseSegment(this.__wbg_ptr, now_ms, ptr0, len0);
+    tick(now_ms, reminders) {
+        const ret = wasm.learningclock_tick(this.__wbg_ptr, now_ms, reminders);
         return takeObject(ret);
     }
-    /**
-     * @returns {number}
-     */
-    get pausedAtMs() {
-        const ret = wasm.lzsessiontracker_pausedAtMs(this.__wbg_ptr);
-        return ret;
-    }
 }
-if (Symbol.dispose) LzSessionTracker.prototype[Symbol.dispose] = LzSessionTracker.prototype.free;
+if (Symbol.dispose) LearningClock.prototype[Symbol.dispose] = LearningClock.prototype.free;
 
 /**
  * Der Zustand der App samt Log-Anbindung (eine Instanz je Tab).
@@ -8805,7 +8729,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7308(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7310(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8843,7 +8767,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7308(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7310(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8932,8 +8856,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 232, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7251);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 233, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7253);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8960,14 +8884,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_7308(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_7308(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_7310(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_7310(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_7251(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_7253(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_7251(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_7253(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -9002,9 +8926,9 @@ const HeftTransformFinalization = (typeof FinalizationRegistry === 'undefined')
 const HeftUndoStackFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_heftundostack_free(ptr, 1));
-const LzSessionTrackerFinalization = (typeof FinalizationRegistry === 'undefined')
+const LearningClockFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
-    : new FinalizationRegistry(ptr => wasm.__wbg_lzsessiontracker_free(ptr, 1));
+    : new FinalizationRegistry(ptr => wasm.__wbg_learningclock_free(ptr, 1));
 const ModelCoreFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_modelcore_free(ptr, 1));

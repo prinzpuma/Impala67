@@ -14,6 +14,7 @@ use crate::zone::{DeviceZone, local_zone};
 use crate::{CoreError, ImpalaCore};
 
 mod extras;
+mod learning_clock;
 mod learning_time;
 pub use learning_time::*;
 

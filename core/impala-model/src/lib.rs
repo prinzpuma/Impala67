@@ -20,6 +20,7 @@ pub mod icon;
 pub mod js;
 pub mod jsmap;
 pub mod kleinteile;
+pub mod learning_clock;
 pub mod learning_time;
 pub mod learning_totals;
 pub mod library;

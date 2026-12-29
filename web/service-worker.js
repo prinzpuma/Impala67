@@ -114,7 +114,6 @@ const APP_FILES = [
 	"./pdfs.js",
 	"./pdfpaste.js",
 	"./lernzeit.js",
-	"./lernzeit-context.js",
 	"./lernzeit-tier.js",
 	"./telemetrie.js",
 	"./fach.js",
