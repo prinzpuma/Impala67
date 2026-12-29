@@ -2752,6 +2752,11 @@ RustBuffer uniffi_impala_ffi_fn_func_markdown_to_blocks(RustBuffer markdown, Rus
 RustBuffer uniffi_impala_ffi_fn_func_markdown_to_card_blocks(RustBuffer markdown, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SVG_SOURCE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SVG_SOURCE
+RustBuffer uniffi_impala_ffi_fn_func_svg_source(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
 RustBuffer uniffi_impala_ffi_fn_func_code_spans(RustBuffer language, RustBuffer text, RustCallStatus *_Nonnull out_status
@@ -3811,6 +3816,12 @@ uint16_t uniffi_impala_ffi_checksum_func_markdown_to_blocks(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_CARD_BLOCKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_CARD_BLOCKS
 uint16_t uniffi_impala_ffi_checksum_func_markdown_to_card_blocks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SVG_SOURCE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SVG_SOURCE
+uint16_t uniffi_impala_ffi_checksum_func_svg_source(void
     
 );
 #endif

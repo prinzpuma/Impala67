@@ -173,7 +173,7 @@ export function createHeftChrome(st, fx) {
 	}
 	function togglePop(kind, anchor) {
 		if (st.pop && st.pop.dataset.kind === kind) { closePop(); return; }
-		if (kind === "pages") { openPop(anchor, pagesPopHtml(), "pages", "heft-pop-pages"); paintPopThumbs(); }
+		if (kind === "pages") { openPop(anchor, pagesPopHtml(), "pages", "heft-pop-pages"); showCurrentThumb(); paintPopThumbs(); }
 		else if (kind === "plus") openPop(anchor, plusPopHtml(), "plus", "heft-pop-plus");
 		else if (kind === "img") openPop(anchor, imgPopHtml(), "img", "heft-pop-img");
 	}
@@ -190,6 +190,13 @@ export function createHeftChrome(st, fx) {
 			for (const e of entries) if (e.isIntersecting) { io.unobserve(e.target); paintThumbEl(e.target); }
 		}, { root: grid, rootMargin: "600px 0px" });
 		grid.querySelectorAll("[data-hethumb]").forEach((t) => thumbIO.observe(t));
+	}
+	// Übersicht bei der offenen Seite beginnen, nicht immer bei Seite 1.
+	function showCurrentThumb() {
+		const grid = st.pop?.querySelector(".heft-pop-grid"), thumb = grid?.querySelector(".heft-pop-thumb.active");
+		if (!thumb) return;
+		const g = grid.getBoundingClientRect(), t = thumb.getBoundingClientRect();
+		grid.scrollTop += t.top - g.top - (g.height - t.height) / 2;
 	}
 	// Kopf und Umschalter bleiben stehen (nur angeglichen), Inhalt und Fußleiste werden getauscht.
 	// Vorher wurde das ganze Fenster neu gebaut: Kopf verschwand kurz, Scroll sprang nach oben.

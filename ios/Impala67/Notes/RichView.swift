@@ -266,11 +266,11 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         """
         outCSS = "#out { padding: 6px 0; text-align: center; }"
     case .svg:
-        // Als Bild eingebunden: Skripte und Nachladen im SVG sind damit wirkungslos.
+        // Als Bild eingebunden: Skripte und Nachladen im SVG sind damit wirkungslos. Prüfen und reparieren
+        // (nacktes `<`, fehlendes xmlns) macht der Kern; bei Fehlern zeigt `fail` die unveränderte Quelle.
         render = """
-        var s = SRC.trim();
-        if (!/^<svg[\\s>]/i.test(s)) return fail("Kein gültiges SVG");
-        if (!/xmlns=/.test(s.slice(0, 200))) s = s.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+        var s = \(jsString(svgSource(text: source) ?? ""));
+        if (!s) return fail("Kein gültiges SVG");
         var img = new Image(); img.onload = done; img.onerror = function () { fail("Kein gültiges SVG"); };
         img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s); out.appendChild(img);
         """

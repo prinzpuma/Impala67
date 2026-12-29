@@ -92,6 +92,12 @@ pub fn mime_from_name(name: &str) -> String {
     impala_markdown::mime_from_name(name).unwrap_or_default().to_owned()
 }
 
+/// SVG-Codeblock als eigenständiges Bild (kleine XML-Fehler repariert); `undefined`: kein SVG.
+#[wasm_bindgen(js_name = svgSource)]
+pub fn svg_source(text: &str) -> Option<String> {
+    impala_markdown::svg_source(text)
+}
+
 /// Freies Markdown (Chat, Karten, Verlauf) als sicheres HTML.
 #[wasm_bindgen(js_name = mdHtml)]
 pub fn html(md: &str) -> String {

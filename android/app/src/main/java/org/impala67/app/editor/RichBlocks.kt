@@ -37,6 +37,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
 import org.impala67.app.ui.theme.Impala
 import org.json.JSONObject
+import uniffi.impala_ffi.svgSource
 
 /** Was die WebView zeichnet: Formelblock (KaTeX), Inline-Formel, Mermaid-Diagramm oder SVG-Grafik (web/diagram.js). */
 internal enum class RichKind { Math, InlineMath, Mermaid, Svg }
@@ -217,11 +218,11 @@ if (!window.mermaid) return fail("Diagramm braucht einmal Internet zum Laden.");
 mermaid.initialize({ startOnLoad: false, theme: ${if (dark) "\"dark\"" else "\"default\""}, securityLevel: "strict", suppressErrorRendering: true });
 mermaid.render("d" + Date.now(), SRC).then(function (r) { out.innerHTML = r.svg; done(); })
   .catch(function (e) { fail("Diagramm-Fehler: " + (e && e.message || e)); });"""
-        // Als Bild eingebunden: Skripte und Nachladen im SVG sind damit wirkungslos (statt DOMPurify).
+        // Als Bild eingebunden: Skripte und Nachladen im SVG sind damit wirkungslos (statt DOMPurify). Prüfen und
+        // reparieren (nacktes `<`, fehlendes xmlns) macht der Kern; bei Fehlern zeigt `fail` die unveränderte Quelle.
         RichKind.Svg -> """
-var s = SRC.trim();
-if (!/^<svg[\s>]/i.test(s)) return fail("Kein gültiges SVG");
-if (!/xmlns=/.test(s.slice(0, 200))) s = s.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+var s = ${JSONObject.quote(svgSource(source).orEmpty())};
+if (!s) return fail("Kein gültiges SVG");
 var img = new Image(); img.onload = done; img.onerror = function () { fail("Kein gültiges SVG"); };
 img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s); out.appendChild(img);"""
     }

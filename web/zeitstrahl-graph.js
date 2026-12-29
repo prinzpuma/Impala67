@@ -1,6 +1,7 @@
 "use strict";
 
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 import { icon } from "./icons.js";
 
 // zeitstrahl-graph.js — Übersicht eines Zeitstrahls in zwei Ansichten:
@@ -48,7 +49,7 @@ function eraColors(seq) {
 
 /** Skizze der KI (als Bild, Skripte laufen darin nicht) oder das erste Bild der Lektion. */
 function artHtml(n, cls) {
-	const svg = typeof n.svg === "string" && n.svg.trim().toLowerCase().startsWith("<svg") ? n.svg : "";
+	const svg = CORE.svgSource(String(n.svg || ""));
 	if (svg) return `<img class="${cls}" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}" alt="" aria-hidden="true">`;
 	if (n.image) return `<img class="${cls} is-photo" src="${esc(n.image)}" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">`;
 	return "";

@@ -246,6 +246,12 @@ pub fn markdown_card_line(markdown: String) -> String {
     impala_markdown::card_line(&markdown)
 }
 
+/// SVG-Codeblock als eigenständiges Bild (kleine XML-Fehler repariert); `None`: kein SVG.
+#[uniffi::export]
+pub fn svg_source(text: String) -> Option<String> {
+    impala_markdown::svg_source(&text)
+}
+
 /// Erster Fließtext-Absatz, höchstens 180 Zeichen (Tagesartikel).
 #[uniffi::export]
 pub fn markdown_teaser(body: String) -> String {

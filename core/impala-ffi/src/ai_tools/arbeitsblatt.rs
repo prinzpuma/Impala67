@@ -36,7 +36,8 @@ impl Env<'_> {
             };
         }
         let low = key.to_lowercase();
-        let mut hits = pages.values().filter(|p| !p.is_trashed() && p.is_heft() && p.title().trim().to_lowercase() == low);
+        let mut hits =
+            pages.values().filter(|p| !p.is_trashed() && p.is_heft() && p.title().trim().to_lowercase() == low);
         match (hits.next(), hits.next()) {
             (Some(p), None) => Ok((p.id().to_owned(), p.title().to_owned())),
             (None, _) => Err(format!("Heft „{key}“ nicht gefunden.")),
@@ -117,6 +118,7 @@ impl Env<'_> {
         ops.extend(starter.map(|page| HeftOp::PageRemove { page }));
         if exists { inner.heft_edit(&id, ops, Vec::new()).map(drop) } else { inner.heft_ops(&id, ops) }
             .map_err(|e| e.to_string())?;
+        inner.session.note_tools();
 
         // Mit dem Heftinhalt im Änderungs-Satz verweigert „Rückgängig“, sobald auf dem Blatt geschrieben wurde.
         let after = inner.heft(&id).map(serde_json::to_value).map_err(|e| e.to_string())?.map_err(|e| e.to_string())?;

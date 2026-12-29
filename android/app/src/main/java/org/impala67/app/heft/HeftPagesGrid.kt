@@ -123,7 +123,8 @@ fun HeftPagesGrid(
     /** Feste Spaltenzahl (Tablet-Popover: 3 × 160 dp); sonst so viele, wie hineinpassen. */
     columns: Int? = null,
 ) {
-    val grid = rememberLazyGridState()
+    // Bei der offenen Seite beginnen (eine Reihe davor), nicht immer bei Seite 1.
+    val grid = rememberLazyGridState(initialFirstVisibleItemIndex = (current - (columns ?: 1)).coerceAtLeast(0))
     val tiles = remember { HashMap<String, Rect>() }
     var area by remember { mutableStateOf(Rect.Zero) }
     var drag by remember { mutableStateOf<PageDrag?>(null) }

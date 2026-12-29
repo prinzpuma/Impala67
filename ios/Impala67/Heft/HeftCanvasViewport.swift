@@ -42,6 +42,7 @@ extension HeftCanvas.Coordinator {
         windowChanged()
     }
 
+    /// Seitenanfang unter die Leiste (wie Android); passt die Seite ganz ins Bild, steht sie mittig.
     func scroll(to id: String, animated: Bool) {
         guard let canvas, let i = slot[id], canvas.bounds.height > 0 else {
             pendingScroll = (id: id, animated: animated)
@@ -49,8 +50,10 @@ extension HeftCanvas.Coordinator {
         }
         let z = canvas.zoomScale
         let o = origin(i)
-        let y = (o.y + pageHeight(id) / 2) * z - canvas.bounds.height / 2
-        let minY = -canvas.contentInset.top
+        let top = canvas.contentInset.top
+        let free = canvas.bounds.height - top - pageHeight(id) * z
+        let y = o.y * z - top - max(0, free / 2)
+        let minY = -top
         let maxY = max(minY, canvas.contentSize.height + canvas.contentInset.bottom - canvas.bounds.height)
         currentPage = id
         canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: min(max(y, minY), maxY)), animated: animated)

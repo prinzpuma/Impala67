@@ -29,10 +29,11 @@ final class ImpalaStore {
     private(set) var homeRevision = 0
     /// Jede Änderung (Sync-Konflikte entstehen und verschwinden bei beliebigen Änderungen).
     private(set) var revision = 0
-    /// Welche Seiten eine Änderung zuletzt betraf, gezählt mit `revision` (jede) bzw. `remoteRevision` (fremde).
+    /// Welche Seiten eine Änderung zuletzt betraf, gezählt mit `revision` (jede) bzw. `remoteRevision` (fremde und KI).
     @ObservationIgnored private var touched = TouchLog()
     @ObservationIgnored private var remoteTouched = TouchLog()
-    /// Zählt jede fremde Änderung (Editor und Heft laden dann nach, siehe `remoteTouches`).
+    /// Zählt jede Änderung, die nicht aus der Oberfläche kam: anderes Gerät, App-KI, MCP (das Heft lädt dann
+    /// nach, siehe `remoteTouches`).
     private(set) var remoteRevision = 0
 
     /// Zählt nachgelieferte Heft-Bilder (`heftBlob` aus dem Sync kann nach der Seite ankommen).
@@ -86,12 +87,12 @@ final class ImpalaStore {
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
         if c.remote, !c.heftImages.isEmpty { heftImagesRevision += 1 }
         onChanges?(c)
-        if c.remote || c.everything {
+        if c.remote || c.tools || c.everything {
             remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1
             // Nur bei offener App: Ein Sync im Hintergrund (`backgroundRefresh`) startet sonst die
             // Erkennung, die `onBackground` gerade angehalten hat.
-            if c.everything || !c.hefte.isEmpty, UIApplication.shared.applicationState == .active {
+            if c.everything || (c.remote && !c.hefte.isEmpty), UIApplication.shared.applicationState == .active {
                 HeftOcr.startBackgroundScan(core: core)
             }
         }
@@ -116,7 +117,7 @@ final class ImpalaStore {
     /// letzte anzusehen ließ frühere (z. B. Striche mitten in einem großen Sync) unbemerkt.
     func touches(_ id: String, since: Int) -> Bool { touched.touches(id, since: since) }
 
-    /// Ob eine fremde Änderung nach `since` (Stand von `remoteRevision`) die Seite `id` betrifft (Notiz oder Heft).
+    /// Ob eine fremde Änderung (auch der KI) nach `since` (Stand von `remoteRevision`) die Seite `id` betrifft (Notiz oder Heft).
     func remoteTouches(_ id: String, since: Int) -> Bool { remoteTouched.touches(id, since: since) }
 }
 

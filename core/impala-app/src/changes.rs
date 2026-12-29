@@ -13,6 +13,8 @@ pub struct Changes {
     pub everything: bool,
     /// Mindestens eine Änderung kam von einem anderen Gerät.
     pub remote: bool,
+    /// Mindestens eine Änderung kam von einem Werkzeug (App-KI, MCP) statt aus der Oberfläche.
+    pub tools: bool,
     pub pages: Vec<String>,
     pub pages_all: bool,
     /// Mehr als der Inhalt einer Seite (Titel, Icon, Ort, Favorit, Archiv, neue oder gelöschte
@@ -108,6 +110,11 @@ impl Session {
             self.model.apply_remote_one(ev);
             self.note_as(&probe, true, content);
         }
+    }
+
+    /// Die gerade vorgemerkten Änderungen schrieb ein Werkzeug (App-KI, MCP): Offene Ansichten kennen sie nicht.
+    pub fn note_tools(&mut self) {
+        self.pending.tools = true;
     }
 
     /// Datei aus dem Sync gespeichert: Ansichten, die noch auf sie warten, laden sie jetzt.

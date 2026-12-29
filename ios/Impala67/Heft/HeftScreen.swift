@@ -248,7 +248,7 @@ struct HeftScreen: View {
                 .accessibilityLabel("Seite hinzufügen oder einfügen")
                 .popover(isPresented: $showAdd, arrowEdge: .top) {
                     HeftAddPanel(
-                        insertPos: $insertPos, currentPaper: currentPaper,
+                        insertPos: $insertPos, currentPaper: $currentPaper,
                         onAdd: { kind in showAdd = false; addPage(kind, at: insertPos) },
                         onPaper: setPaper,
                         onText: { afterPanel(newText) },
@@ -561,7 +561,8 @@ private struct PageNav: View {
 /// Papier-Vorschau, Papier dieser Seite, dann Einfügen auf der Seite und Seiten aus Bildern/Dateien.
 private struct HeftAddPanel: View {
     @Binding var insertPos: String
-    let currentPaper: String?
+    /// Als Binding: Den Wert liest nur das Panel; als fester Wert blieb er im Popover auf dem Stand vor dem Laden.
+    @Binding var currentPaper: String?
     let onAdd: (HeftPaperKind) -> Void
     let onPaper: (HeftPaperKind) -> Void
     let onText: () -> Void

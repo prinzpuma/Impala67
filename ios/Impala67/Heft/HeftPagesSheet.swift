@@ -53,39 +53,43 @@ struct HeftPagesSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if !picking {
-                    Picker("Ansicht", selection: $tab) {
-                        Text("Seiten").tag(Tab.pages)
-                        Text("Verlauf").tag(Tab.history)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 280)
-                    .padding(.top, Space.s3)
-                }
-                if tab == .history && !picking {
-                    HeftHistoryGrid(pageId: pageId, tileWidth: Self.tileWidth, writes: writes) {
-                        onChanged()
-                        dismiss()
-                    }
-                    .padding(.horizontal, 22)
-                    .padding(.top, Space.s3)
-                    .padding(.bottom, 30)
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tileWidth, maximum: 200), spacing: 18)], spacing: 14) {
-                        ForEach(Array(pageIds.enumerated()), id: \.element) { i, id in
-                            tile(id, index: i)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    if !picking {
+                        Picker("Ansicht", selection: $tab) {
+                            Text("Seiten").tag(Tab.pages)
+                            Text("Verlauf").tag(Tab.history)
                         }
-                        if !picking { addTile }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 280)
+                        .padding(.top, Space.s3)
                     }
-                    .padding(.horizontal, 22)
-                    .padding(.top, Space.s4)
-                    .padding(.bottom, 30)
-                    .animation(.smooth(duration: 0.3), value: pageIds)
+                    if tab == .history && !picking {
+                        HeftHistoryGrid(pageId: pageId, tileWidth: Self.tileWidth, writes: writes) {
+                            onChanged()
+                            dismiss()
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.top, Space.s3)
+                        .padding(.bottom, 30)
+                    } else {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.tileWidth, maximum: 200), spacing: 18)], spacing: 14) {
+                            ForEach(Array(pageIds.enumerated()), id: \.element) { i, id in
+                                tile(id, index: i)
+                            }
+                            if !picking { addTile }
+                        }
+                        .padding(.horizontal, 22)
+                        .padding(.top, Space.s4)
+                        .padding(.bottom, 30)
+                        .animation(.smooth(duration: 0.3), value: pageIds)
+                    }
                 }
+                .coordinateSpace(.named(Self.space))
+                .gesture(HeftPageSweep(enabled: picking, onStart: sweepStart, onMove: sweepMove))
+                // Bei der offenen Seite beginnen, nicht immer bei Seite 1.
+                .onAppear { if let currentId { proxy.scrollTo(currentId, anchor: .center) } }
             }
-            .coordinateSpace(.named(Self.space))
-            .gesture(HeftPageSweep(enabled: picking, onStart: sweepStart, onMove: sweepMove))
             .background(Impala.panel)
             .navigationTitle("Seiten")
             .navigationSubtitle(picking ? "\(selected.count) ausgewählt" : seitenZahl(pageIds.count))

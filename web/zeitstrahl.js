@@ -1,6 +1,7 @@
 "use strict";
 
 import { S, STATE } from "./state.js";
+import { CORE } from "./rust-core.js";
 import { U } from "./util.js";
 import { BUS } from "./event-bus.js";
 import { icon, lead } from "./icons.js";
@@ -291,7 +292,8 @@ function lessonHtml(tl, node, entry, v) {
 	const kids = v.edges.filter((e) => e.from === node.id).map((e) => v.nodes.find((n) => n.id === e.to)).filter(Boolean);
 	const parents = (node.parents || []).map((id) => v.nodes.find((n) => n.id === id)).filter(Boolean);
 	const imgs = (node.images || []).map((img) => ({ ...img, src: imageSrc(img) })).filter((img) => img.src);
-	const svg = typeof node.svg === "string" && node.svg.trim().startsWith("<svg") ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(node.svg)}` : "";
+	const svgText = CORE.svgSource(String(node.svg || ""));
+	const svg = svgText ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}` : "";
 	const gallery = imgs.length
 		? `<div class="zs-gallery${imgs.length === 1 ? " single" : ""}">${imgs.map((img) =>
 			`<figure class="zs-fig"><img src="${esc(img.src)}" alt="${esc(img.caption || "")}" data-zslb="1" data-cap="${esc(img.caption || "")}" title="Klicken zum Vergrößern" loading="lazy" referrerpolicy="no-referrer">${img.caption || img.credit ? `<figcaption>${esc(img.caption || "")}${img.credit ? ` <span class="hint">${esc(img.credit)}</span>` : ""}</figcaption>` : ""}</figure>`).join("")}</div>`

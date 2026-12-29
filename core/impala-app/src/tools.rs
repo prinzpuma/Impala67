@@ -19,7 +19,9 @@ impl Host for Session {
         Session::backlinks(self, id)
     }
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
-        Session::dispatch(self, kind, payload).map(drop).map_err(|e| e.to_string())
+        Session::dispatch(self, kind, payload).map_err(|e| e.to_string())?;
+        self.note_tools();
+        Ok(())
     }
     fn new_id(&mut self) -> String {
         uuid::Uuid::new_v4().to_string()

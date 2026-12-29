@@ -2,6 +2,7 @@
 // Diagramm-Codeblöcke im Editor: ```mermaid und ```svg werden als Grafik angezeigt.
 // Die Quelle bleibt ein normaler Codeblock (Markdown unverändert), nur die Anzeige wechselt.
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 
 const LANGS = new Set(["mermaid", "svg"]);
@@ -12,12 +13,13 @@ export function diagramLang(language) {
 	return LANGS.has(l) ? l : null;
 }
 
-// SVG-Quelle → sicheres Markup. DOMPurify mit SVG-Profil entfernt Skripte, Event-
-// Attribute und foreignObject. <style> fliegt zusätzlich raus: Inline-SVG-Styles gelten
+// SVG-Quelle → sicheres Markup. Prüfen und Reparieren macht der Kern (wie in den nativen
+// Apps). DOMPurify mit SVG-Profil entfernt Skripte, Event-Attribute und foreignObject. <style> fliegt zusätzlich raus: Inline-SVG-Styles gelten
 // sonst für die ganze App. Ohne DOMPurify (offline, CDN-Fehler) als <img>: dort läuft
 // nie Skript, nur currentColor folgt dann nicht dem Design.
 export function safeSvgHtml(src) {
-	const text = String(src || "").trim();
+	const text = CORE.svgSource(String(src || ""));
+	if (!text) return "";
 	if (window.DOMPurify) {
 		const clean = DOMPurify.sanitize(text, {
 			USE_PROFILES: { svg: true, svgFilters: true },
@@ -25,7 +27,6 @@ export function safeSvgHtml(src) {
 		});
 		return /<svg[\s>]/i.test(clean) ? clean : "";
 	}
-	if (!/^<svg[\s>]/i.test(text)) return "";
 	return '<img alt="" src="data:image/svg+xml;charset=utf-8,' + U.esc(encodeURIComponent(text)) + '">';
 }
 

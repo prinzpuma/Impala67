@@ -188,20 +188,20 @@ impl Writer<'_> {
     }
 
     fn code(&mut self, language: &str, text: &str) {
-        match language.trim().to_lowercase().as_str() {
+        let language = language.trim().to_lowercase();
+        // Als Bild: Skripte und Nachladen im SVG sind damit wirkungslos.
+        if language == "svg"
+            && let Some(svg) = crate::svg_source(text)
+        {
+            let data = percent_encode(&svg);
+            _ = write!(
+                self.html,
+                "<div class=\"diagram\"><img alt=\"\" src=\"data:image/svg+xml;charset=utf-8,{data}\"></div>"
+            );
+            return;
+        }
+        match language.as_str() {
             "mermaid" => _ = write!(self.html, "<div class=\"diagram-source\">{}</div>", esc(text)),
-            // Als Bild: Skripte und Nachladen im SVG sind damit wirkungslos.
-            "svg" if text.trim_start().starts_with("<svg") => {
-                let mut svg = text.trim().to_owned();
-                if !svg.contains("xmlns=") {
-                    svg.insert_str(4, " xmlns=\"http://www.w3.org/2000/svg\"");
-                }
-                let data = percent_encode(&svg);
-                _ = write!(
-                    self.html,
-                    "<div class=\"diagram\"><img alt=\"\" src=\"data:image/svg+xml;charset=utf-8,{data}\"></div>"
-                );
-            }
             _ => _ = write!(self.html, "<pre>{}</pre>", esc(text)),
         }
     }

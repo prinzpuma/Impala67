@@ -18,6 +18,7 @@ mod print;
 mod serialize;
 mod session;
 mod slash;
+mod svg;
 mod tex;
 mod text;
 
@@ -33,6 +34,7 @@ pub use print::{PrintOptions, percent_encode, print_document};
 pub use serialize::{serialize, serialize_block};
 pub use session::{Edit, EditSession, HISTORY_LIMIT, Patch, TYPING_PAUSE_MS};
 pub use slash::{EditorTrigger, SLASH_COMMANDS, SlashCommand, editor_trigger, slash_commands};
+pub use svg::svg_source;
 pub use text::{card_text, excerpt, first_line, has_backlinks, links_to, page_link, plain_text, teaser, wiki_links};
 
 /// Neu formatieren: `serialize(parse(md))` (Block-IDs sind dabei egal).

@@ -1195,6 +1195,8 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_markdown_to_card_blocks(
     ): Int
+    external fun uniffi_impala_ffi_checksum_func_svg_source(
+    ): Int
     external fun uniffi_impala_ffi_checksum_func_code_spans(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_editor_trigger(
@@ -2870,6 +2872,8 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_markdown_to_card_blocks(`markdown`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
+    external fun uniffi_impala_ffi_fn_func_svg_source(`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_code_spans(`language`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_editor_trigger(`beforeCaret`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -3356,6 +3360,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_markdown_to_card_blocks() and 0xFFFF) != 22833) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if ((lib.uniffi_impala_ffi_checksum_func_svg_source() and 0xFFFF) != 6397) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_code_spans() and 0xFFFF) != 28426) {
@@ -18923,6 +18930,12 @@ data class Changes (
      */
     var `remote`: kotlin.Boolean
     , 
+    /**
+     * Mindestens eine Änderung kam von einem Werkzeug (App-KI, MCP) statt aus der Oberfläche: Ansichten,
+     * die eigene Eingaben selbst zeichnen (Heft), laden dann nach wie bei `remote`.
+     */
+    var `tools`: kotlin.Boolean
+    , 
     var `pages`: List<kotlin.String>
     , 
     var `pagesAll`: kotlin.Boolean
@@ -19000,6 +19013,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
         return Changes(
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
@@ -19026,6 +19040,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
     override fun allocationSize(value: Changes) = (
             FfiConverterBoolean.allocationSize(value.`everything`) +
             FfiConverterBoolean.allocationSize(value.`remote`) +
+            FfiConverterBoolean.allocationSize(value.`tools`) +
             FfiConverterSequenceString.allocationSize(value.`pages`) +
             FfiConverterBoolean.allocationSize(value.`pagesAll`) +
             FfiConverterBoolean.allocationSize(value.`pagesMeta`) +
@@ -19051,6 +19066,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
     override fun write(value: Changes, buf: ByteBuffer) {
             FfiConverterBoolean.write(value.`everything`, buf)
             FfiConverterBoolean.write(value.`remote`, buf)
+            FfiConverterBoolean.write(value.`tools`, buf)
             FfiConverterSequenceString.write(value.`pages`, buf)
             FfiConverterBoolean.write(value.`pagesAll`, buf)
             FfiConverterBoolean.write(value.`pagesMeta`, buf)
@@ -39448,6 +39464,20 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
         
         FfiConverterString.lower(`markdown`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * SVG-Codeblock als eigenständiges Bild (kleine XML-Fehler repariert); `None`: kein SVG.
+         */ fun `svgSource`(`text`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.uniffi_impala_ffi_fn_func_svg_source(
+    
+        
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }

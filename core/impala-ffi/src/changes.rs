@@ -165,6 +165,9 @@ pub struct Changes {
     pub everything: bool,
     /// Mindestens eine Änderung kam von einem anderen Gerät.
     pub remote: bool,
+    /// Mindestens eine Änderung kam von einem Werkzeug (App-KI, MCP) statt aus der Oberfläche: Ansichten,
+    /// die eigene Eingaben selbst zeichnen (Heft), laden dann nach wie bei `remote`.
+    pub tools: bool,
     pub pages: Vec<String>,
     pub pages_all: bool,
     /// Mehr als der Inhalt einer Seite (Titel, Icon, Ort, Favorit, Archiv, neue oder gelöschte Seite):
@@ -200,6 +203,7 @@ impl From<impala_app::Changes> for Changes {
         Changes {
             everything: c.everything,
             remote: c.remote,
+            tools: c.tools,
             pages: c.pages,
             pages_all: c.pages_all,
             pages_meta: c.pages_meta,
@@ -278,7 +282,7 @@ mod tests {
         let got = rec.0.lock().unwrap().clone();
         assert_eq!(got.len(), 4);
         assert_eq!(got[0].pages, std::slice::from_ref(&id));
-        assert!(!got[0].remote);
+        assert!(!got[0].remote && !got[0].tools);
         assert!(got[0].pages_meta);
         // Nur Inhalt: Seite gemeldet, aber nichts für Listen und Kopfzeilen.
         assert_eq!(got[1].pages, std::slice::from_ref(&id));
@@ -297,7 +301,7 @@ mod tests {
         let out = core.run_mcp_tool("create_pages".into(), args, 0);
         assert!(!out.contains("\"error\""), "{out}");
         let got = rec.0.lock().unwrap().clone();
-        assert!(got.iter().any(|c| c.pages_meta && !c.pages.is_empty()), "{got:?}");
+        assert!(got.iter().any(|c| c.pages_meta && c.tools && !c.remote && !c.pages.is_empty()), "{got:?}");
     }
 
     #[test]

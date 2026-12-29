@@ -11532,6 +11532,11 @@ public struct Changes: Equatable, Hashable {
      * Mindestens eine Änderung kam von einem anderen Gerät.
      */
     public var remote: Bool
+    /**
+     * Mindestens eine Änderung kam von einem Werkzeug (App-KI, MCP) statt aus der Oberfläche: Ansichten,
+     * die eigene Eingaben selbst zeichnen (Heft), laden dann nach wie bei `remote`.
+     */
+    public var tools: Bool
     public var pages: [String]
     public var pagesAll: Bool
     /**
@@ -11581,7 +11586,11 @@ public struct Changes: Equatable, Hashable {
          */everything: Bool, 
         /**
          * Mindestens eine Änderung kam von einem anderen Gerät.
-         */remote: Bool, pages: [String], pagesAll: Bool, 
+         */remote: Bool, 
+        /**
+         * Mindestens eine Änderung kam von einem Werkzeug (App-KI, MCP) statt aus der Oberfläche: Ansichten,
+         * die eigene Eingaben selbst zeichnen (Heft), laden dann nach wie bei `remote`.
+         */tools: Bool, pages: [String], pagesAll: Bool, 
         /**
          * Mehr als der Inhalt einer Seite (Titel, Icon, Ort, Favorit, Archiv, neue oder gelöschte Seite):
          * Seitenbaum, Tabs und Kopfzeilen neu lesen. Bei reinen Inhaltsänderungen (Notiztext aus dem
@@ -11604,6 +11613,7 @@ public struct Changes: Equatable, Hashable {
          */closedPages: [String]) {
         self.everything = everything
         self.remote = remote
+        self.tools = tools
         self.pages = pages
         self.pagesAll = pagesAll
         self.pagesMeta = pagesMeta
@@ -11644,6 +11654,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
             try Changes(
                 everything: FfiConverterBool.read(from: &buf), 
                 remote: FfiConverterBool.read(from: &buf), 
+                tools: FfiConverterBool.read(from: &buf), 
                 pages: FfiConverterSequenceString.read(from: &buf), 
                 pagesAll: FfiConverterBool.read(from: &buf), 
                 pagesMeta: FfiConverterBool.read(from: &buf), 
@@ -11670,6 +11681,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
     public static func write(_ value: Changes, into buf: inout [UInt8]) {
         FfiConverterBool.write(value.everything, into: &buf)
         FfiConverterBool.write(value.remote, into: &buf)
+        FfiConverterBool.write(value.tools, into: &buf)
         FfiConverterSequenceString.write(value.pages, into: &buf)
         FfiConverterBool.write(value.pagesAll, into: &buf)
         FfiConverterBool.write(value.pagesMeta, into: &buf)
@@ -33923,6 +33935,17 @@ public func markdownToCardBlocks(markdown: String) -> [MdBlock]  {
 })
 }
 /**
+ * SVG-Codeblock als eigenständiges Bild (kleine XML-Fehler repariert); `None`: kein SVG.
+ */
+public func svgSource(text: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+        uniffiCallStatus in
+    uniffi_impala_ffi_fn_func_svg_source(
+        FfiConverterString.lower(text),uniffiCallStatus
+    )
+})
+}
+/**
  * Code eines Blocks in Farbläufe zerlegen: aufsteigend, ohne Überlappung. Unbekannte Sprache: leer.
  */
 public func codeSpans(language: String, text: String) -> [CodeSpan]  {
@@ -34819,6 +34842,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_markdown_to_card_blocks() != 22833) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_svg_source() != 6397) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_code_spans() != 28426) {
