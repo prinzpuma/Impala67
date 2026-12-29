@@ -229,7 +229,7 @@ final class DevBridge {
             out["mode"] = Profiler.shared.mode.rawValue
             return out
         case "impala_screenshot":
-            return screenshot(scale: (args["scale"] as? Double) ?? 0.5)
+            return await screenshot(scale: (args["scale"] as? Double) ?? 0.5, wait: args["wait"] as? Bool ?? true)
         case "impala_run_ui_action":
             return uiAction(args, core: core)
         case "impala_ui_tree":
@@ -296,23 +296,6 @@ final class DevBridge {
         return (try? JSONSerialization.jsonObject(with: data)) ?? [:]
     }
 
-    private func screenshot(scale: Double) -> [String: Any] {
-        let window = UIApplication.shared.connectedScenes
-            .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-        guard let window else { return ["error": "Kein Fenster sichtbar."] }
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = max(0.2, min(scale, 1)) * window.traitCollection.displayScale
-        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
-            _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: false)
-        }
-        guard let jpeg = image.jpegData(compressionQuality: 0.7) else { return ["error": "Bild nicht erzeugt."] }
-        return [
-            "width": Int(image.size.width * image.scale), "height": Int(image.size.height * image.scale),
-            "screen": Profiler.shared.screen,
-            "image": "data:image/jpeg;base64," + jpeg.base64EncodedString(),
-        ]
-    }
-
     private func uiAction(_ args: [String: Any], core: ImpalaCore) -> [String: Any] {
         let action = args["action"] as? String ?? ""
         if action == "trigger_sync" {
@@ -343,39 +326,25 @@ final class DevBridge {
             let hadSheet = shell.sheet != nil
             shell.goBack()
             return ["ok": true, "closedSheet": hadSheet]
-        case "scroll_down":
-            return scrollDown()
+        case "scroll_down", "scroll_up", "scroll_left", "scroll_right":
+            guard let direction = ScrollDirection(rawValue: String(action.dropFirst("scroll_".count))) else {
+                return ["error": "Unbekannte Richtung: \(action)"]
+            }
+            return scroll(direction, args)
         case "dismiss":
             // Sheet der Shell schließen, sonst den obersten von UIKit/SwiftUI gezeigten Dialog.
             if shell.sheet != nil {
                 shell.handleEscape()
                 return ["ok": true, "dismissed": "shell.sheet"]
             }
-            let root = Self.windows().last { $0.isKeyWindow }?.rootViewController
-            var top = root
-            while let next = top?.presentedViewController { top = next }
-            guard let top, top !== root else { return ["ok": false, "note": "Nichts offen."] }
+            guard let top = Self.topController(), top.presentingViewController != nil else {
+                return ["ok": false, "note": "Nichts offen."]
+            }
             top.dismiss(animated: true)
             return ["ok": true, "dismissed": String(describing: type(of: top))]
         default:
             return ["error": "Unbekannte UI-Aktion: \(action)"]
         }
-    }
-
-    /// Größten senkrecht scrollbaren Bereich um 80 % seiner Höhe weiterschieben (für Bilder langer Seiten).
-    private func scrollDown() -> [String: Any] {
-        func scrollViews(_ v: UIView) -> [UIScrollView] {
-            ((v as? UIScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrollViews)
-        }
-        let all = Self.windows().last { $0.isKeyWindow }.map(scrollViews) ?? []
-        let area = { (s: UIScrollView) in s.bounds.width * s.bounds.height }
-        guard let s = all.filter({ $0.contentSize.height > $0.bounds.height + 1 }).max(by: { area($0) < area($1) }) else {
-            return ["ok": false, "note": "Nichts zu scrollen."]
-        }
-        let end = s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height
-        let y = min(s.contentOffset.y + s.bounds.height * 0.8, end)
-        s.setContentOffset(CGPoint(x: s.contentOffset.x, y: y), animated: false)
-        return ["ok": true, "atEnd": y >= end - 1]
     }
 
     // MARK: Bedienelemente (Accessibility-Baum, wie VoiceOver ihn sieht)
@@ -400,7 +369,7 @@ final class DevBridge {
     }
 
     /// Sichtbare Fenster der App von unten nach oben (Hauptfenster, Sheets, Menüs, Alerts).
-    private static func windows() -> [UIWindow] {
+    static func windows() -> [UIWindow] {
         UIApplication.shared.connectedScenes
             .compactMap { $0 as? UIWindowScene }
             .flatMap(\.windows)
@@ -526,7 +495,7 @@ final class DevBridge {
     }
 
     /// Oberste UIKit-Ansicht unter einem Bildschirmpunkt (Fenster von oben nach unten).
-    private static func hitView(at p: CGPoint) -> UIView? {
+    static func hitView(at p: CGPoint) -> UIView? {
         for w in windows().reversed() {
             let local = w.convert(p, from: w.screen.coordinateSpace)
             if let v = w.hitTest(local, with: nil) { return v }
@@ -534,7 +503,7 @@ final class DevBridge {
         return nil
     }
 
-    private static func ancestors(_ v: UIView?) -> [UIView] {
+    static func ancestors(_ v: UIView?) -> [UIView] {
         var out: [UIView] = []
         var cur = v
         while let c = cur { out.append(c); cur = c.superview }

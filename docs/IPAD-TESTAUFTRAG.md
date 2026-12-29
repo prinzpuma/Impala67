@@ -1,4 +1,4 @@
-﻿# Testauftrag iPad-App (über die MCP-Bridge)
+# Testauftrag iPad-App (über die MCP-Bridge)
 
 Ziel: Die iPad-App soll flüssiger als die PWA sein und alles können, was die PWA kann. Der Tester **testet und
 misst nur**, er ändert keinen Code. Ergebnis ist ein Bericht `docs/IPAD-TESTBERICHT-<JJJJ-MM-TT>.md`; sind die
@@ -21,7 +21,8 @@ Einrichtung der Bridge: `node mcp/lan-setup.mjs` (Port 8766), Adresse in der App
   die mit dem Finger nicht reagieren (fehlende `contentShape` bei `.buttonStyle(.plain)`). Trefferflächen
   deshalb nur per Finger oder mit `x`/`y` am Rand des Knopfs prüfen.
 - Navigieren: `impala_run_ui_action` – `open_page`, `close_active_tab`, `search_ui`, `toggle_sidebar`,
-  `trigger_sync`, `go_back`, `dismiss`.
+  `trigger_sync`, `go_back`, `dismiss`, `scroll_down`/`scroll_up`/`scroll_left`/`scroll_right` (`amount`; mit
+  `x`/`y` der Bereich unter dem Punkt). `impala_screenshot` wartet, bis die Ansicht steht; beim Messen `wait: false`.
 - Messen: `impala_get_performance_trace`, `impala_get_diagnostics`.
 - Daten: dieselben Werkzeuge wie die App-KI (`impala_search`, `impala_read_pages`, `impala_create_pages`,
   `impala_edit_page`, `impala_list_cards`, `impala_create_cards` …, siehe `mcp/README.md`), im Kern ausgeführt.

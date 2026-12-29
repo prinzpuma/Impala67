@@ -510,11 +510,14 @@ const TOOLS = [
 			properties: {
 				action: {
 					type: "string",
-					enum: ["open_page", "open_timeline", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss", "scroll_down"],
-					description: "Die auszuführende UI-Aktion (go_back: wie ‹ zurück, schließt auf dem iPad zuerst offene Sheets; dismiss: nur iPad, schließt Sheet oder obersten Dialog)",
+					enum: ["open_page", "open_timeline", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss", "scroll_down", "scroll_up", "scroll_left", "scroll_right"],
+					description: "Die auszuführende UI-Aktion (go_back: wie ‹ zurück, schließt auf dem iPad zuerst offene Sheets; dismiss: nur iPad, schließt Sheet oder obersten Dialog; scroll_*: nur iPad, Antwort mit atStart/atEnd)",
 				},
 				target: { type: "string", description: "Ziel für die Aktion (Seiten-ID oder Titel bei open_page; Zeitstrahl-ID oder Titel bei open_timeline, leer = Übersicht)" },
 				node: { type: "string", description: "Bei open_timeline: Lektion (ID oder Titel) direkt öffnen" },
+				amount: { type: "number", description: "Bei scroll_*: Weg als Anteil des sichtbaren Bereichs (Standard: 0.8; 20 = ganz ans Ende)" },
+				x: { type: "number", description: "Bei scroll_*: x in Punkten, zusammen mit y; scrollt den Bereich unter dem Punkt (z. B. Seitenleiste, Tabelle) statt des größten" },
+				y: { type: "number", description: "Bei scroll_*: y in Punkten" },
 				await: { type: "boolean", description: "Bei trigger_sync: Auf Abschluss des Sync-Vorgangs warten (Standard: true). Bei false wird der Sync sofort im Hintergrund angestoßen." },
 				timeoutMs: { type: "number", description: "Optionales individuelles Timeout in Millisekunden für diese Aktion." },
 			},
@@ -528,6 +531,7 @@ const TOOLS = [
 			type: "object",
 			properties: {
 				scale: { type: "number", description: "Verkleinerung 0.2–1 (Standard 0.5)" },
+				wait: { type: "boolean", description: "Warten, bis die Ansicht fertig geladen ist und sich nichts mehr bewegt, höchstens rund 2 s (Standard: true; settled=false: Zeit abgelaufen). Für Messungen false." },
 			},
 		},
 	},
