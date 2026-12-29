@@ -1,12 +1,6 @@
-//! Notenstufe, Themenwahl und Notizquellen für den Tagesartikel.
+//! Themenwahl und Notizquellen für den Tagesartikel.
 
 use super::*;
-
-/// Farb-Stufe einer Note (1..=5).
-#[uniffi::export]
-pub fn grade_tier(grade: f64) -> u8 {
-    impala_model::kleinteile::grade_tier(grade)
-}
 
 /// Eigenes Thema für den Tagesartikel wählen.
 #[uniffi::export]

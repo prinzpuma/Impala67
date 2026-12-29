@@ -73,55 +73,16 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.CoreException
 import uniffi.impala_ffi.GradeInfo
+import uniffi.impala_ffi.GradeText
 import uniffi.impala_ffi.SubjectGrades
-import uniffi.impala_ffi.gradeTier
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.abs
 
-/** Formatierung, Farben und Rechenhelfer für die Schulnoten-Ansicht (`web/schulnoten.js`, `kleinteile.rs`). */
+/** Farben und Datumstexte der Schulnoten-Ansicht; Schnitt und Beschriftung kommen aus dem Kern (`gradeOverview`). */
 // funktion: lernen.schulnoten
 internal object GradeFormat {
     private val ISO_DATE_RE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-
-    /** Gewichteter Notenschnitt wie `kleinteile::weighted_average` (`null` bei leerer Liste). */
-    fun weightedAverage(grades: List<GradeInfo>): Double? {
-        if (grades.isEmpty()) return null
-        var sum = 0.0
-        var totalWeight = 0.0
-        for (g in grades) {
-            val w = if (g.weight.isFinite() && g.weight > 0.0) g.weight else 1.0
-            if (g.grade.isFinite()) {
-                sum += g.grade * w
-                totalWeight += w
-            }
-        }
-        return if (totalWeight > 0.0) sum / totalWeight else null
-    }
-
-    /** Durchschnitt mit deutschem Komma (z. B. `1,75`). */
-    fun average(value: Double): String = String.format(Locale.GERMANY, "%.2f", value)
-
-    /** Einzelnote mit deutschem Komma (z. B. `1,7`). */
-    fun grade(value: Double): String = String.format(Locale.GERMANY, "%.1f", value)
-
-    /** Gewichtung als `1×`, `2×`, `1,5×`, `0,25×` (wie `weight_label` in `kleinteile.rs`). */
-    fun weight(value: Double): String {
-        if (!value.isFinite() || value <= 0.0 || abs(value - 1.0) < 1e-9) return "1×"
-        if (abs(value % 1.0) < 1e-9) return "${value.toInt()}×"
-        var text = String.format(Locale.GERMANY, "%.2f", value)
-        while (text.endsWith("0")) text = text.dropLast(1)
-        if (text.endsWith(",")) text = text.dropLast(1)
-        return "$text×"
-    }
-
-    /** Akzeptiert Komma und Punkt als Dezimaltrennzeichen. */
-    fun parseNumber(text: String): Double? {
-        val normalized = text.trim().replace(',', '.')
-        if (normalized.isEmpty()) return null
-        return normalized.toDoubleOrNull()?.takeIf { it.isFinite() }
-    }
 
     /** Ortsdatum als `JJJJ-MM-TT` für `addGrade(date = …)`. */
     fun isoDay(date: Date = Date()): String = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(date)
@@ -135,21 +96,8 @@ internal object GradeFormat {
         return runCatching { fmt.parse(text) != null }.getOrDefault(false)
     }
 
-    fun countLabel(count: Int): String = when (count) {
-        0 -> "Noch keine Noten"
-        1 -> "1 Note"
-        else -> "$count Noten"
-    }
-
-    fun summary(grades: List<GradeInfo>): String {
-        if (grades.isEmpty()) return "Noch keine Noten"
-        val count = countLabel(grades.size)
-        val avg = weightedAverage(grades)
-        return if (avg != null) "$count · Ø ${average(avg)}" else count
-    }
-
     /** Farb-Stufe 1..5 passend zu `.grade-t1` … `.grade-t5` in `web/css/lernen.css` und `GradesSheet.swift`. */
-    fun tierColor(value: Double, c: ImpalaColors): Color = when (gradeTier(value).toInt()) {
+    fun tierColor(tier: UByte, c: ImpalaColors): Color = when (tier.toInt()) {
         1 -> c.success
         2 -> if (c.isDark) Color(0xFF4FBEA3) else Color(0xFF30736B)
         3 -> c.warn
@@ -176,12 +124,8 @@ internal fun GradesDialog(store: ImpalaStore, onDismiss: () -> Unit) {
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
-    val gradesData by rememberQuery(store, { it.grades }) { core ->
-        core.grades() to core.gradesBySubject()
-    }
-    val allGrades = gradesData?.first.orEmpty()
-    val groups = gradesData?.second.orEmpty()
-    val overallAverage = remember(allGrades) { GradeFormat.weightedAverage(allGrades) }
+    val overview by rememberQuery(store, { it.grades }) { it.gradeOverview() }
+    val groups = overview?.subjects.orEmpty()
 
     var subject by remember { mutableStateOf("") }
     var gradeText by remember { mutableStateOf("") }
@@ -218,37 +162,12 @@ internal fun GradesDialog(store: ImpalaStore, onDismiss: () -> Unit) {
 
     fun submitGrade() {
         if (saving) return
-        val trimmedSubject = subject.trim()
-        if (trimmedSubject.isEmpty()) {
-            formStatus = null
-            formError = "Bitte Fach und eine Note von 1 bis 6 angeben."
-            return
-        }
-        val parsedGrade = GradeFormat.parseNumber(gradeText)
-        if (parsedGrade == null || parsedGrade < 1.0 || parsedGrade > 6.0) {
-            formStatus = null
-            formError = "Bitte eine Note zwischen 1,0 und 6,0 angeben."
-            return
-        }
-        val trimmedWeight = weightText.trim()
-        val weightValue = if (trimmedWeight.isEmpty()) {
-            1.0
-        } else {
-            val parsed = GradeFormat.parseNumber(trimmedWeight)
-            if (parsed == null || parsed <= 0.0) {
-                formStatus = null
-                formError = "Bitte ein gültiges Gewicht größer als 0 angeben."
-                return
-            }
-            parsed.coerceAtLeast(0.25)
-        }
         val trimmedDate = dateText.trim().ifEmpty { GradeFormat.isoDay() }
         if (!GradeFormat.isIsoDate(trimmedDate)) {
             formStatus = null
             formError = "Bitte ein Datum als JJJJ-MM-TT angeben."
             return
         }
-        val commentOrNull = comment.trim().ifEmpty { null }
 
         saving = true
         formError = null
@@ -257,13 +176,8 @@ internal fun GradesDialog(store: ImpalaStore, onDismiss: () -> Unit) {
         scope.launch {
             val result = runCatching {
                 store.write { core ->
-                    core.addGrade(
-                        subject = trimmedSubject,
-                        grade = parsedGrade,
-                        weight = weightValue,
-                        date = trimmedDate,
-                        comment = commentOrNull,
-                    )
+                    // Eingaben prüft der Kern; sein Hinweis erscheint im Formular.
+                    core.addGrade(subject = subject, grade = gradeText, weight = weightText, date = trimmedDate, comment = comment)
                 }
             }
             saving = false
@@ -324,8 +238,8 @@ internal fun GradesDialog(store: ImpalaStore, onDismiss: () -> Unit) {
                         .padding(horizontal = if (narrow) Space.s4 else Space.s6, vertical = Space.s5),
                 ) {
                     SummaryCard(
-                        overallAverage = overallAverage,
-                        totalCount = allGrades.size,
+                        overallAverage = overview?.average,
+                        count = overview?.count.orEmpty(),
                         groups = groups,
                     )
 
@@ -457,7 +371,7 @@ private fun GradesHeader(copied: Boolean, onCopy: () -> Unit, onDismiss: () -> U
 }
 
 @Composable
-private fun SummaryCard(overallAverage: Double?, totalCount: Int, groups: List<SubjectGrades>) {
+private fun SummaryCard(overallAverage: GradeText?, count: String, groups: List<SubjectGrades>) {
     val c = Impala.colors
     SettingsGroup("Übersicht") {
         Column(
@@ -496,7 +410,7 @@ private fun SummaryCard(overallAverage: Double?, totalCount: Int, groups: List<S
                         color = c.text,
                     )
                     Text(
-                        text = GradeFormat.countLabel(totalCount),
+                        text = count,
                         fontSize = TextSize.sm,
                         color = c.text2,
                     )
@@ -527,10 +441,10 @@ private fun SummaryCard(overallAverage: Double?, totalCount: Int, groups: List<S
                             )
                             if (avg != null) {
                                 Text(
-                                    text = "Ø ${GradeFormat.average(avg)}",
+                                    text = "Ø ${avg.text}",
                                     fontSize = TextSize.xs,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = GradeFormat.tierColor(avg, c),
+                                    color = GradeFormat.tierColor(avg.tier, c),
                                 )
                             }
                         }
@@ -736,7 +650,7 @@ private fun SubjectGradesCard(group: SubjectGrades, onDelete: (String) -> Unit) 
 @Composable
 private fun GradeRow(entry: GradeInfo, onDelete: () -> Unit) {
     val c = Impala.colors
-    val color = GradeFormat.tierColor(entry.grade, c)
+    val color = GradeFormat.tierColor(entry.grade.tier, c)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -753,7 +667,7 @@ private fun GradeRow(entry: GradeInfo, onDelete: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = GradeFormat.grade(entry.grade),
+                text = entry.grade.text,
                 fontSize = TextSize.base,
                 fontWeight = FontWeight.Bold,
                 color = color,
@@ -768,7 +682,7 @@ private fun GradeRow(entry: GradeInfo, onDelete: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
                 Text(
-                    text = GradeFormat.weight(entry.weight),
+                    text = entry.weight,
                     fontSize = TextSize.sm,
                     fontWeight = FontWeight.SemiBold,
                     color = c.text,
@@ -802,15 +716,15 @@ private fun GradeRow(entry: GradeInfo, onDelete: () -> Unit) {
 
 @Composable
 private fun AverageBadge(
-    value: Double,
+    value: GradeText,
     prefix: String = "",
     fontSize: TextUnit,
     horizontalPadding: Dp,
     verticalPadding: Dp,
 ) {
-    val color = GradeFormat.tierColor(value, Impala.colors)
+    val color = GradeFormat.tierColor(value.tier, Impala.colors)
     Text(
-        text = "$prefix${GradeFormat.average(value)}",
+        text = "$prefix${value.text}",
         fontSize = fontSize,
         fontWeight = FontWeight.Bold,
         color = color,

@@ -1265,8 +1265,6 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_func_build_article_prompt(
     ): Int
-    external fun uniffi_impala_ffi_checksum_func_grade_tier(
-    ): Int
     external fun uniffi_impala_ffi_checksum_func_parse_article_response(
     ): Int
     external fun uniffi_impala_ffi_checksum_func_pick_article_topic(
@@ -1737,9 +1735,7 @@ internal object IntegrityCheckingUniffiLib {
     ): Int
     external fun uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(
     ): Int
-    external fun uniffi_impala_ffi_checksum_method_impalacore_grades(
-    ): Int
-    external fun uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject(
+    external fun uniffi_impala_ffi_checksum_method_impalacore_grade_overview(
     ): Int
     external fun uniffi_impala_ffi_checksum_method_impalacore_home_article(
     ): Int
@@ -2440,15 +2436,13 @@ internal object UniffiLib {
     ): Unit
     external fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Long,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_impala_ffi_fn_method_impalacore_add_grade(`ptr`: Long,`subject`: RustBuffer.ByValue,`grade`: Double,`weight`: RustBuffer.ByValue,`date`: RustBuffer.ByValue,`comment`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
+    external fun uniffi_impala_ffi_fn_method_impalacore_add_grade(`ptr`: Long,`subject`: RustBuffer.ByValue,`grade`: RustBuffer.ByValue,`weight`: RustBuffer.ByValue,`date`: RustBuffer.ByValue,`comment`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_method_impalacore_delete_grade(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
     external fun uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): Unit
-    external fun uniffi_impala_ffi_fn_method_impalacore_grades(`ptr`: Long,uniffi_out_err: Pointer, 
-    ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(`ptr`: Long,uniffi_out_err: Pointer, 
+    external fun uniffi_impala_ffi_fn_method_impalacore_grade_overview(`ptr`: Long,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_method_impalacore_home_article(`ptr`: Long,`id`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
@@ -3024,8 +3018,6 @@ internal object UniffiLib {
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_build_article_prompt(`topic`: RustBuffer.ByValue,`focus`: RustBuffer.ByValue,`earlierTitles`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
-    external fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: Pointer, 
-    ): Int
     external fun uniffi_impala_ffi_fn_func_parse_article_response(`raw`: RustBuffer.ByValue,`fallbackTitle`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
     ): RustBuffer.ByValue
     external fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue,`historyFirstTopics`: RustBuffer.ByValue,uniffi_out_err: Pointer, 
@@ -3549,9 +3541,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_build_article_prompt() and 0xFFFF) != 29749) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_impala_ffi_checksum_func_grade_tier() and 0xFFFF) != 65423) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_func_parse_article_response() and 0xFFFF) != 42954) {
@@ -4250,7 +4239,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_study_more() and 0xFFFF) != 58147) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_add_grade() and 0xFFFF) != 13830) {
+    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_add_grade() and 0xFFFF) != 41690) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_delete_grade() and 0xFFFF) != 8148) {
@@ -4259,10 +4248,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session() and 0xFFFF) != 8649) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_grades() and 0xFFFF) != 5993) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject() and 0xFFFF) != 3171) {
+    if ((lib.uniffi_impala_ffi_checksum_method_impalacore_grade_overview() and 0xFFFF) != 28700) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if ((lib.uniffi_impala_ffi_checksum_method_impalacore_home_article() and 0xFFFF) != 30342) {
@@ -11422,10 +11408,11 @@ public interface ImpalaCoreInterface {
     fun `studyMore`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int)
     
     /**
-     * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
+     * Note eintragen; liefert ihre ID. `grade` und `weight` wie getippt (Komma oder Punkt, leeres Gewicht = 1);
+     * passt etwas nicht, steht der Hinweis für den Nutzer im Fehler. `date` als `JJJJ-MM-TT` im Ortskalender
+     * der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-    fun `addGrade`(`subject`: kotlin.String, `grade`: kotlin.Double, `weight`: kotlin.Double?, `date`: kotlin.String, `comment`: kotlin.String?): kotlin.String
+    fun `addGrade`(`subject`: kotlin.String, `grade`: kotlin.String, `weight`: kotlin.String, `date`: kotlin.String, `comment`: kotlin.String): kotlin.String
     
     /**
      * Note löschen (bleibt im Log als gelöscht markiert).
@@ -11438,14 +11425,9 @@ public interface ImpalaCoreInterface {
     fun `deleteLearningSession`(`id`: kotlin.String)
     
     /**
-     * Alle Noten (ohne gelöschte), neueste zuerst.
+     * Noten je Fach mit Schnitt, Farbe und Beschriftung.
      */
-    fun `grades`(): List<GradeInfo>
-    
-    /**
-     * Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
-     */
-    fun `gradesBySubject`(): List<SubjectGrades>
+    fun `gradeOverview`(): GradeOverview
     
     fun `homeArticle`(`id`: kotlin.String): HomeArticleInfo?
     
@@ -15534,10 +15516,11 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
+     * Note eintragen; liefert ihre ID. `grade` und `weight` wie getippt (Komma oder Punkt, leeres Gewicht = 1);
+     * passt etwas nicht, steht der Hinweis für den Nutzer im Fehler. `date` als `JJJJ-MM-TT` im Ortskalender
+     * der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-    @Throws(CoreException::class)override fun `addGrade`(`subject`: kotlin.String, `grade`: kotlin.Double, `weight`: kotlin.Double?, `date`: kotlin.String, `comment`: kotlin.String?): kotlin.String {
+    @Throws(CoreException::class)override fun `addGrade`(`subject`: kotlin.String, `grade`: kotlin.String, `weight`: kotlin.String, `date`: kotlin.String, `comment`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     callWithHandle {
     uniffiRustCallWithError(CoreException) { _status ->
@@ -15545,10 +15528,10 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
         it,
         
         FfiConverterString.lower(`subject`),
-        FfiConverterDouble.lower(`grade`),
-        FfiConverterOptionalDouble.lower(`weight`),
+        FfiConverterString.lower(`grade`),
+        FfiConverterString.lower(`weight`),
         FfiConverterString.lower(`date`),
-        FfiConverterOptionalString.lower(`comment`),_status)
+        FfiConverterString.lower(`comment`),_status)
 }
     }
     )
@@ -15591,28 +15574,12 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Alle Noten (ohne gelöschte), neueste zuerst.
-     */override fun `grades`(): List<GradeInfo> {
-            return FfiConverterSequenceTypeGradeInfo.lift(
+     * Noten je Fach mit Schnitt, Farbe und Beschriftung.
+     */override fun `gradeOverview`(): GradeOverview {
+            return FfiConverterTypeGradeOverview.lift(
     callWithHandle {
     uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_method_impalacore_grades(
-        it,
-        _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
-     */override fun `gradesBySubject`(): List<SubjectGrades> {
-            return FfiConverterSequenceTypeSubjectGrades.lift(
-    callWithHandle {
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(
+    UniffiLib.uniffi_impala_ffi_fn_method_impalacore_grade_overview(
         it,
         _status)
 }
@@ -22614,17 +22581,12 @@ public object FfiConverterTypeGoal: FfiConverterRustBuffer<Goal> {
 data class GradeInfo (
     var `id`: kotlin.String
     , 
-    var `subject`: kotlin.String
+    var `grade`: GradeText
     , 
     /**
-     * 1,0 (beste) bis 6,0.
+     * „1×“, „1,5×“.
      */
-    var `grade`: kotlin.Double
-    , 
-    /**
-     * Gewichtung, mindestens 0,25.
-     */
-    var `weight`: kotlin.Double
+    var `weight`: kotlin.String
     , 
     /**
      * Datum `JJJJ-MM-TT`.
@@ -22632,8 +22594,6 @@ data class GradeInfo (
     var `date`: kotlin.String
     , 
     var `comment`: kotlin.String
-    , 
-    var `created`: kotlin.String
     
 ){
     
@@ -22651,9 +22611,7 @@ public object FfiConverterTypeGradeInfo: FfiConverterRustBuffer<GradeInfo> {
     override fun read(buf: ByteBuffer): GradeInfo {
         return GradeInfo(
             FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterDouble.read(buf),
-            FfiConverterDouble.read(buf),
+            FfiConverterTypeGradeText.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
@@ -22662,22 +22620,119 @@ public object FfiConverterTypeGradeInfo: FfiConverterRustBuffer<GradeInfo> {
 
     override fun allocationSize(value: GradeInfo) = (
             FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterString.allocationSize(value.`subject`) +
-            FfiConverterDouble.allocationSize(value.`grade`) +
-            FfiConverterDouble.allocationSize(value.`weight`) +
+            FfiConverterTypeGradeText.allocationSize(value.`grade`) +
+            FfiConverterString.allocationSize(value.`weight`) +
             FfiConverterString.allocationSize(value.`date`) +
-            FfiConverterString.allocationSize(value.`comment`) +
-            FfiConverterString.allocationSize(value.`created`)
+            FfiConverterString.allocationSize(value.`comment`)
     )
 
     override fun write(value: GradeInfo, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
-            FfiConverterString.write(value.`subject`, buf)
-            FfiConverterDouble.write(value.`grade`, buf)
-            FfiConverterDouble.write(value.`weight`, buf)
+            FfiConverterTypeGradeText.write(value.`grade`, buf)
+            FfiConverterString.write(value.`weight`, buf)
             FfiConverterString.write(value.`date`, buf)
             FfiConverterString.write(value.`comment`, buf)
-            FfiConverterString.write(value.`created`, buf)
+    }
+}
+
+
+
+/**
+ * Notenübersicht, fertig beschriftet (Regeln: `impala_model::kleinteile`).
+ */
+data class GradeOverview (
+    /**
+     * „Noch keine Noten“, „1 Note“, „5 Noten“.
+     */
+    var `count`: kotlin.String
+    , 
+    /**
+     * Kurzfassung: „5 Noten · Ø 1,75“.
+     */
+    var `summary`: kotlin.String
+    , 
+    var `average`: GradeText?
+    , 
+    /**
+     * Fächer alphabetisch.
+     */
+    var `subjects`: List<SubjectGrades>
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGradeOverview: FfiConverterRustBuffer<GradeOverview> {
+    override fun read(buf: ByteBuffer): GradeOverview {
+        return GradeOverview(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalTypeGradeText.read(buf),
+            FfiConverterSequenceTypeSubjectGrades.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GradeOverview) = (
+            FfiConverterString.allocationSize(value.`count`) +
+            FfiConverterString.allocationSize(value.`summary`) +
+            FfiConverterOptionalTypeGradeText.allocationSize(value.`average`) +
+            FfiConverterSequenceTypeSubjectGrades.allocationSize(value.`subjects`)
+    )
+
+    override fun write(value: GradeOverview, buf: ByteBuffer) {
+            FfiConverterString.write(value.`count`, buf)
+            FfiConverterString.write(value.`summary`, buf)
+            FfiConverterOptionalTypeGradeText.write(value.`average`, buf)
+            FfiConverterSequenceTypeSubjectGrades.write(value.`subjects`, buf)
+    }
+}
+
+
+
+/**
+ * Notenwert zum Anzeigen (deutsches Komma) und seine Farb-Stufe 1…5.
+ */
+data class GradeText (
+    var `text`: kotlin.String
+    , 
+    var `tier`: kotlin.UByte
+    
+){
+    
+
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGradeText: FfiConverterRustBuffer<GradeText> {
+    override fun read(buf: ByteBuffer): GradeText {
+        return GradeText(
+            FfiConverterString.read(buf),
+            FfiConverterUByte.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GradeText) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterUByte.allocationSize(value.`tier`)
+    )
+
+    override fun write(value: GradeText, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterUByte.write(value.`tier`, buf)
     }
 }
 
@@ -28843,10 +28898,7 @@ public object FfiConverterTypeStudySummary: FfiConverterRustBuffer<StudySummary>
 data class SubjectGrades (
     var `subject`: kotlin.String
     , 
-    /**
-     * Gewichteter Durchschnitt auf zwei Stellen gerundet.
-     */
-    var `average`: kotlin.Double?
+    var `average`: GradeText?
     , 
     /**
      * Neueste zuerst.
@@ -28869,20 +28921,20 @@ public object FfiConverterTypeSubjectGrades: FfiConverterRustBuffer<SubjectGrade
     override fun read(buf: ByteBuffer): SubjectGrades {
         return SubjectGrades(
             FfiConverterString.read(buf),
-            FfiConverterOptionalDouble.read(buf),
+            FfiConverterOptionalTypeGradeText.read(buf),
             FfiConverterSequenceTypeGradeInfo.read(buf),
         )
     }
 
     override fun allocationSize(value: SubjectGrades) = (
             FfiConverterString.allocationSize(value.`subject`) +
-            FfiConverterOptionalDouble.allocationSize(value.`average`) +
+            FfiConverterOptionalTypeGradeText.allocationSize(value.`average`) +
             FfiConverterSequenceTypeGradeInfo.allocationSize(value.`grades`)
     )
 
     override fun write(value: SubjectGrades, buf: ByteBuffer) {
             FfiConverterString.write(value.`subject`, buf)
-            FfiConverterOptionalDouble.write(value.`average`, buf)
+            FfiConverterOptionalTypeGradeText.write(value.`average`, buf)
             FfiConverterSequenceTypeGradeInfo.write(value.`grades`, buf)
     }
 }
@@ -35733,6 +35785,38 @@ public object FfiConverterOptionalTypeFileData: FfiConverterRustBuffer<FileData?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeGradeText: FfiConverterRustBuffer<GradeText?> {
+    override fun read(buf: ByteBuffer): GradeText? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGradeText.read(buf)
+    }
+
+    override fun allocationSize(value: GradeText?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGradeText.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GradeText?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGradeText.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeGraphMap: FfiConverterRustBuffer<GraphMap?> {
     override fun read(buf: ByteBuffer): GraphMap? {
         if (buf.get().toInt() == 0) {
@@ -41878,20 +41962,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
         FfiConverterOptionalString.lower(`focus`),
         FfiConverterSequenceString.lower(`earlierTitles`),
         FfiConverterSequenceTypeArticleNoteItem.lower(`notes`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Farb-Stufe einer Note (1..=5).
-         */ fun `gradeTier`(`grade`: kotlin.Double): kotlin.UByte {
-            return FfiConverterUByte.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.uniffi_impala_ffi_fn_func_grade_tier(
-    
-        
-        FfiConverterDouble.lower(`grade`),_status)
 }
     )
     }

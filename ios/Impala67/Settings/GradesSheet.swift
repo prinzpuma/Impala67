@@ -2,57 +2,11 @@ import Foundation
 import SwiftUI
 import UIKit
 
-/// Formatierung, Farben und Rechenhelfer für die Schulnoten-Ansicht (`web/schulnoten.js`, `kleinteile.rs`).
+/// Farben und Datumstexte der Schulnoten-Ansicht; Schnitt und Beschriftung kommen aus dem Kern (`gradeOverview`).
 // funktion: lernen.schulnoten
 enum GradeFormat {
     private static let germanLocale = Locale(identifier: "de_DE")
     private static let posixLocale = Locale(identifier: "en_US_POSIX")
-
-    /// Gewichteter Notenschnitt wie `kleinteile::weighted_average` (`nil` bei leerer Liste).
-    static func weightedAverage(_ grades: [GradeInfo]) -> Double? {
-        guard !grades.isEmpty else { return nil }
-        var sum = 0.0
-        var totalWeight = 0.0
-        for g in grades {
-            let w = g.weight.isFinite && g.weight > 0 ? g.weight : 1.0
-            if g.grade.isFinite {
-                sum += g.grade * w
-                totalWeight += w
-            }
-        }
-        return totalWeight > 0 ? sum / totalWeight : nil
-    }
-
-    /// Durchschnitt mit deutschem Komma (wie `toFixed(2)` in `schulnoten.js` und `fmt_de(v, 2)` im Kern).
-    static func average(_ value: Double) -> String {
-        String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
-    }
-
-    /// Einzelnote mit deutschem Komma (z. B. `1,7`).
-    static func grade(_ value: Double) -> String {
-        String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
-    }
-
-    /// Gewichtung als `1×`, `2×`, `1,5×`, `0,25×` (wie `weight_label` in `kleinteile.rs`).
-    static func weight(_ value: Double) -> String {
-        if abs(value - 1.0) < 1e-9 { return "1×" }
-        if abs(value.truncatingRemainder(dividingBy: 1.0)) < 1e-9 {
-            return "\(Int(value))×"
-        }
-        var text = String(format: "%.2f", value).replacingOccurrences(of: ".", with: ",")
-        while text.hasSuffix("0") { text.removeLast() }
-        if text.hasSuffix(",") { text.removeLast() }
-        return "\(text)×"
-    }
-
-    /// Akzeptiert Komma und Punkt als Dezimaltrennzeichen.
-    static func parseNumber(_ text: String) -> Double? {
-        let normalized = text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-        guard !normalized.isEmpty, let value = Double(normalized), value.isFinite else { return nil }
-        return value
-    }
 
     /// Ortsdatum als `JJJJ-MM-TT` für `addGrade(date:)`.
     static func isoDay(_ date: Date) -> String {
@@ -74,23 +28,9 @@ enum GradeFormat {
         return f.string(from: date)
     }
 
-    static func countLabel(_ count: Int) -> String {
-        if count == 0 { return "Noch keine Noten" }
-        return count == 1 ? "1 Note" : "\(count) Noten"
-    }
-
-    static func summary(grades: [GradeInfo]) -> String {
-        guard !grades.isEmpty else { return "Noch keine Noten" }
-        let count = countLabel(grades.count)
-        if let avg = weightedAverage(grades) {
-            return "\(count) · Ø \(average(avg))"
-        }
-        return count
-    }
-
     /// Farb-Stufe 1..5 passend zu `.grade-t1` … `.grade-t5` in `web/css/lernen.css`.
-    static func tierColor(for value: Double) -> Color {
-        switch gradeTier(grade: value) {
+    static func tierColor(_ tier: UInt8) -> Color {
+        switch tier {
         case 1:
             return Impala.success
         case 2:
@@ -115,8 +55,7 @@ struct GradesSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    @State private var allGrades: [GradeInfo] = []
-    @State private var groups: [SubjectGrades] = []
+    @State private var overview: GradeOverview?
 
     @State private var subject = ""
     @State private var gradeText = ""
@@ -130,9 +69,7 @@ struct GradesSheet: View {
     @State private var copied = false
     @State private var copyResetTask: Task<Void, Never>?
 
-    private var overallAverage: Double? {
-        GradeFormat.weightedAverage(allGrades)
-    }
+    private var groups: [SubjectGrades] { overview?.subjects ?? [] }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -206,7 +143,7 @@ struct GradesSheet: View {
         SettingsCardGroup(title: "Übersicht") {
             VStack(alignment: .leading, spacing: Space.s3) {
                 HStack(alignment: .center, spacing: Space.s4) {
-                    if let avg = overallAverage {
+                    if let avg = overview?.average {
                         averageBadge(avg, size: 24, horizontalPadding: 14, verticalPadding: 8)
                     } else {
                         Text("–")
@@ -225,7 +162,7 @@ struct GradesSheet: View {
                         Text("Gesamtschnitt")
                             .font(.system(size: TextSize.base, weight: .semibold))
                             .foregroundStyle(Impala.text)
-                        Text(GradeFormat.countLabel(allGrades.count))
+                        Text(overview?.count ?? "")
                             .font(.system(size: TextSize.sm))
                             .foregroundStyle(Impala.text2)
                     }
@@ -242,9 +179,9 @@ struct GradesSheet: View {
                                         .font(.system(size: TextSize.xs, weight: .medium))
                                         .foregroundStyle(Impala.text)
                                     if let avg = group.average {
-                                        Text("Ø \(GradeFormat.average(avg))")
+                                        Text("Ø \(avg.text)")
                                             .font(.system(size: TextSize.xs, weight: .semibold).monospacedDigit())
-                                            .foregroundStyle(GradeFormat.tierColor(for: avg))
+                                            .foregroundStyle(GradeFormat.tierColor(avg.tier))
                                     }
                                 }
                                 .padding(.horizontal, 10)
@@ -368,9 +305,9 @@ struct GradesSheet: View {
     }
 
     private func gradeRow(_ entry: GradeInfo) -> some View {
-        let color = GradeFormat.tierColor(for: entry.grade)
+        let color = GradeFormat.tierColor(entry.grade.tier)
         return HStack(alignment: .center, spacing: Space.s3) {
-            Text(GradeFormat.grade(entry.grade))
+            Text(entry.grade.text)
                 .font(.system(size: TextSize.base, weight: .bold).monospacedDigit())
                 .foregroundStyle(color)
                 .frame(minWidth: 46)
@@ -379,7 +316,7 @@ struct GradesSheet: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Space.s2) {
-                    Text(GradeFormat.weight(entry.weight))
+                    Text(entry.weight)
                         .font(.system(size: TextSize.sm, weight: .semibold).monospacedDigit())
                         .foregroundStyle(Impala.text)
                     if !entry.date.isEmpty {
@@ -413,14 +350,14 @@ struct GradesSheet: View {
     }
 
     private func averageBadge(
-        _ value: Double,
+        _ value: GradeText,
         prefix: String = "",
         size: CGFloat,
         horizontalPadding: CGFloat,
         verticalPadding: CGFloat
     ) -> some View {
-        let color = GradeFormat.tierColor(for: value)
-        return Text("\(prefix)\(GradeFormat.average(value))")
+        let color = GradeFormat.tierColor(value.tier)
+        return Text("\(prefix)\(value.text)")
             .font(.system(size: size, weight: .bold).monospacedDigit())
             .foregroundStyle(color)
             .padding(.horizontal, horizontalPadding)
@@ -441,40 +378,13 @@ struct GradesSheet: View {
 
     private func reload() async {
         let core = store.core
-        let snapshot = await Task.detached(priority: .userInitiated) {
-            (core.grades(), core.gradesBySubject())
-        }.value
-        allGrades = snapshot.0
-        groups = snapshot.1
+        overview = await Task.detached(priority: .userInitiated) { core.gradeOverview() }.value
     }
 
     private func addGrade() async {
-        let trimmedSubject = subject.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedSubject.isEmpty else {
-            formStatus = nil
-            formError = "Bitte Fach und eine Note von 1 bis 6 angeben."
-            return
-        }
-        guard let parsedGrade = GradeFormat.parseNumber(gradeText), (1.0...6.0).contains(parsedGrade) else {
-            formStatus = nil
-            formError = "Bitte eine Note zwischen 1,0 und 6,0 angeben."
-            return
-        }
-        let trimmedWeight = weightText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let weightValue: Double
-        if trimmedWeight.isEmpty {
-            weightValue = 1.0
-        } else if let parsedWeight = GradeFormat.parseNumber(trimmedWeight), parsedWeight > 0 {
-            weightValue = max(0.25, parsedWeight)
-        } else {
-            formStatus = nil
-            formError = "Bitte ein gültiges Gewicht größer als 0 angeben."
-            return
-        }
-
-        let trimmedComment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Eingaben prüft der Kern; sein Hinweis erscheint im Formular.
+        let (subjectInput, gradeInput, weightInput, commentInput) = (subject, gradeText, weightText, comment)
         let dateString = GradeFormat.isoDay(date)
-        let commentOrNil: String? = trimmedComment.isEmpty ? nil : trimmedComment
         let core = store.core
 
         saving = true
@@ -483,11 +393,11 @@ struct GradesSheet: View {
         let result: Result<String, Error> = await Task.detached(priority: .userInitiated) {
             Result {
                 try core.addGrade(
-                    subject: trimmedSubject,
-                    grade: parsedGrade,
-                    weight: weightValue,
+                    subject: subjectInput,
+                    grade: gradeInput,
+                    weight: weightInput,
                     date: dateString,
-                    comment: commentOrNil
+                    comment: commentInput
                 )
             }
         }.value

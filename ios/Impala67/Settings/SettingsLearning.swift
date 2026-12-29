@@ -163,10 +163,9 @@ struct LearningSettingsSections: View {
         }
         .task(id: store.revision) {
             let core = store.core
-            let grades = await Task.detached(priority: .userInitiated) {
-                core.grades()
+            gradesSummary = await Task.detached(priority: .userInitiated) {
+                core.gradeOverview().summary
             }.value
-            gradesSummary = GradeFormat.summary(grades: grades)
         }
         .task(id: store.pageMetaRevision) {
             let core = store.core

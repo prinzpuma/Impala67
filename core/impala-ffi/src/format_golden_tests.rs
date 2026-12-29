@@ -97,7 +97,7 @@ fn run_workflow(core: &ImpalaCore) {
     ok(core.reset_deck_config(Some(deck)));
 
     // Lernstand, Startseite, Chats
-    let grade = core.add_grade("Mathe".into(), 1.7, Some(2.0), "2026-12-01".into(), Some("Klausur".into())).unwrap();
+    let grade = core.add_grade("Mathe".into(), "1,7".into(), "2".into(), "2026-12-01".into(), "Klausur".into()).unwrap();
     ok(core.delete_grade(grade));
     let session = core
         .save_learning_session(LearningSessionInput {

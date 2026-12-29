@@ -1567,7 +1567,7 @@ void uniffi_impala_ffi_fn_method_impalacore_study_more(uint64_t ptr, RustBuffer 
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ADD_GRADE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ADD_GRADE
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_add_grade(uint64_t ptr, RustBuffer subject, double grade, RustBuffer weight, RustBuffer date, RustBuffer comment, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_add_grade(uint64_t ptr, RustBuffer subject, RustBuffer grade, RustBuffer weight, RustBuffer date, RustBuffer comment, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DELETE_GRADE
@@ -1580,14 +1580,9 @@ void uniffi_impala_ffi_fn_method_impalacore_delete_grade(uint64_t ptr, RustBuffe
 void uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(uint64_t ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADES
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_grades(uint64_t ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADES_BY_SUBJECT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADES_BY_SUBJECT
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(uint64_t ptr, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADE_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_GRADE_OVERVIEW
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_grade_overview(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ARTICLE
@@ -3040,11 +3035,6 @@ RustBuffer uniffi_impala_ffi_fn_func_format_mb(uint64_t bytes, RustCallStatus *_
 RustBuffer uniffi_impala_ffi_fn_func_build_article_prompt(RustBuffer topic, RustBuffer focus, RustBuffer earlier_titles, RustBuffer notes, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
-uint8_t uniffi_impala_ffi_fn_func_grade_tier(double grade, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_ARTICLE_RESPONSE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_ARTICLE_RESPONSE
 RustBuffer uniffi_impala_ffi_fn_func_parse_article_response(RustBuffer raw, RustBuffer fallback_title, RustCallStatus *_Nonnull out_status
@@ -4143,12 +4133,6 @@ uint16_t uniffi_impala_ffi_checksum_func_format_mb(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BUILD_ARTICLE_PROMPT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BUILD_ARTICLE_PROMPT
 uint16_t uniffi_impala_ffi_checksum_func_build_article_prompt(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
-uint16_t uniffi_impala_ffi_checksum_func_grade_tier(void
     
 );
 #endif
@@ -5562,15 +5546,9 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(vo
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADES
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_grades(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADES_BY_SUBJECT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADES_BY_SUBJECT
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADE_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRADE_OVERVIEW
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_grade_overview(void
     
 );
 #endif

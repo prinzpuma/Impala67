@@ -5195,10 +5195,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func studyMore(deck: String?, utcOffsetMinutes: Int32) throws 
     
     /**
-     * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
+     * Note eintragen; liefert ihre ID. `grade` und `weight` wie getippt (Komma oder Punkt, leeres Gewicht = 1);
+     * passt etwas nicht, steht der Hinweis für den Nutzer im Fehler. `date` als `JJJJ-MM-TT` im Ortskalender
+     * der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-    func addGrade(subject: String, grade: Double, weight: Double?, date: String, comment: String?) throws  -> String
+    func addGrade(subject: String, grade: String, weight: String, date: String, comment: String) throws  -> String
     
     /**
      * Note löschen (bleibt im Log als gelöscht markiert).
@@ -5211,14 +5212,9 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func deleteLearningSession(id: String) throws 
     
     /**
-     * Alle Noten (ohne gelöschte), neueste zuerst.
+     * Noten je Fach mit Schnitt, Farbe und Beschriftung.
      */
-    func grades()  -> [GradeInfo]
-    
-    /**
-     * Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
-     */
-    func gradesBySubject()  -> [SubjectGrades]
+    func gradeOverview()  -> GradeOverview
     
     func homeArticle(id: String)  -> HomeArticleInfo?
     
@@ -8310,19 +8306,20 @@ open func studyMore(deck: String?, utcOffsetMinutes: Int32)throws   {try rustCal
 }
     
     /**
-     * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
+     * Note eintragen; liefert ihre ID. `grade` und `weight` wie getippt (Komma oder Punkt, leeres Gewicht = 1);
+     * passt etwas nicht, steht der Hinweis für den Nutzer im Fehler. `date` als `JJJJ-MM-TT` im Ortskalender
+     * der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-open func addGrade(subject: String, grade: Double, weight: Double?, date: String, comment: String?)throws  -> String  {
+open func addGrade(subject: String, grade: String, weight: String, date: String, comment: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
         uniffiCallStatus in
     uniffi_impala_ffi_fn_method_impalacore_add_grade(
             self.uniffiCloneHandle(),
         FfiConverterString.lower(subject),
-        FfiConverterDouble.lower(grade),
-        FfiConverterOptionDouble.lower(weight),
+        FfiConverterString.lower(grade),
+        FfiConverterString.lower(weight),
         FfiConverterString.lower(date),
-        FfiConverterOptionString.lower(comment),uniffiCallStatus
+        FfiConverterString.lower(comment),uniffiCallStatus
     )
 })
 }
@@ -8352,24 +8349,12 @@ open func deleteLearningSession(id: String)throws   {try rustCallWithError(FfiCo
 }
     
     /**
-     * Alle Noten (ohne gelöschte), neueste zuerst.
+     * Noten je Fach mit Schnitt, Farbe und Beschriftung.
      */
-open func grades() -> [GradeInfo]  {
-    return try!  FfiConverterSequenceTypeGradeInfo.lift(try! rustCall() {
+open func gradeOverview() -> GradeOverview  {
+    return try!  FfiConverterTypeGradeOverview_lift(try! rustCall() {
         uniffiCallStatus in
-    uniffi_impala_ffi_fn_method_impalacore_grades(
-            self.uniffiCloneHandle(),uniffiCallStatus
-    )
-})
-}
-    
-    /**
-     * Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
-     */
-open func gradesBySubject() -> [SubjectGrades]  {
-    return try!  FfiConverterSequenceTypeSubjectGrades.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(
+    uniffi_impala_ffi_fn_method_impalacore_grade_overview(
             self.uniffiCloneHandle(),uniffiCallStatus
     )
 })
@@ -15532,41 +15517,31 @@ public func FfiConverterTypeGoal_lift(_ buf: RustBuffer) throws -> Goal {
 
 public struct GradeInfo: Equatable, Hashable {
     public var id: String
-    public var subject: String
+    public var grade: GradeText
     /**
-     * 1,0 (beste) bis 6,0.
+     * „1×“, „1,5×“.
      */
-    public var grade: Double
-    /**
-     * Gewichtung, mindestens 0,25.
-     */
-    public var weight: Double
+    public var weight: String
     /**
      * Datum `JJJJ-MM-TT`.
      */
     public var date: String
     public var comment: String
-    public var created: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, subject: String, 
+    public init(id: String, grade: GradeText, 
         /**
-         * 1,0 (beste) bis 6,0.
-         */grade: Double, 
-        /**
-         * Gewichtung, mindestens 0,25.
-         */weight: Double, 
+         * „1×“, „1,5×“.
+         */weight: String, 
         /**
          * Datum `JJJJ-MM-TT`.
-         */date: String, comment: String, created: String) {
+         */date: String, comment: String) {
         self.id = id
-        self.subject = subject
         self.grade = grade
         self.weight = weight
         self.date = date
         self.comment = comment
-        self.created = created
     }
 
     
@@ -15586,23 +15561,19 @@ public struct FfiConverterTypeGradeInfo: FfiConverterRustBuffer {
         return
             try GradeInfo(
                 id: FfiConverterString.read(from: &buf), 
-                subject: FfiConverterString.read(from: &buf), 
-                grade: FfiConverterDouble.read(from: &buf), 
-                weight: FfiConverterDouble.read(from: &buf), 
+                grade: FfiConverterTypeGradeText.read(from: &buf), 
+                weight: FfiConverterString.read(from: &buf), 
                 date: FfiConverterString.read(from: &buf), 
-                comment: FfiConverterString.read(from: &buf), 
-                created: FfiConverterString.read(from: &buf)
+                comment: FfiConverterString.read(from: &buf)
         )
     }
 
     public static func write(_ value: GradeInfo, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
-        FfiConverterString.write(value.subject, into: &buf)
-        FfiConverterDouble.write(value.grade, into: &buf)
-        FfiConverterDouble.write(value.weight, into: &buf)
+        FfiConverterTypeGradeText.write(value.grade, into: &buf)
+        FfiConverterString.write(value.weight, into: &buf)
         FfiConverterString.write(value.date, into: &buf)
         FfiConverterString.write(value.comment, into: &buf)
-        FfiConverterString.write(value.created, into: &buf)
     }
 }
 
@@ -15619,6 +15590,146 @@ public func FfiConverterTypeGradeInfo_lift(_ buf: RustBuffer) throws -> GradeInf
 #endif
 @Sendable public func FfiConverterTypeGradeInfo_lower(_ value: GradeInfo) -> RustBuffer {
     return FfiConverterTypeGradeInfo.lower(value)
+}
+
+
+/**
+ * Notenübersicht, fertig beschriftet (Regeln: `impala_model::kleinteile`).
+ */
+public struct GradeOverview: Equatable, Hashable {
+    /**
+     * „Noch keine Noten“, „1 Note“, „5 Noten“.
+     */
+    public var count: String
+    /**
+     * Kurzfassung: „5 Noten · Ø 1,75“.
+     */
+    public var summary: String
+    public var average: GradeText?
+    /**
+     * Fächer alphabetisch.
+     */
+    public var subjects: [SubjectGrades]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * „Noch keine Noten“, „1 Note“, „5 Noten“.
+         */count: String, 
+        /**
+         * Kurzfassung: „5 Noten · Ø 1,75“.
+         */summary: String, average: GradeText?, 
+        /**
+         * Fächer alphabetisch.
+         */subjects: [SubjectGrades]) {
+        self.count = count
+        self.summary = summary
+        self.average = average
+        self.subjects = subjects
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GradeOverview: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGradeOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GradeOverview {
+        return
+            try GradeOverview(
+                count: FfiConverterString.read(from: &buf), 
+                summary: FfiConverterString.read(from: &buf), 
+                average: FfiConverterOptionTypeGradeText.read(from: &buf), 
+                subjects: FfiConverterSequenceTypeSubjectGrades.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GradeOverview, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.count, into: &buf)
+        FfiConverterString.write(value.summary, into: &buf)
+        FfiConverterOptionTypeGradeText.write(value.average, into: &buf)
+        FfiConverterSequenceTypeSubjectGrades.write(value.subjects, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGradeOverview_lift(_ buf: RustBuffer) throws -> GradeOverview {
+    return try FfiConverterTypeGradeOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGradeOverview_lower(_ value: GradeOverview) -> RustBuffer {
+    return FfiConverterTypeGradeOverview.lower(value)
+}
+
+
+/**
+ * Notenwert zum Anzeigen (deutsches Komma) und seine Farb-Stufe 1…5.
+ */
+public struct GradeText: Equatable, Hashable {
+    public var text: String
+    public var tier: UInt8
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, tier: UInt8) {
+        self.text = text
+        self.tier = tier
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GradeText: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGradeText: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GradeText {
+        return
+            try GradeText(
+                text: FfiConverterString.read(from: &buf), 
+                tier: FfiConverterUInt8.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GradeText, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterUInt8.write(value.tier, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGradeText_lift(_ buf: RustBuffer) throws -> GradeText {
+    return try FfiConverterTypeGradeText.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+@Sendable public func FfiConverterTypeGradeText_lower(_ value: GradeText) -> RustBuffer {
+    return FfiConverterTypeGradeText.lower(value)
 }
 
 
@@ -23570,10 +23681,7 @@ public func FfiConverterTypeStudySummary_lift(_ buf: RustBuffer) throws -> Study
  */
 public struct SubjectGrades: Equatable, Hashable {
     public var subject: String
-    /**
-     * Gewichteter Durchschnitt auf zwei Stellen gerundet.
-     */
-    public var average: Double?
+    public var average: GradeText?
     /**
      * Neueste zuerst.
      */
@@ -23581,10 +23689,7 @@ public struct SubjectGrades: Equatable, Hashable {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(subject: String, 
-        /**
-         * Gewichteter Durchschnitt auf zwei Stellen gerundet.
-         */average: Double?, 
+    public init(subject: String, average: GradeText?, 
         /**
          * Neueste zuerst.
          */grades: [GradeInfo]) {
@@ -23610,14 +23715,14 @@ public struct FfiConverterTypeSubjectGrades: FfiConverterRustBuffer {
         return
             try SubjectGrades(
                 subject: FfiConverterString.read(from: &buf), 
-                average: FfiConverterOptionDouble.read(from: &buf), 
+                average: FfiConverterOptionTypeGradeText.read(from: &buf), 
                 grades: FfiConverterSequenceTypeGradeInfo.read(from: &buf)
         )
     }
 
     public static func write(_ value: SubjectGrades, into buf: inout [UInt8]) {
         FfiConverterString.write(value.subject, into: &buf)
-        FfiConverterOptionDouble.write(value.average, into: &buf)
+        FfiConverterOptionTypeGradeText.write(value.average, into: &buf)
         FfiConverterSequenceTypeGradeInfo.write(value.grades, into: &buf)
     }
 }
@@ -30718,6 +30823,30 @@ fileprivate struct FfiConverterOptionTypeFileData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeGradeText: FfiConverterRustBuffer {
+    typealias SwiftType = GradeText?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGradeText.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGradeText.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeGraphMap: FfiConverterRustBuffer {
     typealias SwiftType = GraphMap?
 
@@ -35834,17 +35963,6 @@ public func buildArticlePrompt(topic: String?, focus: String?, earlierTitles: [S
 })
 }
 /**
- * Farb-Stufe einer Note (1..=5).
- */
-public func gradeTier(grade: Double) -> UInt8  {
-    return try!  FfiConverterUInt8.lift(try! rustCall() {
-        uniffiCallStatus in
-    uniffi_impala_ffi_fn_func_grade_tier(
-        FfiConverterDouble.lower(grade),uniffiCallStatus
-    )
-})
-}
-/**
  * KI-Antwort für den Tagesartikel in Überschrift und Markdown-Text aufteilen.
  */
 public func parseArticleResponse(raw: String, fallbackTitle: String) -> ParsedArticle?  {
@@ -36453,9 +36571,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_build_article_prompt() != 29749) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_grade_tier() != 65423) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_parse_article_response() != 42954) {
@@ -37154,7 +37269,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_study_more() != 58147) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 13830) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 41690) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_grade() != 8148) {
@@ -37163,10 +37278,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session() != 8649) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_grades() != 5993) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject() != 3171) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_grade_overview() != 28700) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_home_article() != 30342) {

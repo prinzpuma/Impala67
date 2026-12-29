@@ -28,7 +28,6 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import uniffi.impala_ffi.GradeInfo
 import uniffi.impala_ffi.knownSubjects
 
 /** Lernen (settings-renderer.js `renderLearning`). Beta-Funktionen und Controller gibt es hier noch nicht. */
@@ -44,9 +43,9 @@ fun LearningSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
         value = runCatching { app.store.await() }.getOrNull()
     }
     val currentStore = store
-    val grades by produceState<List<GradeInfo>?>(null, currentStore) {
+    val gradesSummary by produceState<String?>(null, currentStore) {
         if (currentStore == null) return@produceState
-        currentStore.reads({ it.grades }) { it.grades() }.collect { value = it }
+        currentStore.reads({ it.grades }) { it.gradeOverview().summary }.collect { value = it }
     }
     val activeSubjects by produceState(emptyList<String>(), currentStore) {
         if (currentStore == null) return@produceState
@@ -68,7 +67,7 @@ fun LearningSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     SettingsGroup("Schulnoten") {
         SettingsLinkRow(
             title = "Schulnoten",
-            description = grades?.let { GradeFormat.summary(it) } ?: "Noten und gewichteter Schnitt",
+            description = gradesSummary ?: "Noten und gewichteter Schnitt",
             icon = R.drawable.ic_i_graduation,
             onClick = { if (currentStore != null) showGrades = true },
         )

@@ -900,8 +900,7 @@ export const STATE = (() => {
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),
 		gnFolderDirectCount: (folderId) => M.gnFolderDirectCount(String(folderId || "")),
-		allGrades: () => parse(M.allGrades()),
-		gradesBySubject: () => parse(M.gradesBySubject()),
+		gradeOverview: () => parse(M.gradeOverview()),
 		exportGradesMarkdown: (todayLabel = "") => M.exportGradesMarkdown(String(todayLabel)),
 		mergedChatSessions: (localRaw = [], now = "") => parse(M.mergedChatSessions(JSON.stringify(localRaw), String(now))),
 		// PERF: Je Seitenstand gemerkt; Lernzeit fragt bei jedem Render + alle 5 s (liest Unterseiten-Texte).

@@ -11,33 +11,15 @@ import { CORE } from "./rust-core.js";
 export const SCHULNOTEN = (() => {
 	const localDate = () => U.dayKey();
 
-	function allGrades() {
-		return STATE.allGrades();
-	}
-
-	function average(entries) {
-		const avg = CORE.gradesWeightedAverage(JSON.stringify(entries || []));
-		return avg != null ? Number(avg).toFixed(2) : null;
-	}
-
-	function subjects() {
-		const result = {};
-		for (const group of STATE.gradesBySubject()) {
-			result[group.subject] = group.grades;
-		}
-		return result;
-	}
-
 	async function addGrade({ subject, grade, weight, date, comment }) {
-		const value = Number(grade);
-		if (!subject || !Number.isFinite(value) || value < 1 || value > 6) {
-			throw new Error("Bitte Fach und eine Note von 1 bis 6 angeben.");
-		}
+		// Prüfung, Hinweistexte und Komma/Punkt im Kern, gleich für alle Versionen.
+		const input = JSON.parse(CORE.parseGradeInput(String(subject || ""), String(grade ?? ""), String(weight ?? "")));
+		if (input.error) throw new Error(input.error);
 		await STATE.dispatch("gradeAdd", {
 			id: U.uid(),
 			subject: String(subject).trim(),
-			grade: value,
-			weight: Math.max(0.25, Number(weight) || 1),
+			grade: input.grade,
+			weight: input.weight,
 			date: date || localDate(),
 			comment: String(comment || "").trim(),
 		});
@@ -52,18 +34,14 @@ export const SCHULNOTEN = (() => {
 	}
 
 	// Farbe der Note über die Klassen .grade-t1 … .grade-t5 (css/lernen.css)
-	function gradeClass(value) {
-		const tier = CORE.gradeTier(Number(value));
-		return "grade-t" + (tier >= 1 && tier <= 4 ? tier : 5);
-	}
+	const gradeClass = ({ tier }) => "grade-t" + tier;
 
 	function render(container) {
 		if (!container) return;
-		const groups = subjects();
-		const total = average(allGrades());
+		const { count, average, subjects } = STATE.gradeOverview();
 		let html = '<section class="noten-wrap">' +
 			'<header class="section-head"><h2>' + lead("graduation") + 'Schulnoten</h2>' +
-			(total ? '<span class="hint">Gesamtschnitt: <b>' + total + '</b></span>' : '<span class="hint">Noch keine Noten</span>') +
+			'<span class="hint">' + (average ? 'Gesamtschnitt: <b>' + average.text + '</b>' : count) + '</span>' +
 			'<button type="button" class="mini" data-noten-export="1">↓ Markdown</button></header>' +
 			'<form class="noten-form" id="notenForm">' +
 			'<input name="subject" placeholder="Fach" autocomplete="off" required>' +
@@ -73,15 +51,14 @@ export const SCHULNOTEN = (() => {
 			'<input name="comment" placeholder="Kommentar (optional)">' +
 			'<button class="mini" type="submit">＋ Eintragen</button></form>';
 
-		if (!Object.keys(groups).length) {
+		if (!subjects.length) {
 			html += '<p class="hint noten-empty">Trag die erste Note ein — der gewichtete Schnitt erscheint sofort.</p>';
 		} else {
-			for (const [subject, entries] of Object.entries(groups).sort(([a], [b]) => U.cmpDe(a, b))) {
-				const avg = average(entries);
-				html += '<article class="noten-subject"><header><b>' + U.esc(subject) + '</b><span class="' + gradeClass(avg) + '">Ø ' + avg + '</span></header>' +
+			for (const { subject, average: avg, grades } of subjects.sort((a, b) => U.cmpDe(a.subject, b.subject))) {
+				html += '<article class="noten-subject"><header><b>' + U.esc(subject) + '</b><span class="' + gradeClass(avg) + '">Ø ' + avg.text + '</span></header>' +
 					'<table class="noten-table"><thead><tr><th>Note</th><th>Gew.</th><th>Datum</th><th>Kommentar</th><th></th></tr></thead><tbody>';
-				for (const entry of entries) {
-					html += '<tr><td class="' + gradeClass(entry.grade) + '"><b>' + entry.grade + '</b></td><td>' + entry.weight + '</td><td>' + U.esc(entry.date) + '</td><td>' + U.esc(entry.comment || '') + '</td>' +
+				for (const entry of grades) {
+					html += '<tr><td class="' + gradeClass(entry.grade) + '"><b>' + entry.grade.text + '</b></td><td>' + entry.weight + '</td><td>' + U.esc(entry.date) + '</td><td>' + U.esc(entry.comment || '') + '</td>' +
 						'<td><button type="button" class="mini danger" data-noten-delete="' + entry.id + '" title="Note löschen">' + icon("trash") + '</button></td></tr>';
 				}
 				html += '</tbody></table></article>';

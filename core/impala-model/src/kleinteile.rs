@@ -118,6 +118,101 @@ pub fn grades_by_subject(state: &State) -> Vec<SubjectGrades> {
     out
 }
 
+/// Notenübersicht, fertig beschriftet für alle Versionen (deutsches Komma).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GradeOverview {
+    /// „Noch keine Noten“, „1 Note“, „5 Noten“.
+    pub count: String,
+    /// Kurzfassung für die Einstellungen: „5 Noten · Ø 1,75“.
+    pub summary: String,
+    /// Gesamtschnitt; fehlt ohne Noten.
+    pub average: Option<GradeText>,
+    pub subjects: Vec<SubjectView>,
+}
+
+/// Notenwert zum Anzeigen und seine Farb-Stufe ([`grade_tier`]).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GradeText {
+    pub text: String,
+    pub tier: u8,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct SubjectView {
+    pub subject: String,
+    pub average: Option<GradeText>,
+    /// Neueste zuerst.
+    pub grades: Vec<GradeView>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct GradeView {
+    pub id: String,
+    pub grade: GradeText,
+    /// „1×“, „1,5×“.
+    pub weight: String,
+    pub date: String,
+    pub comment: String,
+}
+
+/// Schnitt mit zwei Stellen; die Farbe folgt dem angezeigten Wert.
+fn average_text(value: f64) -> GradeText {
+    GradeText { text: fmt_de(value, 2), tier: grade_tier((value * 100.0).round() / 100.0) }
+}
+
+/// Einzelnote: „1,7“, „2,0“, aber „1,75“.
+fn single_text(value: f64) -> GradeText {
+    let text = fmt_de(value, 2);
+    GradeText { text: text.strip_suffix('0').unwrap_or(&text).to_owned(), tier: grade_tier(value) }
+}
+
+pub fn grade_overview(state: &State) -> GradeOverview {
+    let list = all_grades(state);
+    let average = weighted_average(&list).map(average_text);
+    let count = match list.len() {
+        0 => "Noch keine Noten".to_owned(),
+        1 => "1 Note".to_owned(),
+        n => format!("{n} Noten"),
+    };
+    let summary = average.as_ref().map_or_else(|| count.clone(), |a| format!("{count} · Ø {}", a.text));
+    let subjects = grades_by_subject(state)
+        .into_iter()
+        .map(|s| SubjectView {
+            subject: s.subject,
+            average: s.average.map(average_text),
+            grades: s
+                .grades
+                .into_iter()
+                .map(|g| GradeView {
+                    grade: single_text(g.grade),
+                    weight: weight_label(g.weight),
+                    id: g.id,
+                    date: g.date,
+                    comment: g.comment,
+                })
+                .collect(),
+        })
+        .collect();
+    GradeOverview { count, summary, average, subjects }
+}
+
+/// Formulareingaben als Zahlen (Note, Gewicht), Komma oder Punkt. Leeres Gewicht zählt 1, mindestens 0,25.
+/// `Err`: Hinweis für den Nutzer.
+pub fn parse_grade_input(subject: &str, grade: &str, weight: &str) -> Result<(f64, f64), &'static str> {
+    let number = |s: &str| s.trim().replace(',', ".").parse::<f64>().ok().filter(|n| n.is_finite());
+    if subject.trim().is_empty() {
+        return Err("Bitte Fach und eine Note von 1 bis 6 angeben.");
+    }
+    let grade =
+        number(grade).filter(|n| (1.0..=6.0).contains(n)).ok_or("Bitte eine Note zwischen 1,0 und 6,0 angeben.")?;
+    if weight.trim().is_empty() {
+        return Ok((grade, 1.0));
+    }
+    let weight = number(weight).filter(|n| *n > 0.0).ok_or("Bitte ein gültiges Gewicht größer als 0 angeben.")?;
+    Ok((grade, weight.max(0.25)))
+}
+
 fn fmt_de(n: f64, digits: usize) -> String {
     format!("{n:.digits$}").replace('.', ",")
 }
@@ -425,7 +520,9 @@ pub fn build_article_prompt(
         prompt.push_str("Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n");
     }
     if !earlier.is_empty() {
-        prompt.push_str(&format!("Frühere Artikel hießen {earlier} — wähle einen anderen Schwerpunkt oder Blickwinkel.\n"));
+        prompt.push_str(&format!(
+            "Frühere Artikel hießen {earlier} — wähle einen anderen Schwerpunkt oder Blickwinkel.\n"
+        ));
     }
     prompt.push_str(
         "Format: Erste Zeile „# Überschrift“ — sie nennt das konkrete Thema (z. B. „Wechselstrom mit komplexen Zeigern“), nicht nur das Fach. \
@@ -568,6 +665,33 @@ mod tests {
     use super::*;
 
     #[test]
+    fn noten_uebersicht_und_eingaben() {
+        let mut state = State::default();
+        assert_eq!(grade_overview(&state).summary, "Noch keine Noten");
+        for (id, subject, grade, weight) in
+            [("a", "Mathe", 1.75, 1.5), ("b", "Mathe", 3.0, 1.0), ("c", "Bio", 2.0, 1.0)]
+        {
+            let g = serde_json::json!({ "id": id, "subject": subject, "grade": grade, "weight": weight, "date": "2026-12-01" });
+            state.grades.insert(id.into(), serde_json::from_value(g).unwrap());
+        }
+        let o = grade_overview(&state);
+        assert_eq!((o.count.as_str(), o.summary.as_str()), ("3 Noten", "3 Noten · Ø 2,18"));
+        assert_eq!(o.subjects[0].subject, "Bio");
+        let mathe = &o.subjects[1];
+        assert_eq!(mathe.average, Some(GradeText { text: "2,25".into(), tier: 2 }));
+        let shown: Vec<_> = mathe.grades.iter().map(|g| (g.grade.text.as_str(), g.weight.as_str())).collect();
+        assert!(shown.contains(&("1,75", "1,5×")) && shown.contains(&("3,0", "1×")));
+
+        assert_eq!(parse_grade_input("Mathe", " 1,7 ", ""), Ok((1.7, 1.0)));
+        assert_eq!(parse_grade_input("Mathe", "2.5", "0,1"), Ok((2.5, 0.25)));
+        for (subject, grade, weight) in
+            [(" ", "2", "1"), ("Bio", "7", "1"), ("Bio", "", "1"), ("Bio", "nan", ""), ("Bio", "2", "0")]
+        {
+            assert!(parse_grade_input(subject, grade, weight).is_err());
+        }
+    }
+
+    #[test]
     fn build_prompt_with_notes_and_earlier_cap() {
         let earlier: Vec<String> = (1..=7).map(|i| format!("Titel {i}")).collect();
         let notes = vec![
@@ -578,7 +702,9 @@ mod tests {
 
         assert_eq!(built.system, ARTICLE_SYSTEM_PROMPT);
         assert_eq!(built.topics, vec!["Physik", "Elektrotechnik"]);
-        assert!(built.prompt.starts_with("Schreibe einen kurzen Artikel (250–400 Wörter) über: Physik – Elektrotechnik.\n"));
+        assert!(
+            built.prompt.starts_with("Schreibe einen kurzen Artikel (250–400 Wörter) über: Physik – Elektrotechnik.\n")
+        );
         assert!(built.prompt.contains("Grundlage sind meine Notizen unten:"));
         assert!(built.prompt.contains("Frühere Artikel hießen „Titel 1“, „Titel 2“, „Titel 3“, „Titel 4“, „Titel 5“ — wähle einen anderen Schwerpunkt oder Blickwinkel.\n"));
         assert!(!built.prompt.contains("Titel 6"));
@@ -591,7 +717,9 @@ mod tests {
         let built = build_article_prompt(Some("Mathe"), Some("Mathe"), "Sonstiges", &[], &[]);
         assert_eq!(built.topics, vec!["Mathe"]);
         assert!(built.prompt.starts_with("Schreibe einen kurzen Artikel (250–400 Wörter) über: Mathe.\n"));
-        assert!(built.prompt.contains("Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n"));
+        assert!(
+            built.prompt.contains("Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n")
+        );
         assert!(!built.prompt.contains("Frühere Artikel hießen"));
 
         let default_and_focus = build_article_prompt(Some("Sonstiges"), Some("Bio"), "Sonstiges", &[], &[]);
@@ -613,7 +741,8 @@ mod tests {
 
     #[test]
     fn parse_response_cases() {
-        let with_heading = parse_article_response("  \n# Wechselstrom mit Zeigern\r\n\r\nAbsatz 1.\nAbsatz 2.  ", "Fallback").unwrap();
+        let with_heading =
+            parse_article_response("  \n# Wechselstrom mit Zeigern\r\n\r\nAbsatz 1.\nAbsatz 2.  ", "Fallback").unwrap();
         assert_eq!(with_heading.title, "Wechselstrom mit Zeigern");
         assert_eq!(with_heading.body, "Absatz 1.\nAbsatz 2.");
 
@@ -641,4 +770,3 @@ mod tests {
         assert!(parse_article_response(" \t\r\n ", "Fallback").is_none());
     }
 }
-

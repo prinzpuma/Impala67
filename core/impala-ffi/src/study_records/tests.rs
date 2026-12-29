@@ -3,28 +3,28 @@ use super::*;
 #[test]
 fn noten() {
     let core = ImpalaCore::open_in_memory().unwrap();
-    let a = core.add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into())).unwrap();
-    core.add_grade("Mathe".into(), 3.0, None, "2026-06-01".into(), None).unwrap();
-    core.add_grade("Bio".into(), 1.0, Some(0.0), "2026-06-02".into(), None).unwrap();
-    assert!(core.add_grade("".into(), 2.0, None, "2026-06-02".into(), None).is_err());
-    assert!(core.add_grade("Mathe".into(), 7.0, None, "2026-06-02".into(), None).is_err());
-    assert!(core.add_grade("Mathe".into(), f64::NAN, None, "2026-06-02".into(), None).is_err());
+    let add = |subject: &str, grade: &str, weight: &str, date: &str, comment: &str| {
+        core.add_grade(subject.into(), grade.into(), weight.into(), date.into(), comment.into())
+    };
+    let a = add(" Mathe ", "2,0", "2", "2026-05-01", " Klausur ").unwrap();
+    add("Mathe", "3", "", "2026-06-01", "").unwrap();
+    add("Bio", "1.0", "1", "2026-06-02", "").unwrap();
+    assert!(add("", "2", "", "2026-06-02", "").is_err());
+    assert!(add("Mathe", "7", "", "2026-06-02", "").is_err());
     // Ohne Datum gäbe es nachts den UTC-Vortag: das Datum kommt deshalb immer von der App.
-    assert!(core.add_grade("Mathe".into(), 2.0, None, " ".into(), None).is_err());
+    assert!(add("Mathe", "2", "", " ", "").is_err());
 
-    let by = core.grades_by_subject();
+    let by = core.grade_overview().subjects;
     assert_eq!(by.iter().map(|s| s.subject.as_str()).collect::<Vec<_>>(), ["Bio", "Mathe"]);
     let mathe = &by[1];
-    assert_eq!(mathe.average, Some(2.33)); // (2*2 + 3*1) / 3
+    assert_eq!(mathe.average, Some(GradeText { text: "2,33".into(), tier: 2 })); // (2*2 + 3*1) / 3
     assert_eq!(mathe.grades[0].date, "2026-06-01");
-    assert_eq!((mathe.grades[1].weight, mathe.grades[1].comment.as_str()), (2.0, "Klausur"));
-    assert_eq!(by[0].grades[0].weight, 1.0);
-    assert_eq!(by[0].grades[0].date, "2026-06-02");
+    assert_eq!((mathe.grades[1].weight.as_str(), mathe.grades[1].comment.as_str()), ("2×", "Klausur"));
+    assert_eq!(by[0].grades[0].weight, "1×");
 
     core.delete_grade(a).unwrap();
-    assert_eq!(core.grades().len(), 2);
+    assert_eq!(core.grade_overview().summary, "2 Noten · Ø 2,00");
     assert!(core.delete_grade("x".into()).is_err());
-    assert_eq!(core.grades_by_subject()[1].average, Some(3.0));
 }
 
 fn input(id: Option<String>, secs: u64) -> LearningSessionInput {
@@ -175,8 +175,18 @@ fn lernzeit_auswertung() {
 fn tagesartikel_prompt_und_parser() {
     use super::extras::{ArticleNoteItem, build_article_prompt, parse_article_response};
     let notes = vec![
-        ArticleNoteItem { id: "p1".into(), title: "Zeigerdiagramm".into(), text: "Komplexe Amplitude.".into(), archived: false },
-        ArticleNoteItem { id: "p2".into(), title: "Alte Mitschrift".into(), text: "Grundlagen.".into(), archived: true },
+        ArticleNoteItem {
+            id: "p1".into(),
+            title: "Zeigerdiagramm".into(),
+            text: "Komplexe Amplitude.".into(),
+            archived: false,
+        },
+        ArticleNoteItem {
+            id: "p2".into(),
+            title: "Alte Mitschrift".into(),
+            text: "Grundlagen.".into(),
+            archived: true,
+        },
     ];
     let built = build_article_prompt(
         Some("Elektrotechnik".into()),

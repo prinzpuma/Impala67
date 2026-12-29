@@ -21,35 +21,59 @@ pub use learning_time::*;
 // ---------------------------------------------------------------------------
 // Schulnoten
 
+/// Notenwert zum Anzeigen (deutsches Komma) und seine Farb-Stufe 1…5.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct GradeText {
+    pub text: String,
+    pub tier: u8,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct GradeInfo {
     pub id: String,
-    pub subject: String,
-    /// 1,0 (beste) bis 6,0.
-    pub grade: f64,
-    /// Gewichtung, mindestens 0,25.
-    pub weight: f64,
+    pub grade: GradeText,
+    /// „1×“, „1,5×“.
+    pub weight: String,
     /// Datum `JJJJ-MM-TT`.
     pub date: String,
     pub comment: String,
-    pub created: String,
 }
 
 /// Noten eines Fachs mit gewichtetem Durchschnitt.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct SubjectGrades {
     pub subject: String,
-    /// Gewichteter Durchschnitt auf zwei Stellen gerundet.
-    pub average: Option<f64>,
+    pub average: Option<GradeText>,
     /// Neueste zuerst.
     pub grades: Vec<GradeInfo>,
 }
 
-// Regeln (gültige Noten, Fach „Allgemein“, Datum aus Anlagezeit, Reihenfolge, Schnitt) wie in der
-// PWA aus `impala_model::kleinteile`; hier nur die Übersetzung in UniFFI-Typen.
-fn grade_info(g: kleinteile::GradeInfo) -> GradeInfo {
-    let kleinteile::GradeInfo { id, subject, grade, weight, date, comment, created } = g;
-    GradeInfo { id, subject, grade, weight, date, comment, created }
+/// Notenübersicht, fertig beschriftet (Regeln: `impala_model::kleinteile`).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct GradeOverview {
+    /// „Noch keine Noten“, „1 Note“, „5 Noten“.
+    pub count: String,
+    /// Kurzfassung: „5 Noten · Ø 1,75“.
+    pub summary: String,
+    pub average: Option<GradeText>,
+    /// Fächer alphabetisch.
+    pub subjects: Vec<SubjectGrades>,
+}
+
+fn grade_text(g: kleinteile::GradeText) -> GradeText {
+    GradeText { text: g.text, tier: g.tier }
+}
+
+fn subject_grades(s: kleinteile::SubjectView) -> SubjectGrades {
+    let grade_info = |g: kleinteile::GradeView| {
+        let kleinteile::GradeView { id, grade, weight, date, comment } = g;
+        GradeInfo { id, grade: grade_text(grade), weight, date, comment }
+    };
+    SubjectGrades {
+        subject: s.subject,
+        average: s.average.map(grade_text),
+        grades: s.grades.into_iter().map(grade_info).collect(),
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -101,35 +125,32 @@ fn article_info(a: &HomeArticle) -> HomeArticleInfo {
 
 #[uniffi::export]
 impl ImpalaCore {
-    /// Alle Noten (ohne gelöschte), neueste zuerst.
-    pub fn grades(&self) -> Vec<GradeInfo> {
-        kleinteile::all_grades(self.read().model.state()).into_iter().map(grade_info).collect()
+    /// Noten je Fach mit Schnitt, Farbe und Beschriftung.
+    pub fn grade_overview(&self) -> GradeOverview {
+        let o = kleinteile::grade_overview(self.read().model.state());
+        GradeOverview {
+            count: o.count,
+            summary: o.summary,
+            average: o.average.map(grade_text),
+            subjects: o.subjects.into_iter().map(subject_grades).collect(),
+        }
     }
 
-    /// Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
-    pub fn grades_by_subject(&self) -> Vec<SubjectGrades> {
-        let round = |a: f64| (a * 100.0).round() / 100.0;
-        kleinteile::grades_by_subject(self.read().model.state())
-            .into_iter()
-            .map(|s| SubjectGrades {
-                subject: s.subject,
-                average: s.average.map(round),
-                grades: s.grades.into_iter().map(grade_info).collect(),
-            })
-            .collect()
-    }
-
-    /// Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-    /// als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
+    /// Note eintragen; liefert ihre ID. `grade` und `weight` wie getippt (Komma oder Punkt, leeres Gewicht = 1);
+    /// passt etwas nicht, steht der Hinweis für den Nutzer im Fehler. `date` als `JJJJ-MM-TT` im Ortskalender
+    /// der App (wie die PWA; der Kern kennt nur den UTC-Tag).
     pub fn add_grade(
         &self,
         subject: String,
-        grade: f64,
-        weight: Option<f64>,
+        grade: String,
+        weight: String,
         date: String,
-        comment: Option<String>,
+        comment: String,
     ) -> Result<String, CoreError> {
+        let (grade, weight) = kleinteile::parse_grade_input(&subject, &grade, &weight)
+            .map_err(|reason| CoreError::Invalid { reason: reason.into() })?;
         let id = uuid::Uuid::new_v4().to_string();
+        let (weight, comment) = (Some(weight), Some(comment));
         self.run_command(RecordCommand::GradeAdd { id: id.clone(), subject, grade, weight, date, comment })?;
         Ok(id)
     }

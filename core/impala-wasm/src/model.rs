@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use impala_model::command::PageSave;
 use impala_model::command::{self, Command, DeckCommand, Rule, clean_deck_name};
 use impala_model::conflict::{self, Conflict, ConflictKind, ImportContext, PageInfo, Resolution, ResolveError, Row};
 use impala_model::learning_totals::DayTotals;
@@ -15,7 +16,6 @@ use impala_model::search::NoteSearch;
 use impala_model::study::StudyOptions;
 use impala_model::tree::deck_in_tree;
 use impala_model::types::Page;
-use impala_model::command::PageSave;
 use impala_model::{CheckpointSave, LogEvent, Merge3, Model, merge3, touched};
 use impala_sort::SortExt;
 use impala_srs::Timestamp;
@@ -1406,14 +1406,10 @@ pub fn folder_tone_js(key: &str) -> String {
 
 #[wasm_bindgen]
 impl ModelCore {
-    #[wasm_bindgen(js_name = allGrades)]
-    pub fn all_grades_js(&self) -> String {
-        text(&impala_model::kleinteile::all_grades(self.m.state()))
-    }
-
-    #[wasm_bindgen(js_name = gradesBySubject)]
-    pub fn grades_by_subject_js(&self) -> String {
-        text(&impala_model::kleinteile::grades_by_subject(self.m.state()))
+    /// Notenübersicht, fertig beschriftet: `{ count, summary, average, subjects }`.
+    #[wasm_bindgen(js_name = gradeOverview)]
+    pub fn grade_overview_js(&self) -> String {
+        text(&impala_model::kleinteile::grade_overview(self.m.state()))
     }
 
     #[wasm_bindgen(js_name = exportGradesMarkdown)]
@@ -1428,15 +1424,13 @@ impl ModelCore {
     }
 }
 
-#[wasm_bindgen(js_name = gradeTier)]
-pub fn grade_tier_js(grade: f64) -> u8 {
-    impala_model::kleinteile::grade_tier(grade)
-}
-
-#[wasm_bindgen(js_name = gradesWeightedAverage)]
-pub fn grades_weighted_average_js(list_json: &str) -> Result<Option<f64>, JsError> {
-    let list: Vec<impala_model::kleinteile::GradeInfo> = parse(list_json)?;
-    Ok(impala_model::kleinteile::weighted_average(&list))
+/// Formulareingaben einer Note prüfen: `{ grade, weight }` oder `{ error }`.
+#[wasm_bindgen(js_name = parseGradeInput)]
+pub fn parse_grade_input_js(subject: &str, grade: &str, weight: &str) -> String {
+    text(&match impala_model::kleinteile::parse_grade_input(subject, grade, weight) {
+        Ok((grade, weight)) => json!({ "grade": grade, "weight": weight }),
+        Err(error) => json!({ "error": error }),
+    })
 }
 
 #[wasm_bindgen(js_name = pickArticleTopic)]
