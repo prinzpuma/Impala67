@@ -72,7 +72,7 @@ export async function handlePageClick(t, e) {
 			const plan = STATE.duplicatePagePlan(tpl.id, p.parentId, p.wsId || S.currentWorkspaceId, U.uid);
 			const id = plan.id;
 			const events = plan.events.filter(([, payload]) => payload.id === id || payload.pageId === id);
-			events[0][1].title = tpl.title;
+			Object.assign(events[0][1], { title: tpl.title, parentId: p.parentId || null });
 			await STATE.dispatchMany(events);
 			openPage(id, p.newTab ? { newTab: true } : undefined);
 		}

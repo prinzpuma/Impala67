@@ -316,7 +316,7 @@ export function rowHtml(pg, depth, wsId, openTabs, keyPrefix = "pg:") {
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">${icon("plus")}</button>` +
 		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">${icon("x")}</button>` : "") +
 		(S.pageMenuOpenId === pg.id && mine ? pageMenuHtml(pg) : "") +
-		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs, keyPrefix)).join("") : "");
+		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs, keyPrefix === "pg:" ? keyPrefix : keyPrefix + pg.id + "/")).join("") : "");
 }
 
 // Geteilte Menüpunkte für Seiten-⋯ (Sidebar) und Topbar-⋯ — Daten für UI.menu (ui.js).

@@ -67,12 +67,16 @@ export const SCHULNOTEN = (() => {
 		// Neuzeichnen im Hintergrund (Sync, Lernzeit) darf eine halb getippte Note nicht löschen.
 		const old = container.querySelector("#notenForm");
 		const typed = old && !old.dataset.sent ? [...old.elements].map((el) => el.value) : [];
+		const caret = document.activeElement?.selectionStart; // null bei Zahl und Datum
 		const focused = typed.length ? [...old.elements].indexOf(document.activeElement) : -1;
 		container.innerHTML = html + '</section>';
 
 		const form = container.querySelector("#notenForm");
 		typed.forEach((value, i) => { if (form.elements[i].name) form.elements[i].value = value; });
-		if (focused >= 0) form.elements[focused].focus();
+		if (focused >= 0) {
+			form.elements[focused].focus();
+			if (caret != null) form.elements[focused].setSelectionRange(caret, caret);
+		}
 		form.addEventListener("submit", async (event) => {
 			event.preventDefault();
 			const data = new FormData(form);
