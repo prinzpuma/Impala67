@@ -97,6 +97,25 @@ fn rueckgaengig_loescht_keine_fremden_unterstapel() {
     assert!(!state.decks.keys().any(|d| d.starts_with("Physik")), "leere neue Stapel verschwinden");
 }
 
+/// Ein von der KI angelegtes Heft, in das inzwischen geschrieben wurde, löscht „Rückgängig“ nicht.
+#[test]
+fn rueckgaengig_loescht_kein_beschriebenes_heft() {
+    let mut h = Mem::default();
+    let create = json!({ "operations": [{ "op": "page.create", "title": "Blatt 5", "heft": true }] });
+    let (_, set) = run(&mut h, &ctx(), "change", &create).unwrap();
+    let set = set.unwrap();
+    let id = h.m.state().find_page("Blatt 5", true).unwrap().id().to_owned();
+    let page = h.m.state().hefte.get(&id).unwrap().pages[0].id.clone();
+    let stroke = json!({ "t": "s+", "p": page, "o": { "id": "s1", "pts": [[1, 2, 0.5], [9, 9, 0.5]] } });
+    h.dispatch("heftOps", json!({ "pageId": id, "ops": [stroke] })).unwrap();
+    assert!(undo(&mut h, &set).unwrap_err().contains("erneut geändert"));
+    assert_eq!(h.m.state().hefte.get(&id).unwrap().pages[0].strokes.len(), 1);
+    // Wieder leer: Dann geht es.
+    h.dispatch("heftOps", json!({ "pageId": id, "ops": [{ "t": "s-", "p": page, "ids": ["s1"] }] })).unwrap();
+    undo(&mut h, &set).unwrap();
+    assert!(!h.m.state().pages.contains_key(&id));
+}
+
 /// `page.append` auf ein Heft schreibt ein Textfeld: Auch das nimmt eine gescheiterte Aktion zurück.
 #[test]
 fn gescheiterte_aktion_nimmt_hefttext_zurueck() {

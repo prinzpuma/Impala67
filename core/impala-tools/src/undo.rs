@@ -193,8 +193,16 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             } else {
                 (now_of(host.model(), key, &id), after)
             };
+            // Ein neu angelegtes Heft, in das seither geschrieben wurde: Den Strichen sieht man es an der Seite nicht
+            // an, und `pageDelete` nähme sie endgültig mit.
+            let written = key == "pages"
+                && x.get("before").is_none_or(Value::is_null)
+                && now.get("updated") != after.get("updated")
+                && host.model().state().hefte.get(&id).is_some_and(|d| {
+                    d.pages.iter().any(|p| !(p.strokes.is_empty() && p.images.is_empty() && p.texts.is_empty()))
+                });
             let (now, after) = if key == "heftDocs" { (now, after) } else { (settled(&now), settled(&after)) };
-            if now != after {
+            if now != after || written {
                 return fail(
                     "Die betroffenen Daten wurden nach der KI-Aktion erneut geändert. Mache zuerst spätere Änderungen rückgängig.",
                 );
