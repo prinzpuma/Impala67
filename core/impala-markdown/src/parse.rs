@@ -49,6 +49,8 @@ struct Color<'a> {
 }
 
 fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
+    // Kopie nur, wenn hinter einem Block-Ende in derselben Zeile noch Text steht ([`put_back`]).
+    let mut lines = Cow::Borrowed(lines);
     let mut out = Vec::new();
     let mut pending: Option<Color> = None;
     let mut i = 0;
@@ -84,9 +86,14 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
                 l => l,
             };
             let start = i + 1;
-            let end = fence_end(lines, i).unwrap_or(lines.len());
+            let end = fence_end(&lines, i).unwrap_or(lines.len());
             let text = lines[start..end].join("\n");
             i = end + 1;
+            // Ein einzelnes Wort hinter dem Zaun ist eine Sprachangabe (nächster Zaun in alten Daten), kein Text.
+            let rest = lines.get(end).map_or("", |closing| trim(closing.trim_start_matches('`')));
+            if rest.contains(is_ws) {
+                put_back(&mut lines, i, rest);
+            }
             push(BlockKind::Code { language: language.to_owned(), text }, cx.uid(), &mut pending);
             continue;
         }
@@ -94,9 +101,11 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
         // Formel: /^(\$\$|\\\[)(.*)$/ auf der getrimmten Zeile
         if let Some((end_token, first)) = math_start(trimmed) {
             let mut buf = Vec::new();
+            let mut rest = "";
             i += 1;
             if let Some(end) = first.find(end_token) {
                 buf.push(&first[..end]);
+                rest = trim(&first[end + end_token.len()..]);
             } else {
                 buf.push(first);
                 while i < lines.len() {
@@ -104,12 +113,19 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
                     i += 1;
                     if let Some(end) = l.find(end_token) {
                         buf.push(&l[..end]);
+                        rest = trim(&l[end + end_token.len()..]);
                         break;
                     }
                     buf.push(l);
                 }
             }
-            let text = trim(&buf.join("\n")).to_owned();
+            let mut text = trim(&buf.join("\n")).to_owned();
+            // Satzzeichen hinter der Formel („$$x^2$$.“) gehören zu ihr, alles andere ist Text darunter.
+            if rest.chars().all(|c| matches!(c, '.' | ',' | ';' | ':' | '!' | '?')) {
+                text.push_str(rest);
+            } else {
+                put_back(&mut lines, i, rest);
+            }
             push(BlockKind::Math { text }, cx.uid(), &mut pending);
             continue;
         }
@@ -137,7 +153,7 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
             while i < lines.len() && depth > 0 {
                 let l = lines[i];
                 // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
-                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                if let Some(end) = fence_end(&lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
                     buf.extend_from_slice(&lines[i..=end]);
                     i = end + 1;
                     continue;
@@ -174,36 +190,44 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
         // Aufklappbereich <details> (verschachtelt)
         if prefix_word(trimmed, "<details", true).is_some() {
             let open = has_word_ci(line, "open");
-            let mut summary = summary_in(line).unwrap_or("");
+            // Alles in einer Zeile: `<details><summary>Titel</summary>Inhalt</details>`
+            let mut summary = summary_in(line).map(|(title, _)| title);
+            let rest = summary_in(line).or_else(|| line.split_once('>')).map_or("", |(_, rest)| rest);
             let mut depth = 1;
             let mut buf: Vec<&str> = Vec::new();
             i += 1;
+            put_back_details(&mut lines, i, rest);
             while i < lines.len() && depth > 0 {
-                let l = lines[i];
+                let mut l = lines[i];
                 // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
-                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                if let Some(end) = fence_end(&lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
                     buf.extend_from_slice(&lines[i..=end]);
                     i = end + 1;
                     continue;
                 }
-                let t = trim(l);
+                let mut t = trim(l);
                 if prefix_word(t, "<details", true).is_some() {
                     depth += 1;
+                } else if let Some(end) = closing_at_end(&lines, i) {
+                    t = &t[..end];
+                    l = t;
+                    lines.to_mut().insert(i + 1, "</details>");
                 }
-                if strip_prefix_ci(t, "</details>", true).is_some() {
+                if let Some(rest) = strip_prefix_ci(t, "</details>", true) {
                     depth -= 1;
                     if depth == 0 {
                         i += 1;
+                        put_back(&mut lines, i, rest);
                         break;
                     }
                 }
-                if depth == 1 {
-                    // /^\s*<summary>([\s\S]*?)<\/summary>/i
-                    if let Some(s) = strip_prefix_ci(trim_start(l), "<summary>", true).and(summary_in(trim_start(l))) {
-                        summary = s;
-                        i += 1;
-                        continue;
-                    }
+                // /^\s*<summary>([\s\S]*?)<\/summary>/i – nur der erste, ein weiterer ist Text.
+                let titled = depth == 1 && summary.is_none() && strip_prefix_ci(t, "<summary>", true).is_some();
+                if let Some((title, rest)) = summary_in(l).filter(|_| titled) {
+                    summary = Some(title);
+                    i += 1;
+                    put_back_details(&mut lines, i, rest);
+                    continue;
                 }
                 buf.push(l);
                 i += 1;
@@ -212,7 +236,7 @@ fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
             if children.is_empty() {
                 children.push(empty_paragraph(cx));
             }
-            let summary = summary.to_owned();
+            let summary = summary.unwrap_or("").to_owned();
             push(BlockKind::Toggle { summary, open, children }, cx.uid(), &mut pending);
             continue;
         }
@@ -670,11 +694,47 @@ fn has_word_ci(line: &str, word: &str) -> bool {
     false
 }
 
-/// /<summary>([\s\S]*?)<\/summary>/i
-fn summary_in(line: &str) -> Option<&str> {
+/// /<summary>([\s\S]*?)<\/summary>(.*)/i → (Titel, Rest der Zeile)
+fn summary_in(line: &str) -> Option<(&str, &str)> {
     let start = find_ci(line, "<summary>", 0)? + "<summary>".len();
     let end = find_ci(line, "</summary>", start)?;
-    Some(&line[start..end])
+    Some((&line[start..end], &line[end + "</summary>".len()..]))
+}
+
+/// Text, der hinter dem Ende eines Blocks in derselben Zeile steht (KI-Antworten, Importe), als eigene
+/// Zeile `at` weiterlesen: Er ginge sonst beim nächsten Speichern verloren. Bloße Satzzeichen
+/// (```` ``` ````, `$$`, `|---|`) sind kein Text und rissen nur den Rest der Seite in einen Block.
+fn put_back<'a>(lines: &mut Cow<[&'a str]>, at: usize, rest: &'a str) {
+    let rest = trim(rest);
+    if !rest.bytes().all(|b| b.is_ascii_punctuation() || b == b' ') {
+        lines.to_mut().insert(at, rest);
+    }
+}
+
+/// [`put_back`] hinter dem Kopf eines Aufklappbereichs; `</details>` steht danach je am Zeilenanfang.
+fn put_back_details<'a>(lines: &mut Cow<[&'a str]>, at: usize, mut rest: &'a str) {
+    let mut at = at;
+    while let Some(end) = find_ci(rest, "</details>", 1) {
+        let before = lines.len();
+        put_back(lines, at, &rest[..end]);
+        at += lines.len() - before;
+        rest = &rest[end..];
+    }
+    put_back(lines, at, rest);
+}
+
+/// „letzter Satz</details>“ in Zeile `at`: Stelle des `</details>` in der getrimmten Zeile. Schließt nur, wenn
+/// vor dem nächsten `<details>` kein eigenes `</details>` mehr kommt; sonst gehört es zum Text.
+fn closing_at_end(lines: &[&str], at: usize) -> Option<usize> {
+    let line = trim(lines[at]);
+    let end = line.len().checked_sub("</details>".len())?;
+    if end == 0 || !line.get(end..)?.eq_ignore_ascii_case("</details>") {
+        return None;
+    }
+    let tag = lines[at + 1..].iter().map(|l| trim(l)).find(|l| {
+        prefix_word(l, "<details", true).is_some() || strip_prefix_ci(l, "</details>", true).is_some()
+    });
+    tag.is_none_or(|l| !l.starts_with("</")).then_some(end)
 }
 
 /// Beginnt mit dieser Zeile ein neuer Block (Absatzende)? Wie die JS-Regex im Absatz-Zweig:
