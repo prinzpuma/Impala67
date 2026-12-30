@@ -344,7 +344,7 @@ function contextChipHtml() {
 		: info && info.sent < info.total
 			? "Seitenkontext · Anfang mitgesendet (" + k(info.sent) + " von " + k(info.total) + " Zeichen) — Rest auf Nachfrage"
 			: "Seitenkontext · wird mitgesendet";
-	return `<span class="chip-ico">${icon(isHeft ? "notebook" : "file")}</span><span class="chip-body"><b>${esc(title)}</b><small>${esc(meta)}</small></span><button class="chip-x" data-removecontext="1" title="Seitenkontext entfernen">✕</button>`;
+	return `<span class="chip-ico">${icon(isHeft ? "notebook" : "file")}</span><span class="chip-body"><b>${esc(title)}</b><small>${esc(meta)}</small></span><button type="button" class="chip-x" data-removecontext="1" title="Seitenkontext entfernen">✕</button>`;
 }
 
 function renderSideContextChip() {
@@ -581,7 +581,7 @@ function renderPendingChip(type) {
 	if (S.pendingAttachmentTarget === type) {
 		// EIN Markup für alle Anhang-Arten (Bild/Text/PDF): Icon · Titel · Meta · ✕
 		const att = (ico, name, meta, btnAttr) =>
-			`<span class="chip-ico">${ico}</span><span class="chip-body"><b>${esc(name)}</b><small>${esc(meta)}</small></span><button class="chip-x" ${btnAttr} title="Anhang entfernen">✕</button>`;
+			`<span class="chip-ico">${ico}</span><span class="chip-body"><b>${esc(name)}</b><small>${esc(meta)}</small></span><button type="button" class="chip-x" ${btnAttr} title="Anhang entfernen">✕</button>`;
 		if (S.pendingImage) html = att(`<img src="${S.pendingImage}" alt="">`, "Bild", "wird mitgesendet", 'data-removeattachment="1"');
 		else if (S.pendingTextFile) html = att(icon("file"), S.pendingTextFile.name, S.pendingTextFile.size + " Zeichen · wird als Datei angehängt", 'id="btnRemoveTextFile"');
 		else if (S.pendingPdf) html = att(icon("file"), S.pendingPdf.name, (S.pendingPdf.pages || "?") + " Seiten · wird als PDF-Kontext angehängt", 'id="btnRemovePdf"');

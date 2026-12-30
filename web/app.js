@@ -197,6 +197,7 @@ const POST_DATA_ACTIONS = indexActions({
 	newchat: () => startNewChat(),
 	sidechat: (t) => {
 		CHAT_FULLSCREEN.saveSideChat();
+		CHAT_FULLSCREEN.leaveChat(true);
 		const s = CHATS.get(t.dataset.sidechat);
 		S.chatHistOpen = false;
 		S.sideChat = CHATS.messages(s?.id);
@@ -503,9 +504,11 @@ function wireEvents() {
 		await CHAT_FULLSCREEN.sendChatMessage(text, type);
 	});
 
-	// Enter sendet, Shift+Enter = Zeilenumbruch
+	// Enter sendet, Shift+Enter = Zeilenumbruch, Esc bricht das Bearbeiten einer Nachricht ab
 	document.addEventListener("keydown", (e) => {
-		if (e.key !== "Enter" || e.isComposing) return;
+		if (e.isComposing) return;
+		if (e.key === "Escape" && CHAT_FORM_BY_INPUT[e.target.id]) CHAT_FULLSCREEN.cancelEdit(e.target.id === "chatInput");
+		if (e.key !== "Enter") return;
 		const id = e.target.id;
 		if (id === "pageTitle") {
 			e.preventDefault();

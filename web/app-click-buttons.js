@@ -65,6 +65,7 @@ export async function handleButtonClick(t) {
 			break;
 		case "btnChatNew": // alte Unterhaltung ist gesichert, bleibt in der Chat-Liste
 			CHAT_FULLSCREEN.saveSideChat();
+			CHAT_FULLSCREEN.leaveChat(true);
 			S.sideChat = [];
 			S.sideChatId = null;
 			render();
@@ -73,6 +74,7 @@ export async function handleButtonClick(t) {
 		case "btnChatExpand": {
 			// Ersetzt den alten Vollbildmodus: Seitenchat als eigenen Tab öffnen.
 			CHAT_FULLSCREEN.saveSideChat();
+			CHAT_FULLSCREEN.leaveChat(true);
 			const sideId = S.sideChatId;
 			S.sideChat = [];
 			S.sideChatId = null;

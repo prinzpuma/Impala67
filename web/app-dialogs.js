@@ -193,6 +193,7 @@ export function startNewChat(opts = {}) {
 	// Geräte gesynct — jeder Klick auf „+ Neuer Chat“ hinterließ einen Geister-Chat in der
 	// Liste. Die Sitzung entsteht jetzt mit der ersten Nachricht; CHATS.persist übernimmt
 	// dabei genau diese vorgemerkte ID, damit der offene Tab weiter passt.
+	BUS.emit("chat:leave", false);
 	const newId = U.uid();
 	S.chat = [];
 	S.currentChatId = newId;

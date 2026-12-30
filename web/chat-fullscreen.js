@@ -105,6 +105,28 @@ const savable = (list) => list !== refining && !editing.has(list);
 export function saveCurrentChat() { if (savable(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
 export function saveSideChat() { if (savable(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
 
+// Der Chat einer Fläche wird verlassen: Sein Anhang geht nicht mit in den nächsten, und ein begonnenes Bearbeiten
+// ist abgebrochen – der volle Verlauf steht wieder da, und der alte Text hängt sich nirgends unten an.
+export function leaveChat(isSide) {
+	if (S.pendingAttachmentTarget === (isSide ? "side" : "full")) handleRemoveAttachment();
+	if (!editing.has(listOf(isSide))) return;
+	const full = CHATS.messages(currentId(isSide));
+	if (isSide) S.sideChat = full; else S.chat = full;
+	const inp = U.el(isSide ? "chatInput" : "mainChatInput");
+	if (!inp) return;
+	inp.value = "";
+	inp.dispatchEvent(new Event("input", { bubbles: true }));
+}
+BUS.on("chat:leave", leaveChat);
+
+/** Esc im Eingabefeld: Bearbeiten abbrechen. */
+export function cancelEdit(isSide) {
+	if (!editing.has(listOf(isSide))) return false;
+	leaveChat(isSide);
+	RENDER.render();
+	return true;
+}
+
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
 	for (const isSide of [true, false]) {
@@ -585,6 +607,8 @@ export const CHAT_FULLSCREEN = {
 	handleRefineSelect,
 	handleAttachMenuToggle,
 	handleRemoveAttachment,
+	leaveChat,
+	cancelEdit,
 	handleRemoveImage,
 	handleRemoveTextFile,
 	handleRemovePdf,
