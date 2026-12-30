@@ -18,7 +18,7 @@
 .palette-main { display: flex; flex: 1; flex-direction: column; min-width: 0 }
 .palette-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .palette-snip { overflow: hidden; color: var(--text2); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap }
-.palette-item mark { background: transparent; color: var(--accent); font-weight: var(--weight-strong) }
+.palette-item mark { padding: 0; background: transparent; color: var(--accent); font-weight: var(--weight-strong) }
 .palette-kind { flex-shrink: 0; max-width: 140px; overflow: hidden; color: var(--text2); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap }
 .palette-foot { display: flex; flex-wrap: wrap; gap: 14px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--edge-soft); background: var(--surface-faint); color: var(--text2); font-size: var(--text-xs) }
 .palette-foot kbd { margin-right: var(--space-1) }

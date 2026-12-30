@@ -27,7 +27,7 @@ pub use fuzzy::{FuzzyHit, FuzzyIndex, fold, typo_distance};
 pub use notes::{NoteDoc, NoteHit, NoteIndex};
 pub use palette::{
     ChatSearchDoc, PaletteActionId, filter_actions, format_page_path, highlight_ranges, highlight_ranges_utf16,
-    preview, search_chats,
+    page_preview, preview, search_chats,
 };
 pub use rank::{PageMeta, QueryCache, RagHit, RelatedHit, VectorIndex, rank_rag, related, search};
 pub use settings::{

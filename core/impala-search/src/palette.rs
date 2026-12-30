@@ -25,6 +25,11 @@ pub fn preview(snippet: &str) -> String {
     slice_utf16(js_trim(&out), 0, PREVIEW_LEN).to_owned()
 }
 
+/// [`preview`] eines Seitentreffers ohne Markdown-Zeichen und ohne den Titel, der schon darüber steht.
+pub fn page_preview(title: &str, snippet: &str) -> String {
+    preview(&impala_markdown::excerpt(title, snippet).join(" ").replace("[[", "").replace("]]", ""))
+}
+
 /// Zu markierende Byte-Bereiche in `text`: jede Fundstelle der Anfrage oder einer Wortform
 /// (ohne Groß-/Kleinschreibung, von links, nicht überlappend; bei gleichem Anfang gewinnt der
 /// erste Suchbegriff wie in der JS-Alternation `(q|t1|t2…)`).
@@ -176,6 +181,8 @@ mod tests {
     fn previews() {
         assert_eq!(preview("  a\n\n b\t"), "a b");
         assert_eq!(preview(&"x".repeat(200)).len(), 110);
+        let snippet = "Analysis\n## Regeln\n- **Kettenregel** und *Produktregel*, siehe [[Algebra]] und $x^2$";
+        assert_eq!(page_preview("Analysis", snippet), "Regeln Kettenregel und Produktregel, siehe Algebra und $x^2$");
     }
 
     #[test]

@@ -1134,6 +1134,7 @@ dependencies = [
 name = "impala-search"
 version = "0.1.0"
 dependencies = [
+ "impala-markdown",
  "impala-sort",
  "serde",
  "serde_json",

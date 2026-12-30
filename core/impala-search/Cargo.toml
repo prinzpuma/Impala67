@@ -16,6 +16,7 @@ default = []
 onnx = ["dep:tract-onnx", "dep:tokenizers"]
 
 [dependencies]
+impala-markdown = { path = "../impala-markdown" }
 impala-sort = { path = "../impala-sort" }
 serde = { version = "1", features = ["derive"] }
 unicode-normalization = "0.1"

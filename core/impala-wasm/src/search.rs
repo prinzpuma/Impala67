@@ -157,10 +157,10 @@ pub fn rag_is_pdf(mime: Option<String>, name: Option<String>) -> bool {
 
 // ---- Befehlspalette & Einstellungs-Katalog (`web/search.js`, `web/settings-schema.js`) ----
 
-/// Vorschau-Ausschnitt (`snippet.replace(/\s+/g, " ").trim().slice(0, 110)`).
+/// Vorschau-Ausschnitt eines Seitentreffers ohne Markdown-Zeichen und ohne den Titel.
 #[wasm_bindgen(js_name = searchPreview)]
-pub fn search_preview(snippet: &str) -> String {
-    impala_search::preview(snippet)
+pub fn search_preview(title: &str, snippet: &str) -> String {
+    impala_search::page_preview(title, snippet)
 }
 
 /// Markierungsbereiche in UTF-16-Code-Units als flache Liste `[start0, end0, start1, end1, …]`.
