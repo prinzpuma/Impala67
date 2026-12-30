@@ -1,14 +1,17 @@
 //! Seite samt Unterseiten duplizieren (früher `duplicatePage` in web/app-dialogs.js, `PageOps` der
-//! Apps). Liefert nur die `pageCreate`-Payloads (Eltern vor Kindern); schreiben tun die Oberflächen.
+//! Apps). Liefert nur die Events (Eltern vor Kindern, Heft-Inhalte nach ihrer Seite); schreiben tun die
+//! Oberflächen.
 //!
 //! Abweichung von den alten Fassungen: Alle übernehmen jetzt dieselben Felder – die PWA ließ `pdfId`
-//! weg, die Apps `coverImg`. Heft-Inhalte (Striche) liegen nicht an der Seite und gehen wie bisher
-//! nicht mit.
+//! weg, die Apps `coverImg` –, und ein Heft behält seinen Inhalt (die Kopie war leer).
 
 use std::collections::HashSet;
 
-use serde_json::{Map, Value};
+use impala_heft::HeftDoc;
+use impala_heft::doc::bg_note;
+use serde_json::{Map, Value, json};
 
+use crate::command::Out;
 use crate::types::{Page, State};
 
 /// Felder, die die Kopie unverändert übernimmt (außer Titel, Eltern, Workspace, Art).
@@ -16,14 +19,14 @@ const COPIED: [&str; 6] = ["content", "icon", "cover", "coverImg", "tags", "pdfI
 
 /// Kopie von `page_id` und allen sichtbaren Unterseiten. Ohne `new_parent` liegt sie neben dem Original
 /// und heißt „… (Kopie)“; `workspace` verschiebt die ganze Kopie dorthin. `new_id` liefert neue IDs.
-/// Ergebnis: ID der Kopie und die Payloads in Schreibreihenfolge; `None`, wenn es die Seite nicht gibt.
+/// Ergebnis: ID der Kopie und die Events in Schreibreihenfolge; `None`, wenn es die Seite nicht gibt.
 pub fn duplicate_page(
     state: &State,
     page_id: &str,
     new_parent: Option<&str>,
     workspace: Option<&str>,
     new_id: &mut dyn FnMut() -> String,
-) -> Option<(String, Vec<Value>)> {
+) -> Option<(String, Vec<Out>)> {
     let page = state.pages.get(page_id)?;
     let workspace = workspace.filter(|w| !w.is_empty()).unwrap_or(page.workspace()).to_owned();
     let parent = match new_parent {
@@ -45,7 +48,7 @@ fn copy(
     root: bool,
     new_id: &mut dyn FnMut() -> String,
     seen: &mut HashSet<String>,
-    out: &mut Vec<Value>,
+    out: &mut Vec<Out>,
 ) -> String {
     seen.insert(page.id().to_owned());
     let id = new_id();
@@ -61,7 +64,10 @@ fn copy(
             p.insert(key.into(), v);
         }
     }
-    out.push(Value::Object(p));
+    out.push(("pageCreate", Value::Object(p)));
+    if let Some(doc) = state.hefte.get(page.id()).filter(|_| page.is_heft()) {
+        copy_heft(doc, &id, new_id, out);
+    }
     // Sidebar-Reihenfolge im Workspace des Originals; `seen` schützt vor kaputten Eltern-Ringen.
     for kid in state.children_of(Some(page.id()), Some(page.workspace()), None) {
         if !seen.contains(kid.id()) {
@@ -71,10 +77,29 @@ fn copy(
     id
 }
 
+/// Inhalt eines Hefts mit neuen Seiten-IDs: erst alle leeren Heftseiten, dann je Seite ein Event (ein Event
+/// für alles wäre bei dicken Heften für ein Sync-Paket zu groß). Bilder teilen sich Original und Kopie.
+fn copy_heft(doc: &HeftDoc, heft: &str, new_id: &mut dyn FnMut() -> String, out: &mut Vec<Out>) {
+    let mut doc = doc.clone();
+    for i in 0..doc.pages.len() {
+        let mut page = (*doc.pages[i]).clone();
+        page.id = new_id();
+        page.bg_note = page.bg_note.map(|_| bg_note(&page.id));
+        doc.pages[i] = page.into();
+    }
+    let mut groups: Vec<(Option<String>, Vec<impala_heft::HeftOp>)> = Vec::new();
+    for op in doc.baseline_ops() {
+        let page = op.page().map(str::to_owned);
+        match groups.last_mut() {
+            Some((p, ops)) if *p == page => ops.push(op),
+            _ => groups.push((page, vec![op])),
+        }
+    }
+    out.extend(groups.into_iter().map(|(_, ops)| ("heftOps", json!({ "pageId": heft, "ops": ops }))));
+}
+
 #[cfg(test)]
 mod tests {
-    use serde_json::json;
-
     use super::*;
     use crate::model::Model;
 
@@ -112,17 +137,42 @@ mod tests {
         let (root, out) = duplicate_page(m.state(), "a", None, None, &mut ids()).unwrap();
         assert_eq!(root, "n1");
         assert_eq!(out.len(), 3);
-        assert_eq!(out[0]["title"], "A (Kopie)");
-        assert_eq!(out[0]["parentId"], Value::Null);
+        assert_eq!(out[0].1["title"], "A (Kopie)");
+        assert_eq!(out[0].1["parentId"], Value::Null);
         assert_eq!(
-            (out[0]["pdfId"].clone(), out[0]["coverImg"].clone(), out[0]["tags"].clone()),
+            (out[0].1["pdfId"].clone(), out[0].1["coverImg"].clone(), out[0].1["tags"].clone()),
             (json!("pdf1"), json!("img"), json!(["t"]))
         );
         assert_eq!(
-            (out[1]["title"].clone(), out[1]["parentId"].clone(), out[1]["kind"].clone()),
+            (out[1].1["title"].clone(), out[1].1["parentId"].clone(), out[1].1["kind"].clone()),
             (json!("B"), json!("n1"), json!("heft"))
         );
-        assert_eq!((out[2]["parentId"].clone(), out[2]["workspaceId"].clone()), (json!("n2"), json!("w")));
+        assert_eq!((out[2].1["parentId"].clone(), out[2].1["workspaceId"].clone()), (json!("n2"), json!("w")));
+    }
+
+    #[test]
+    fn heft_behaelt_seinen_inhalt() {
+        let stroke = |id: &str| json!({ "id": id, "pts": [[1, 2, 0.5]] });
+        let mut m = model(&[
+            ("pageCreate", json!({ "id": "h", "title": "Heft", "kind": "heft" })),
+            (
+                "heftOps",
+                json!({ "pageId": "h", "ops": [
+                    { "t": "pg+", "page": { "id": "p1", "paper": "grid" } }, { "t": "pg+", "page": { "id": "p2" } },
+                    { "t": "s+", "p": "p2", "o": stroke("s1") }, { "t": "i+", "p": "p1", "o": { "id": "i1", "ref": "B" } },
+                    { "t": "pgb", "p": "p1", "bg": { "id": "b", "ref": "B" } },
+                ] }),
+            ),
+        ]);
+        let (root, out) = duplicate_page(m.state(), "h", None, None, &mut ids()).unwrap();
+        for (i, (kind, payload)) in out.into_iter().enumerate() {
+            m.apply_local(Model::local_event(kind, payload, &format!("d{i}"), "2026-02-01T00:00:00.000Z"));
+        }
+        let (old, new) = (m.state().hefte.get("h").unwrap(), m.state().hefte.get(&root).unwrap());
+        assert_eq!(new.pages.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["n2", "n3"]);
+        assert_eq!((&new.pages[0].images, &new.pages[0].paper), (&old.pages[0].images, &old.pages[0].paper));
+        assert_eq!(new.pages[0].background, old.pages[0].background);
+        assert_eq!(new.pages[1].strokes, old.pages[1].strokes);
     }
 
     #[test]
@@ -130,7 +180,7 @@ mod tests {
         let m = model(&[("pageCreate", json!({ "id": "a", "title": "A", "parentId": "p" }))]);
         let (_, out) = duplicate_page(m.state(), "a", Some("q"), Some("w2"), &mut ids()).unwrap();
         assert_eq!(
-            (out[0]["title"].clone(), out[0]["parentId"].clone(), out[0]["workspaceId"].clone()),
+            (out[0].1["title"].clone(), out[0].1["parentId"].clone(), out[0].1["workspaceId"].clone()),
             (json!("A"), json!("q"), json!("w2"))
         );
         assert!(duplicate_page(m.state(), "fehlt", None, None, &mut ids()).is_none());

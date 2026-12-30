@@ -104,7 +104,7 @@ export function openMoveDialog(pageId) {
 export async function duplicatePage(pageId, newParentId, newWsId) {
 	const plan = STATE.duplicatePagePlan(pageId, newParentId, newWsId, U.uid);
 	if (!plan) return null;
-	await STATE.dispatchMany(plan.payloads.map((payload) => ["pageCreate", payload]));
+	await STATE.dispatchMany(plan.events);
 	return plan.id;
 }
 
