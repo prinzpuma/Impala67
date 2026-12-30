@@ -53,6 +53,7 @@
 		{ "id": "editor.pdf-inline", "bereich": "editor", "titel": "PDF inline im Block; PDF-Text beim Hochladen", "pwa": ["pdfs.js"], "android": "🟡 PDF öffnet in anderer App", "ios": "🟡 PDF öffnet in der Vorschau" },
 		{ "id": "editor.heft-block", "bereich": "editor", "titel": "Heft-Block mit Vorschaubild", "android": "🟡", "ios": "🟡" },
 		{ "id": "editor.blockauswahl-tasten", "bereich": "editor", "titel": "Blockauswahl- und Toggle-Tasten", "pwa": ["editor-keys.js"], "android": "❌" },
+		{ "id": "editor.einfuegen-formatiert", "bereich": "editor", "titel": "Formatiert einfügen: Überschriften, Listen, Tabellen, Code, Links und Formeln aus Webseiten, KI-Chats und Word", "pwa": ["html-markdown.js"], "android": "❌", "ios": "❌" },
 		{ "id": "editor.pdf-zwischenablage", "bereich": "editor", "titel": "PDF aus der Zwischenablage mit Zielwahl", "pwa": ["pdfpaste.js"], "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.markdown-zip", "bereich": "editor", "titel": "Markdown-ZIP mit Medien und Heften", "android": "🟡 am Gerät prüfen", "ios": "🟡 am Gerät prüfen" },
 
