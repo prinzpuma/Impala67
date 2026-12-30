@@ -101,6 +101,7 @@ export async function handleDeckMenuClick(e) {
 		e.preventDefault();
 		e.stopPropagation();
 		const name = deckAction.dataset.deckdel || deckAction.dataset.deckrename || deckAction.dataset.deckarchive || deckAction.dataset.deckstudyrepeat || deckAction.dataset.deckstudyall;
+		const place = S.deckMenuLocation;
 		S.deckMenuOpenName = null;
 		S.deckMenuLocation = null;
 		renderSidebar();
@@ -121,6 +122,7 @@ export async function handleDeckMenuClick(e) {
 				return true;
 			}
 			S.renamingDeck = name;
+			S.renamingDeckIn = place; // nur dort, wo das Menü offen war; zwei Felder nähmen sich den Fokus
 			if (S.view === "anki") renderMain();
 			renderSidebar();
 			const inp = document.querySelector('[data-deckrenamename="' + CSS.escape(name) + '"]');
@@ -263,9 +265,10 @@ export async function handleAnkiClick(t, e) {
 		const front = ($("cardFront") || {}).value || "";
 		const back = ($("cardBack") || {}).value || "";
 		// Stapel aus Select bzw. „Neuer Stapel“-Feld (kein freies datalist mehr)
-		let deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
+		let deck = RENDER_ANKI.readCardEditorDeck();
 		if (!front.trim()) { U.toast("Die Vorderseite darf nicht leer sein.", "error"); return true; }
-		if (deck === "__new__" || !String(deck).trim()) { U.toast("Bitte einen Stapel wählen oder einen neuen Namen eingeben.", "error"); return true; }
+		if (!String(deck).trim()) { U.toast("Bitte einen Stapel wählen oder einen neuen Namen eingeben.", "error"); return true; }
+		if ($("cardDeck")?.value === "__new__" && STATE.isDeckArchived(deck)) { U.toast("Der Stapel „" + deck + "“ liegt im Archiv.", "error"); return true; }
 		// Doppelklick legte die Karte sonst zweimal an.
 		if (t.disabled) return true;
 		t.disabled = true;

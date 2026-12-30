@@ -15,7 +15,7 @@ use crate::command::Out;
 use crate::types::{Page, State};
 
 /// Felder, die die Kopie unverändert übernimmt (außer Titel, Eltern, Workspace, Art).
-const COPIED: [&str; 6] = ["content", "icon", "cover", "coverImg", "tags", "pdfId"];
+const COPIED: [&str; 8] = ["content", "icon", "cover", "coverImg", "tags", "pdfId", "db", "props"];
 
 /// Kopie von `page_id` und allen sichtbaren Unterseiten. Ohne `new_parent` liegt sie neben dem Original
 /// und heißt „… (Kopie)“; `workspace` verschiebt die ganze Kopie dorthin. `new_id` liefert neue IDs.

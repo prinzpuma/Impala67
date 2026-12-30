@@ -72,7 +72,7 @@ function ringHtml(d) {
 
 function deckRow(d, open) {
 	const name = esc(d.name);
-	const title = S.renamingDeck === d.name
+	const title = S.renamingDeck === d.name && S.renamingDeckIn !== "sidebar"
 		? '<input class="row-rename-input" data-deckrenamename="' + name + '" value="' + esc(d.label) + '" aria-label="Name des Stapels" autocomplete="off">'
 		: '<button type="button" class="kk-name" data-ankideckopen="' + name + '"><span>' + esc(d.label) + "</span>" + (d.depth ? "" : "<small>" + deckNote(d) + "</small>") + "</button>";
 	return '<div class="kk-dk' + (d.depth ? "" : " is-top") + '" style="--d:' + d.depth + '" data-kkdeck="' + name + '">' +
@@ -129,7 +129,7 @@ export function deckTreeHtml() {
 				(d.hasKids
 					? '<button class="row-chevron' + (d.collapsed ? "" : " open") + '" data-collapse="deck:' + name + '" title="Ein-/Ausklappen">' + icon("chevron-right") + "</button>"
 					: '<span class="row-chevron spacer"></span>') +
-				(S.renamingDeck === d.name
+				(S.renamingDeck === d.name && S.renamingDeckIn === "sidebar"
 					? '<input class="row-rename-input" data-deckrenamename="' + name + '" value="' + esc(d.label) + '" aria-label="Name des Stapels" autocomplete="off">'
 					: '<span class="row-title">' + esc(d.label) + "</span>") +
 				(d.today ? '<span class="deck-count" title="heute offen">' + d.today + "</span>" : "") +

@@ -92,6 +92,8 @@ export const CHATS = {
 	// beim Senden warf dann, und die Antwort hing für immer auf „denkt nach“.
 	// Läuft in diesem Chat gerade eine Antwort, gibt es dessen LEBENDE Liste zurück: Eine Kopie
 	// bekäme die restliche Antwort nicht mehr mit, und die nächste Nachricht überschriebe sie.
+	/** Zum Bearbeiten gekürzte Listen (chat-fullscreen.js): noch kein Stand zum Speichern oder Ersetzen. */
+	editing: new WeakSet(),
 	messages(id) {
 		if (id && S.aiBusy && S.aiActiveChatId === id && S.aiActiveList) return S.aiActiveList;
 		const s = id ? this.get(id) : null;

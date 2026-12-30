@@ -252,7 +252,7 @@ pub fn export_grades_markdown(state: &State, today_label: &str) -> String {
         for g in s.grades {
             let date = if g.date.is_empty() { "–" } else { g.date.as_str() };
             let comment = g.comment.replace('|', "\\|");
-            lines.push(format!("| {} | {} | {} | {} |", date, fmt_de(g.grade, 1), weight_label(g.weight), comment));
+            lines.push(format!("| {} | {} | {} | {} |", date, single_text(g.grade).text, weight_label(g.weight), comment));
         }
         lines.push(String::new());
     }

@@ -291,6 +291,9 @@ export function openNodeDialog(tl, node, { onSaved, view } = {}) {
 		} else {
 			const title = val("title");
 			if (!title) { U.toast?.("Die Lektion braucht einen Titel.", "error"); return; }
+			// Der Kern gleicht ohne ID über den Titel ab und überschriebe die vorhandene Lektion.
+			const same = (ZS_STORE.getSync(tl.id) || tl).nodes?.some((n) => n.id !== node?.id && String(n.title).trim().toLowerCase() === title.toLowerCase());
+			if (isNew && same) { U.toast?.(`Eine Lektion „${title}“ gibt es schon.`, "error"); return; }
 			const patch = {
 				title, era: val("era"), strand: val("strand"), summary: val("summary"),
 				parents: [...box.querySelectorAll(".zs-parents input:checked")].map((x) => x.value),

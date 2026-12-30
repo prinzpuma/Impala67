@@ -147,6 +147,9 @@ export function createHeftInput(st, H) {
 		// nicht 'sel' benennen: verdeckte die Heft-Auswahl im ganzen Block
 		if (e.pointerType !== "mouse") { const domSel = window.getSelection?.(); if (domSel && !domSel.isCollapsed) domSel.removeAllRanges(); }
 		if (!st.doc) return;
+		// Klick neben ein offenes Textfeld übernimmt den Text. preventDefault unten verhindert das „blur“, und der
+		// Klick malte einen Punkt.
+		if (H.textEditorOpen()) { e.preventDefault(); H.closeTextEditor(true); return; }
 		// Zweiter Finger, während der erste zeichnet, radiert oder eine Auswahl zieht: Das ist ein Pinch.
 		// Das Angefangene verwerfen – sonst zeichneten bzw. radierten beide Finger beim Zoomen weiter.
 		if (st.drawing && st.drawing.pointerId !== e.pointerId) {

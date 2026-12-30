@@ -117,6 +117,10 @@ impl Command for DeckCommand {
         let named = |kind, name: &str| Ok(Some((kind, json!({ "name": name }))));
         match self {
             DeckCommand::Create { name } => {
+                // Sonst geschähe sichtbar nichts bzw. der neue Unterstapel läge gleich mit im Archiv.
+                if state.is_deck_archived(name) {
+                    return invalid(format!("Der Stapel „{name}“ liegt im Archiv"));
+                }
                 if state.decks.get(name).is_some_and(|d| d.is_trashed()) {
                     named("deckRestore", name)
                 } else if !deck_known(state, name) {

@@ -112,8 +112,15 @@ function showPage(pageId) {
 	}
 	if (String(pageId).startsWith("chat:")) {
 		const chatId = pageId.slice(5);
+		// Ein Anhang gehört zur Eingabe dieses Chats, nicht zum nächsten.
+		if (S.currentChatId !== chatId && S.pendingAttachmentTarget === "full") {
+			S.pendingImage = S.pendingTextFile = S.pendingPdf = S.pendingAttachmentTarget = null;
+		}
+		// Beim Bearbeiten bleibt die gekürzte Liste, sonst hinge „Senden“ die Nachricht unten an.
+		if (S.currentChatId !== chatId || !CHATS.editing.has(S.chat)) {
+			S.chat = (S.aiBusy && S.aiActiveChatId === chatId && S.aiActiveList) || CHATS.messages(chatId);
+		}
 		S.currentChatId = chatId;
-		S.chat = CHATS.messages(chatId);
 		S.view = "chat";
 		S.sidebarMode = "chats";
 		if (S.sideChatId === chatId) { S.sideChat = []; S.sideChatId = null; }

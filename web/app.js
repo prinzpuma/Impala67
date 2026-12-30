@@ -156,7 +156,7 @@ const PRE_DATA_ACTIONS = indexActions({
 	collapse: async (t) => {
 		const key = t.dataset.collapse;
 		await COLLAPSE.toggle(key);
-		if (S.view === "library") RENDER.renderMain();
+		if (S.view === "library") RENDER.render();
 		else if (S.view === "anki" && key.startsWith("deck:")) RENDER.render();
 		else RENDER.renderSidebar();
 	},
@@ -494,7 +494,7 @@ function wireEvents() {
 		e.preventDefault();
 		const type = def[1];
 		const id = type === "full" ? S.currentChatId : S.sideChatId;
-		if (S.aiBusy && S.aiActiveChatType === type && S.aiActiveChatId === id) { AI.abortActive(); return; }
+		if (S.aiBusy && id && S.aiActiveChatId === id) { AI.abortActive(); return; }
 		if (S.aiBusy) { U.toast("Eine KI-Antwort läuft bereits im Hintergrund.", "error"); return; }
 		const inp = $(def[0]);
 		const text = inp.value.trim();

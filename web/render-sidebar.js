@@ -145,8 +145,8 @@ export function syncActiveTabChip(bar) {
 
 export function repositionSidebarPageMenu(tree) {
 	if (!S.pageMenuOpenId) return;
-	const anchor = tree.querySelector(`[data-pagemenu="${S.pageMenuOpenId}"]`);
 	const menu = tree.querySelector(".page-menu");
+	const anchor = menu?.closest(".row")?.querySelector("[data-pagemenu]");
 	if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
 }
 
@@ -208,7 +208,7 @@ export function renderSidebar() {
 	const inSidebarTabs = tabsInSidebar();
 	const tabsKey = inSidebarTabs ? `tabs:${S.tabs.join(",")}:${S.activeTabId}` : "";
 	const sidebarDeckMenu = S.deckMenuLocation === "sidebar" ? (S.deckMenuOpenName || "") : "";
-	const sidebarKey = [_sidebarRevision, S.pageMenuOpenId || "", sidebarDeckMenu, S.renamingPageId || "", S.renamingDeck || "", selectionKey, tabsKey].join("|");
+	const sidebarKey = [_sidebarRevision, S.pageMenuOpenId || "", S.pageRowKey || "", sidebarDeckMenu, S.renamingPageId || "", S.renamingDeck || "", S.renamingDeckIn || "", selectionKey, tabsKey].join("|");
 	if (tree.dataset.renderKey === sidebarKey && syncActiveSidebarRow(tree)) {
 		repositionSidebarPageMenu(tree);
 		return;
@@ -293,6 +293,8 @@ export function branchHtml(parentId, depth, wsId, openTabs) {
 // keyPrefix: Favoriten zeigen Seiten, die im Baum noch einmal stehen — ohne eigenen Schlüssel
 // baute U.morph die zweite Zeile bei jedem Rendern neu.
 export function rowHtml(pg, depth, wsId, openTabs, keyPrefix = "pg:") {
+	// Favoriten stehen zweimal da: Menü und Namensfeld gehören in die Zeile, in der sie geöffnet wurden.
+	const mine = (S.pageRowKey || "pg:" + pg.id) === keyPrefix + pg.id;
 	const active = pg.id === S.currentPageId && S.view === "page" ? " active" : "";
 	const ws = wsId || pg.workspaceId;
 	const kids = STATE.childrenOf(pg.id, ws);
@@ -306,14 +308,14 @@ export function rowHtml(pg, depth, wsId, openTabs, keyPrefix = "pg:") {
 	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
 	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="${keyPrefix}${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
 		`<span class="row-lead${colCls}"><span class="row-dot" aria-hidden="true"></span>${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
-		(S.renamingPageId === pg.id
+		(S.renamingPageId === pg.id && mine
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
 			: `<span class="row-title"><span class="row-label">${esc(pageTitle(pg))}</span></span>`) +
 		(tabOpen ? '<span class="row-tabdot" aria-hidden="true"></span>' : "") +
 		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">${icon("dots")}</button>` +
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">${icon("plus")}</button>` +
 		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">${icon("x")}</button>` : "") +
-		(S.pageMenuOpenId === pg.id ? pageMenuHtml(pg) : "") +
+		(S.pageMenuOpenId === pg.id && mine ? pageMenuHtml(pg) : "") +
 		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs, keyPrefix)).join("") : "");
 }
 

@@ -383,7 +383,7 @@ export function createScanner(host) {
 		if (!pages || scanUI !== owner) return;
 		try {
 			const bytes = buildPdf(pages.map((p) => ({ bytes: dataUrlBytes(p.dataUrl), w: p.w, h: p.h })));
-			U.downloadBlob("scan-" + new Date().toISOString().slice(0, 10) + ".pdf", new Blob([bytes], { type: "application/pdf" }));
+			U.downloadBlob("scan-" + U.dayKey() + ".pdf", new Blob([bytes], { type: "application/pdf" }));
 			U.toast?.("PDF mit " + pages.length + " Seite(n) gespeichert");
 		} catch (e) {
 			console.warn("Heft: PDF erzeugen fehlgeschlagen", e);

@@ -67,7 +67,9 @@ export function libCardHtml(pg) {
 		? '<button class="icon-btn lib-cover-btn" data-libcover="' + pg.id + '" title="Heftoptionen" aria-label="Heftoptionen">' + icon("dots") + "</button>"
 		: "";
 	const meta = U.fmtDate(pg.updated);
-	return '<div class="lib-card" data-page="' + pg.id + '">' +
+	// Eigener Schlüssel: Sonst machte U.morph beim Öffnen eines Ordners aus dessen Kachel eine Heftkachel, und der
+	// noch laufende Klick öffnete das Heft statt des Ordners.
+	return '<div class="lib-card" data-key="lib:' + pg.id + '" data-page="' + pg.id + '">' +
 		'<div class="lib-card-visual">' + visual + fav + coverBtn + "</div>" +
 		'<div class="lib-card-title">' + (pg.isTemplate ? '<span class="lib-tpl">Vorlage</span> ' : "") + U.esc(pg.title) + "</div>" +
 		'<div class="lib-card-date">' + meta + "</div></div>";
@@ -78,7 +80,7 @@ function gnFolderHtml(folder, directCount, orderVal) {
 	const direct = typeof directCount === "number" ? directCount : STATE.gnFolderDirectCount(folder.id);
 	const ord = typeof orderVal === "number" ? orderVal : Number(folder.order || 0);
 	const tone = folderTone(folder.id || folder.title);
-	return '<div class="lib-folder gn-folder tone-' + tone + '" draggable="true" data-gnfolder="' + U.esc(folder.id) +
+	return '<div class="lib-folder gn-folder tone-' + tone + '" data-key="gnf:' + U.esc(folder.id) + '" draggable="true" data-gnfolder="' + U.esc(folder.id) +
 		'" data-gnitem="f:' + U.esc(folder.id) + '" data-gnorder="' + ord + '">' +
 		'<span class="lib-folder-visual" aria-hidden="true"><span class="lib-folder-tab"></span><span class="lib-folder-body"></span></span>' +
 		'<span class="lib-folder-name">' + U.esc(folder.title) + "</span>" +
@@ -590,12 +592,25 @@ document.addEventListener("drop", async (e) => {
 	let parentId = folderNode ? folderNode.dataset.gnfolder : (targetItem ? gnTargetParent(targetItem) : null);
 	if (source.type === "f" && (parentId === source.id || !S.gnFolders[source.id])) return;
 	let order = Date.now();
-	if (!folderNode && targetItem && itemNode) order = Number(itemNode.dataset.gnorder || Date.now()) - 0.5;
+	if (!folderNode && targetItem && itemNode) {
+		// Zwischen Ziel und den Nachbarn davor: „Ziel − 0,5“ ergab beim zweiten Mal denselben Wert.
+		const next = Number(itemNode.dataset.gnorder || Date.now());
+		const orders = [...document.querySelectorAll("#main [data-gnitem]")].filter((n) => n.dataset.gnitem !== source.type + ":" + source.id).map((n) => Number(n.dataset.gnorder));
+		const prev = Math.max(...orders.filter((o) => o < next));
+		order = Number.isFinite(prev) ? (prev + next) / 2 : next - 1000;
+	}
 	if (source.type === "f") await STATE.dispatch("gnFolderMove", { id: source.id, parentId, order });
 	else await STATE.dispatch("gnItemMove", { id: source.id, folderId: parentId, order });
 	if (S.view === "library") renderMain();
 }, true);
 document.addEventListener("dragend", () => { gnDrag = null; clearGnDropState(); }, true);
+
+// Enter im Namensfeld legt an, wie in den übrigen Namensdialogen.
+document.addEventListener("keydown", (e) => {
+	if (e.key !== "Enter" || e.isComposing || !/^lib(Folder|Heft)Name$/.test(e.target?.id || "")) return;
+	e.preventDefault();
+	document.querySelector("#overlay [data-libcreatefolder], #overlay [data-libcreateheft]")?.click();
+});
 
 export const LIBRARY = {
 	exportWorkspaceZip,
