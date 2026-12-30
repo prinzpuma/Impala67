@@ -107,6 +107,12 @@ pub fn duplicate_count(cards: &JsValue, existing: &JsValue) -> Result<usize, JsE
     Ok(impala_model::duplicate_count(&plain, seen))
 }
 
+/// Kartentext als Anki-Feld (HTML, Formeln für MathJax).
+#[wasm_bindgen(js_name = cardAnkiField)]
+pub fn anki_field(text: &str) -> String {
+    impala_model::anki_field(text)
+}
+
 /// HTML aus Anki-Feldern in Klartext/Markdown umwandeln.
 #[wasm_bindgen(js_name = cardStripHtml)]
 pub fn strip_html(html: &str) -> String {
