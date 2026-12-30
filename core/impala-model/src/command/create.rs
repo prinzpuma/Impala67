@@ -1,6 +1,8 @@
 //! Neue Einträge: Seiten, Karten (auch Lückentext) und Tagesseiten (Daily Notes) – mit den
 //! Payloads der PWA (`pageCreate`, `cardCreate`).
 
+use std::collections::HashSet;
+
 use impala_srs::cloze;
 use serde_json::{Value, json};
 
@@ -122,12 +124,17 @@ impl Command for NewClozeCard {
     }
 }
 
-/// Gibt es schon eine Lückentext-Karte aus diesem Text?
-pub fn has_cloze_card(state: &State, src: &str) -> bool {
-    state
-        .cards
-        .values()
-        .any(|c| c.get("cloze").and_then(|z| z.get("src").and_then(|s| s.as_str().map(|s| s == src))) == Some(true))
+/// Zeilen einer Seite mit `==Markierungen==` oder Lücken, aus denen es noch keine Karte gibt, je einmal.
+pub fn new_cloze_sources(state: &State, page_id: &str) -> Vec<String> {
+    let Some(page) = state.pages.get(page_id) else { return Vec::new() };
+    let mut sources = cloze::cloze_sources_from_content(page.content());
+    if !sources.is_empty() {
+        let src = |c: &Value| c.get("src")?.as_str().map(|s| cloze::source_key(s).to_owned());
+        let mut known: HashSet<String> =
+            state.cards.values().filter_map(|c| c.get("cloze").and_then(|z| src(&z))).collect();
+        sources.retain(|s| known.insert(cloze::source_key(s).to_owned()));
+    }
+    sources
 }
 
 fn str_extra(v: Option<&Value>) -> Option<&str> {

@@ -900,6 +900,7 @@ export const STATE = (() => {
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),
 		gnFolderDirectCount: (folderId) => M.gnFolderDirectCount(String(folderId || "")),
+		newClozeSources: (pageId) => M.newClozeSources(String(pageId)),
 		gradeOverview: () => parse(M.gradeOverview()),
 		exportGradesMarkdown: (todayLabel = "") => M.exportGradesMarkdown(String(todayLabel)),
 		mergedChatSessions: (localRaw = [], now = "") => parse(M.mergedChatSessions(JSON.stringify(localRaw), String(now))),

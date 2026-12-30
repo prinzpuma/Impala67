@@ -70,7 +70,6 @@ fn seiten_karten_und_tagesseiten_anlegen() {
     assert!(
         cloze_text.ends_with(r#","pageId":null,"deck":"Bio","type":"cloze","cloze":{"src":"{{c1::a}} b","index":1}}"#)
     );
-    assert!(!has_cloze_card(&st, "{{c1::a}} b"));
 
     let ensure = |name: &str| t(&DeckCommand::Ensure { name: s(name) });
     assert_eq!(ensure("Bio"), Ok(None));

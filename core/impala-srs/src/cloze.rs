@@ -241,11 +241,27 @@ pub fn highlights_to_cloze(line: &str) -> Option<String> {
     (i > 0).then_some(out)
 }
 
-/// Entfernt führende Listen-/Zitat-/Überschriftzeichen und Checkboxen (`^[\s>#*-]*(\[[ x]\]\s*)?`).
+/// Entfernt führende Zitat-, Überschrift- und Listenzeichen samt Checkbox. Zeichen ohne Leerzeichen dahinter
+/// gehören zum Text: `**Merke:** x` bleibt fett, `-5 Grad` negativ (JS schnitt beides ab).
 pub fn strip_line_prefix(line: &str) -> &str {
-    let s = line.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '>' | '#' | '*' | '-'));
-    let s = s.strip_prefix("[ ]").or_else(|| s.strip_prefix("[x]")).map_or(s, str::trim_start);
-    s.trim()
+    let mut s = line.trim();
+    loop {
+        let rest = s.strip_prefix('>').or_else(|| {
+            let marks = s.strip_prefix(['-', '*', '+']).unwrap_or_else(|| s.trim_start_matches('#'));
+            (marks.len() < s.len() && marks.starts_with(char::is_whitespace)).then_some(marks)
+        });
+        match rest {
+            Some(r) => s = r.trim_start(),
+            None => break,
+        }
+    }
+    ["[ ]", "[x]", "[X]"].iter().find_map(|b| s.strip_prefix(b)).map_or(s, str::trim_start)
+}
+
+/// Text zum Wiedererkennen einer Quelle: Karten aus früheren Versionen fehlen Zeichen am Anfang
+/// (siehe [`strip_line_prefix`]).
+pub fn source_key(src: &str) -> &str {
+    src.trim_start_matches(|c: char| c.is_whitespace() || matches!(c, '>' | '#' | '*' | '-' | '+'))
 }
 
 /// Findet alle Zeilen eines Seiteninhalts, die als Lückentext taugen (entweder schon explizite
@@ -290,6 +306,9 @@ mod tests {
         assert_eq!(highlights_to_cloze("a ==b== c ==d=="), Some("a {{c1::b}} c {{c2::d}}".into()));
         assert_eq!(highlights_to_cloze("a == b"), None);
         assert_eq!(strip_line_prefix("  - [x] Text "), "Text");
+        assert_eq!(strip_line_prefix("> - **Merke:** x"), "**Merke:** x");
+        assert_eq!(strip_line_prefix("-5 Grad"), "-5 Grad");
+        assert_eq!(source_key("**Merke:** x"), "Merke:** x");
         assert_eq!(next_cloze_index(t), 3);
     }
 

@@ -111,14 +111,8 @@ export const EXTRAS = (() => {
 
 	// ---- Karten aus ==Markierungen== und Cloze-Lücken einer Seite ----
 	async function cardsFromHighlights(pageId) {
-		const pg = S.pages[pageId];
-		if (!pg) return 0;
 		let n = 0;
-		const sources = CORE.clozeSourcesFromContent(pg.content || "");
-		const known = new Set(Object.values(S.cards).map((c) => c?.cloze?.src));
-		for (const src of new Set(sources)) {
-			if (!known.has(src)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
-		}
+		for (const src of STATE.newClozeSources(pageId)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
 		U.toast(n ? n + " Karteikarte(n) erstellt." : "Keine neuen Markierungen — für alle gibt es schon Karten.", n ? "success" : "info");
 		return n;
 	}
