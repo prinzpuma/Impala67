@@ -78,6 +78,44 @@ fn change_legt_an_und_macht_rueckgaengig() {
     assert!(h.m.state().find_page("Neu", true).is_none());
 }
 
+/// „Mathe“ gab es nur als Oberstapel von „Mathe::Analysis“. Die KI legt ihn an; Rückgängig darf den
+/// Unterstapel und seine Karten nicht mitlöschen.
+#[test]
+fn rueckgaengig_loescht_keine_fremden_unterstapel() {
+    let mut h = Mem::default();
+    h.dispatch("cardCreate", json!({ "id": "k", "front": "F", "back": "B", "deck": "Mathe::Analysis" })).unwrap();
+    let ops = json!({ "operations": [
+        { "op": "card.create", "front": "Neu", "back": "x", "deck": "Mathe" },
+        { "op": "card.create", "front": "Tief", "back": "x", "deck": "Physik::Mechanik" },
+    ]});
+    let (res, set) = run(&mut h, &ctx(), "change", &ops).unwrap();
+    assert_eq!(res["ok"], true, "{res}");
+    undo(&mut h, &set.unwrap()).unwrap();
+    let state = h.m.state();
+    assert_eq!(state.cards.keys().collect::<Vec<_>>(), ["k"]);
+    assert!(state.decks.contains_key("Mathe::Analysis"));
+    assert!(!state.decks.keys().any(|d| d.starts_with("Physik")), "leere neue Stapel verschwinden");
+}
+
+/// `page.append` auf ein Heft schreibt ein Textfeld: Auch das nimmt eine gescheiterte Aktion zurück.
+#[test]
+fn gescheiterte_aktion_nimmt_hefttext_zurueck() {
+    let mut h = Mem::default();
+    let heft = h.new_id();
+    h.dispatch("pageCreate", json!({ "id": heft, "title": "Heft", "kind": "heft" })).unwrap();
+    h.dispatch("heftOps", json!({ "pageId": heft, "ops": [{ "t": "pg+", "page": { "id": "p1" } }] })).unwrap();
+    let texts = |h: &Mem| h.m.state().hefte.get(&heft).unwrap().pages[0].texts.len();
+    let append = json!({ "op": "page.append", "title": "Heft", "content": "mehr" });
+    let ops = json!({ "operations": [append, { "op": "deck.trash", "deck": "Fehlt" }] });
+    let (res, _) = run(&mut h, &ctx(), "change", &ops).unwrap();
+    assert!(res["error"].as_str().unwrap().contains("zurückgenommen"), "{res}");
+    assert_eq!(texts(&h), 0);
+    let (_, set) = run(&mut h, &ctx(), "change", &json!({ "operations": [append] })).unwrap();
+    assert_eq!(texts(&h), 1);
+    undo(&mut h, &set.unwrap()).unwrap();
+    assert_eq!(texts(&h), 0);
+}
+
 #[test]
 fn ordnerfilter_pfade_und_duplikat_schutz() {
     let mut h = Mem::default();
