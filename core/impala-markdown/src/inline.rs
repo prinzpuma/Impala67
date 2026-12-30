@@ -277,6 +277,8 @@ fn rule_at(s: &str, at: usize, seg: usize) -> Option<(usize, Hit)> {
     if prev_char(s, at, seg) != Some('\\')
         && let Some((a, b, e)) = delimited(s, at, "$", "$", |c| c == '$' || c == '\n')
         && !s[..b].ends_with('\\')
+        // „kostet 5$ oder 10$“ sind Preise.
+        && !(s[a..].starts_with(' ') && prev_char(s, at, seg).is_some_and(|c| c.is_ascii_digit()))
     {
         return Some((e, Hit::Math(a, b)));
     }
@@ -409,6 +411,8 @@ mod tests {
         assert_eq!(show("a $x^2$ b"), ["t:a ", "m:$", "f:x^2", "m:$", "t: b"]);
         assert_eq!(show("\\(a+b\\)"), ["m:\\(", "f:a+b", "m:\\)"]);
         assert_eq!(show("5 \\$ und 6 $"), ["t:5 \\$ und 6 $"]);
+        assert_eq!(show("kostet 5$ oder 10$"), ["t:kostet 5$ oder 10$"]);
+        assert_eq!(show("2$x$"), ["t:2", "m:$", "f:x", "m:$"]);
     }
 
     #[test]
