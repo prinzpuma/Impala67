@@ -53,12 +53,32 @@ fn matches_js_compaction() {
         let kept: Vec<usize> =
             golden["kept"].as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect();
         // Abweichung (bewusst): Der Seitenverlauf reicht weiter zurück, JS behielt nur die 10 jüngsten Stände.
+        // Und Patches, die den Ort setzen, bleiben immer.
         let (same, older): (Vec<_>, Vec<_>) = compact(&events).into_iter().partition(|i| kept.contains(i));
         assert_eq!(same, kept, "{}", file.display());
         for i in older {
-            assert!(golden["events"][i]["payload"]["patch"]["content"].is_string(), "{} {i}", file.display());
+            let patch = &golden["events"][i]["payload"]["patch"];
+            let places = ["deck", "parentId", "workspaceId", "trashed", "archived"];
+            let moved = places.iter().any(|k| patch.get(k).is_some());
+            assert!(patch["content"].is_string() || moved, "{} {i}", file.display());
         }
     }
+}
+
+/// Aus „Alt“ gerettet, „Alt“ gelöscht, später weitergezogen: Der erste Umzug muss bleiben.
+#[test]
+fn umzuege_ueberleben_das_verdichten() {
+    let ev = |t: u32, kind: &str, payload: Value| serde_json::json!({ "id": format!("e{t}"), "t": format!("2026-01-01T00:00:0{t}.000Z"), "type": kind, "payload": payload });
+    let to = |deck: &str| serde_json::json!({ "id": "k", "patch": { "deck": deck, "front": "f" } });
+    let events = [
+        ev(0, "cardCreate", serde_json::json!({ "id": "k", "deck": "Alt" })),
+        ev(1, "cardUpdate", to("Neu")),
+        ev(2, "deckDelete", serde_json::json!({ "name": "Alt" })),
+        ev(3, "cardUpdate", to("Neu::Teil")),
+        ev(4, "cardUpdate", serde_json::json!({ "id": "k", "patch": { "front": "a" } })),
+        ev(5, "cardUpdate", serde_json::json!({ "id": "k", "patch": { "front": "b" } })),
+    ];
+    assert_eq!(impala_sync::compact_values(&events).unwrap(), [0, 1, 2, 3, 5]);
 }
 
 #[test]
