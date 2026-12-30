@@ -30,9 +30,11 @@ import {
 	splitFieldAtCaret,
 	hydrateInlineMath,
 	visibleLength,
+	chipCount,
 	caretInfo,
 	setCaret,
 	caretAfterInline,
+	skipCaretCarrier,
 	caretOnEdgeLine,
 	caretX,
 	FIELD_SEL,
@@ -128,11 +130,11 @@ export function createEditorActions(ctx) {
 		if (e && INLINE_TRIGGER_CHAR_RE.test(e.data || "") && INLINE_TRIGGER_PATTERN_RE.test(upto)) {
 			const probe = getScratch();
 			probe.innerHTML = inlineHtml(split.vor);
-			const off = visibleLength(probe);
+			const off = visibleLength(probe), chips = chipCount(probe);
 			probe.textContent = "";
 			field.innerHTML = inlineHtml(text);
 			hydrateInlineMath(field);
-			setCaret(field, off);
+			setCaret(field, off, chips);
 			caretAfterInline(field);
 		}
 		return false;
@@ -246,6 +248,7 @@ export function createEditorActions(ctx) {
 		if (selection.hasRange() && selection.handleKeys(e)) return;
 		if (!field) return;
 
+		if (e.key === "Backspace") skipCaretCarrier();
 		const caret = caretInfo();
 		if (e.key === "Escape") {
 			const c0 = caret && findContext(caret.bid);
