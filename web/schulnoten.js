@@ -45,7 +45,7 @@ export const SCHULNOTEN = (() => {
 			'<button type="button" class="mini" data-noten-export="1">↓ Markdown</button></header>' +
 			'<form class="noten-form" id="notenForm">' +
 			'<input name="subject" placeholder="Fach" autocomplete="off" required>' +
-			'<input name="grade" type="number" min="1" max="6" step="0.1" placeholder="Note" required>' +
+			'<input name="grade" type="number" min="1" max="6" step="any" placeholder="Note" required>' +
 			'<input name="weight" type="number" min="0.25" max="20" step="0.25" value="1" aria-label="Gewichtung">' +
 			'<input name="date" type="date" value="' + localDate() + '" aria-label="Datum">' +
 			'<input name="comment" placeholder="Kommentar (optional)">' +
@@ -64,12 +64,23 @@ export const SCHULNOTEN = (() => {
 				html += '</tbody></table></article>';
 			}
 		}
+		// Neuzeichnen im Hintergrund (Sync, Lernzeit) darf eine halb getippte Note nicht löschen.
+		const old = container.querySelector("#notenForm");
+		const typed = old && !old.dataset.sent ? [...old.elements].map((el) => el.value) : [];
+		const caret = document.activeElement?.selectionStart; // null bei Zahl und Datum
+		const focused = typed.length ? [...old.elements].indexOf(document.activeElement) : -1;
 		container.innerHTML = html + '</section>';
 
 		const form = container.querySelector("#notenForm");
+		typed.forEach((value, i) => { if (form.elements[i].name) form.elements[i].value = value; });
+		if (focused >= 0) {
+			form.elements[focused].focus();
+			if (caret != null) form.elements[focused].setSelectionRange(caret, caret);
+		}
 		form.addEventListener("submit", async (event) => {
 			event.preventDefault();
 			const data = new FormData(form);
+			form.dataset.sent = "1"; // eingetragen: Das Formular beginnt wieder leer
 			try {
 				await addGrade({
 					subject: data.get("subject"), grade: data.get("grade"), weight: data.get("weight"),
@@ -77,6 +88,7 @@ export const SCHULNOTEN = (() => {
 				});
 				U.toast("Note eingetragen.", "success");
 			} catch (error) {
+				delete form.dataset.sent;
 				U.toast(error.message || "Note konnte nicht gespeichert werden.", "error");
 			}
 		});

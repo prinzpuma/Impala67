@@ -451,7 +451,7 @@ export async function handleBackupNow(button) {
 		button.disabled = true;
 	}
 	try {
-		const filename = "impala67-export-" + new Date().toISOString().slice(0, 10) + ".json";
+		const filename = "impala67-export-" + U.dayKey() + ".json";
 		const saved = (await U.download(filename, await DB.exportAll())).success;
 		if (saved) localStorage.setItem("impala67LastBackup", new Date().toISOString());
 		if (button) button.textContent = saved ? backupActionState({ hasBackup: true }).label : old;

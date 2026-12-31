@@ -28,6 +28,7 @@ import {
 	mdFromEditable,
 	hydrateInlineMath,
 	visibleLength,
+	chipCount,
 	isSafeHref,
 	caretInfo,
 	setCaret,
@@ -208,11 +209,11 @@ export const EDITOR = (() => {
 		return host.querySelector(`[${attr}="${bid}"]`);
 	}
 
-	function focusBlock(bid, offset, kind, cell) {
+	function focusBlock(bid, offset, kind, cell, chips) {
 		const field = fieldOf(bid, kind || "text", cell);
 		if (field) {
 			if (selection.hasRange()) selection.clear();
-			setCaret(field, offset);
+			setCaret(field, offset, chips);
 			return;
 		}
 		// Nicht-Text-Block (Bild, Trennlinie …) → äußersten Top-Level-Block auswählen.
@@ -280,7 +281,10 @@ export const EDITOR = (() => {
 		else if (at === "open") b.type === "math" ? openMathPop(id) : focusBlock(id, 0, "cell", id + ":0:0");
 		else if (at === "select") {
 			if (selection.selectTopOf(b)) document.activeElement?.closest?.(FIELD_SEL)?.blur();
-		} else focusBlock(id, at !== "offset" ? null : TEXTY[b.type] ? visibleOffset(b.text || "", offset) : offset, at === "summary" ? "summary" : focusKindOf(b.type));
+		} else {
+			const [pos, chips] = at !== "offset" ? [null] : TEXTY[b.type] ? visibleOffset(b.text || "", offset) : [offset];
+			focusBlock(id, pos, at === "summary" ? "summary" : focusKindOf(b.type), null, chips);
+		}
 	}
 
 	// Befehl im Kern ausführen ({ op, id, … }, siehe EditCommand in core/impala-markdown/src/ops.rs).
@@ -334,7 +338,7 @@ export const EDITOR = (() => {
 		const active = document.activeElement;
 		if (active && host?.contains(active) && typeof active.blur === "function") active.blur();
 		render();
-		if (focus) focusBlock(focus.bid, focus.offset, focus.kind, focus.cell);
+		if (focus) focusBlock(focus.bid, focus.offset, focus.kind, focus.cell, focus.chips);
 		// Scroll NACH dem Fokus wiederherstellen, sonst zieht focus den Viewport an den Anfang.
 		if (root && typeof scrollTop === "number") {
 			root.scrollTop = scrollTop;
@@ -553,6 +557,7 @@ export const EDITOR = (() => {
 		const midFrag = r.cloneContents();
 		const domStartOff = visibleLength(vorFrag);
 		const domMidLen = visibleLength(midFrag);
+		const chips = chipCount(vorFrag) + chipCount(midFrag);
 		const pre = fragToMd(vorFrag);
 		const mid = fragToMd(midFrag);
 		const post = fragToMd(nachR.cloneContents());
@@ -563,7 +568,7 @@ export const EDITOR = (() => {
 		forgetHtml(field);
 		field.innerHTML = inlineHtml(next);
 		hydrateInlineMath(field);
-		setCaret(field, domStartOff + domMidLen);
+		setCaret(field, domStartOff + domMidLen, chips);
 		save();
 	}
 

@@ -288,7 +288,7 @@ function renderList(q) {
 		const sel = idx === selIdx ? " selected" : "";
 		if (r.type === "page") {
 			const pg = r.page;
-			const snip = r.snippet ? CORE.searchPreview(r.snippet) : "";
+			const snip = r.snippet ? CORE.searchPreview(pg.title || "", r.snippet) : "";
 			const path = r.path || "";
 			const terms = r.terms || [];
 			return '<button class="palette-item' + sel + '" data-palidx="' + idx + '">' +

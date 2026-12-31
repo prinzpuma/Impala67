@@ -47,7 +47,7 @@ pub mod view;
 
 pub use card_transfer::{
     ParsedCards, PlainCard, card_key, duplicate_count, export_csv, export_txt, parse_card_text, parse_csv,
-    parse_impala_txt, parse_table_cards, strip_html,
+    anki_field, parse_impala_txt, parse_table_cards, strip_html,
 };
 pub use changes::{Ids, Touched, touched};
 pub use event::{Event, LogEvent};

@@ -37,10 +37,11 @@ const trashRow = (kind, id, title, hint) =>
 	`<button class="icon-btn danger" data-${kind}purge="${id}" title="Endgültig löschen" aria-label="Endgültig löschen">${icon("trash")}</button></span></div>`;
 
 export function renderTrash(main) {
-	const filter = S.trashFilter || "all";
 	const pages = STATE.trashedPages();
 	const decks = STATE.trashedDeckRoots?.() || [];
 	const cards = STATE.orphanTrashedCards?.() || [];
+	// Ist die gewählte Gruppe leer geworden, wieder alles zeigen.
+	const filter = ({ pages, decks, cards })[S.trashFilter]?.length ? S.trashFilter : "all";
 	const total = pages.length + decks.length + cards.length;
 	let html = '<div class="library trash"><div class="trash-page"><header class="trash-head"><div><h1>' + lead("trash") + 'Papierkorb</h1><p class="hint">Seiten, Stapel und Karten — wiederherstellbar, bis du sie endgültig löschst.</p></div>' +
 		(total ? '<button class="danger" data-trashclear="1">Papierkorb leeren</button>' : "") + "</header>";

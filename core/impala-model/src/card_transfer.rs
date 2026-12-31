@@ -642,6 +642,20 @@ fn decode_html_entity(ent: &str) -> Option<String> {
     }
 }
 
+/// Kartentext als Anki-Feld: Anki liest HTML und Formeln zwischen `\(…\)` und `\[…\]`.
+pub fn anki_field(text: &str) -> String {
+    let html = impala_markdown::html(text);
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html.as_str();
+    while let Some((before, formula, after)) =
+        rest.split_once("$$").and_then(|(before, r)| r.split_once("$$").map(|(f, after)| (before, f, after)))
+    {
+        out.extend([before, "\\[", formula, "\\]"]);
+        rest = after;
+    }
+    out + rest
+}
+
 /// HTML aus Anki-Feldern in Klartext umwandeln (wie `stripHtml` in `web/extras.js`).
 pub fn strip_html(s: &str) -> String {
     // 1. <br\s*/?> und </div>\s*<div> durch \n ersetzen
@@ -719,6 +733,23 @@ pub fn strip_html(s: &str) -> String {
                     }
                     i += 1;
                 }
+                // Absätze, Listen und Tabellen nicht zusammenkleben; Anki schreibt „Zeile 1<div>Zeile 2</div>“.
+                let closing = tail.starts_with('/');
+                let name = tail.trim_start_matches('/');
+                let name = &name[..name.bytes().take_while(u8::is_ascii_alphanumeric).count()];
+                let is = |names: &[&str]| names.iter().any(|n| name.eq_ignore_ascii_case(n));
+                if is(&["div", "p", "li", "ul", "ol", "tr", "table", "blockquote", "pre", "hr"])
+                    || (name.len() == 2 && name.starts_with(['h', 'H']))
+                {
+                    if !out.is_empty() && !out.ends_with('\n') {
+                        out.push('\n');
+                    }
+                    if !closing && is(&["li"]) {
+                        out.push_str("- ");
+                    }
+                } else if closing && is(&["td", "th"]) {
+                    out.push(' ');
+                }
                 continue;
             } else {
                 out.push('<');
@@ -776,6 +807,16 @@ mod tests {
         assert_eq!(cards[1].front, "");
         assert_eq!(cards[1].back, "42");
         assert_eq!(cards[2].deck, "");
+    }
+
+    #[test]
+    fn anki_felder() {
+        assert_eq!(anki_field("**a** < b\nc"), "<p><strong>a</strong> &lt; b<br>c</p>");
+        assert_eq!(anki_field("$x$\n\n$$x^2$$"), "<p>\\(x\\)</p><p>\\[x^2\\]</p>");
+        assert!(!anki_field("kostet 5 $$").contains("\\["));
+        assert_eq!(strip_html("Zeile 1<div>Zeile 2</div><div>Zeile 3</div>"), "Zeile 1\nZeile 2\nZeile 3");
+        assert_eq!(strip_html("<p>Teile:</p><ul><li>a</li><li><b>b</b></li></ul>Ende"), "Teile:\n- a\n- b\nEnde");
+        assert_eq!(strip_html("<table><tr><td>1</td><td>2</td></tr><tr><td>3</td></tr></table>"), "1 2 \n3");
     }
 
     /// Was exportiert wird, kommt beim Import unverändert zurück.

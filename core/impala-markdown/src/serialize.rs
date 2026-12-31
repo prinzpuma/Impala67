@@ -181,9 +181,13 @@ fn write_block(out: &mut String, b: &Block) {
             out.push_str(&fence);
         }
         BlockKind::Math { text } => {
-            out.push_str("$$\n");
+            // Ein `$$` im Text (mit eingefügt) schlösse die Formel, und der Rest der Seite geriete in die nächste.
+            let (open, close) = if text.contains("$$") && !text.contains("\\]") { ("\\[", "\\]") } else { ("$$", "$$") };
+            out.push_str(open);
+            out.push('\n');
             out.push_str(text);
-            out.push_str("\n$$");
+            out.push('\n');
+            out.push_str(close);
         }
         BlockKind::Table { rows } => {
             for (ri, row) in rows.iter().enumerate() {
@@ -274,6 +278,35 @@ mod tests {
             }
             roundtrip(BlockKind::Code { language: "md".into(), text: text.clone() });
         }
+    }
+
+    #[test]
+    fn text_hinter_einem_blockende_bleibt() {
+        for (md, want) in [
+            ("$$x$$ wobei x > 0\nund mehr", "$$\nx\n$$\n\nwobei x > 0\nund mehr"),
+            ("$$\nx\n$$ mit $x$", "$$\nx\n$$\n\nmit $x$"),
+            ("$$x$$.", "$$\nx.\n$$"),
+            ("```js\na\n```Text danach", "```js\na\n```\n\nText danach"),
+            (
+                "<details><summary>Lösung</summary>42</details>\n\n# Weiter",
+                "<details>\n<summary>Lösung</summary>\n\n42\n</details>\n\n# Weiter",
+            ),
+            (
+                "<details><summary>A</summary><details><summary>B</summary>b</details></details> c",
+                "<details>\n<summary>A</summary>\n\n<details>\n<summary>B</summary>\n\nb\n</details>\n</details>\n\nc",
+            ),
+            (
+                "<details open>\n<summary>T</summary> eins\n\nzwei</details>\n\ndrei",
+                "<details open>\n<summary>T</summary>\n\neins\n\nzwei\n</details>\n\ndrei",
+            ),
+        ] {
+            assert_eq!(crate::normalize(md), want, "{md:?}");
+        }
+        // Zweites <summary> ist Text, sonst ersetzte es beim nächsten Laden den Titel.
+        let toggle = "<details>\n<summary></summary>\n\n<summary>x</summary>\n</details>";
+        assert_eq!(crate::normalize(toggle), toggle);
+        // In die Formel mit eingefügte `$$`.
+        roundtrip(BlockKind::Math { text: "$$x$$".into() });
     }
 
     #[test]

@@ -1,5 +1,7 @@
 //! Vergleich mit dem letzten JS-Stand (eingefrorene Golden-Files; die PWA rechnet seit dem Umbau nur noch in Rust).
 
+use std::collections::BTreeMap;
+
 use impala_markdown::*;
 use serde_json::Value;
 
@@ -20,17 +22,45 @@ fn strings(v: &Value) -> Vec<String> {
     v.as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_owned()).collect()
 }
 
+/// Bewusste Abweichung (JS-Fehler): Text hinter einem Blockende in derselben Zeile (`$$x$$ wobei …`,
+/// `</summary>Inhalt`) verwarf JS. Gilt nur, wenn nichts fehlt, was JS behielt, und alles aus `md` stammt.
+fn keeps_more_text(md: &str, ours: &str, js: &str) -> bool {
+    // Wörter der Schreibweise selbst (`:::file`, `<details>`) zählen nicht.
+    let words = |s: &str| {
+        let mut count = BTreeMap::new();
+        for w in s.split(|c: char| !c.is_alphanumeric()) {
+            if !matches!(w, "" | "file" | "details" | "summary" | "open") {
+                *count.entry(w.to_owned()).or_insert(0) += 1;
+            }
+        }
+        // Auch `<details> <details>` in einer Zeile: JS sah nur den äußeren.
+        count.insert("<details".to_owned(), s.matches("<details").count() as i32);
+        count
+    };
+    let (md, ours, js) = (words(md), words(ours), words(js));
+    let within =
+        |a: &BTreeMap<String, i32>, b: &BTreeMap<String, i32>| a.iter().all(|(w, n)| b.get(w).is_some_and(|m| n <= m));
+    ours != js && within(&js, &ours) && ours.iter().all(|(w, n)| js.get(w) == Some(n) || md.get(w) >= Some(n))
+}
+
 fn check_md_cases(file: &str) -> usize {
     let cases = load(file);
     for c in &cases {
         let name = c["name"].as_str().unwrap();
         let md = c["md"].as_str().unwrap();
         let blocks = parse(md, &mut counter());
+        let (ours, js) = (serialize(&blocks), c["out"].as_str().unwrap());
+        if keeps_more_text(md, &ours, js) {
+            continue;
+        }
         assert_eq!(serde_json::to_value(&blocks).unwrap(), c["blocks"], "{name}: Blöcke\n{md:?}");
-        assert_eq!(serialize(&blocks), c["out"].as_str().unwrap(), "{name}: serialize");
+        // Bewusste Abweichung: Eine Formel mit `$$` im Text steht zwischen `\[` und `\]`.
+        let dollars = |s: &str| s.replace("\\[", "$$").replace("\\]", "$$");
+        assert_eq!(dollars(&ours), dollars(js), "{name}: serialize");
         if let Some(each) = c.get("blockOut") {
             let ours: Vec<String> = blocks.iter().map(serialize_block).collect();
-            assert_eq!(ours, strings(each), "{name}: serializeBlock");
+            let js = strings(each);
+            assert!(ours.iter().map(|s| dollars(s)).eq(js.iter().map(|s| dollars(s))), "{name}: serializeBlock");
         }
         // JS-Blöcke einlesen ergibt dieselben Blöcke
         let theirs: Vec<Block> = serde_json::from_value(c["blocks"].clone()).unwrap();

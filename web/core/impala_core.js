@@ -1578,8 +1578,8 @@ export class ModelCore {
         }
     }
     /**
-     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): `{ id, payloads }` mit den
-     * `pageCreate`-Payloads (Eltern zuerst) oder `null`. `new_id` liefert neue Seiten-IDs (`U.uid`).
+     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): `{ id, events }` mit
+     * `[Art, Inhalt]` je Event (Eltern zuerst) oder `null`. `new_id` liefert neue Seiten-IDs (`U.uid`).
      * @param {string} id
      * @param {string | null | undefined} new_parent
      * @param {string | null | undefined} workspace
@@ -2607,6 +2607,26 @@ export class ModelCore {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
+     * Zeilen einer Seite mit Markierungen oder Lücken, aus denen es noch keine Karte gibt.
+     * @param {string} page_id
+     * @returns {string[]}
+     */
+    newClozeSources(page_id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(page_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_newClozeSources(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v2 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export5(r0, r1 * 4, 4);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
     constructor() {
@@ -4059,6 +4079,30 @@ export function cardAiPrompt() {
 }
 
 /**
+ * Kartentext als Anki-Feld (HTML, Formeln für MathJax).
+ * @param {string} text
+ * @returns {string}
+ */
+export function cardAnkiField(text) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.cardAnkiField(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Zählt Duplikate innerhalb der Karten und gegenüber bestehenden Schlüsseln/Karten.
  * @param {any} cards
  * @param {any} existing
@@ -4470,27 +4514,6 @@ export function clozeRecall(front) {
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.clozeRecall(ptr0, len0);
     return takeObject(ret);
-}
-
-/**
- * Findet alle Zeilen eines Seiteninhalts, die als Lückentext taugen.
- * @param {string} content
- * @returns {string[]}
- */
-export function clozeSourcesFromContent(content) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(content, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.clozeSourcesFromContent(retptr, ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var v2 = getArrayJsValueFromWasm0(r0, r1);
-        wasm.__wbindgen_export5(r0, r1 * 4, 4);
-        return v2;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-    }
 }
 
 /**
@@ -8202,26 +8225,29 @@ export function searchHighlightRanges(text, query, terms) {
 }
 
 /**
- * Vorschau-Ausschnitt (`snippet.replace(/\s+/g, " ").trim().slice(0, 110)`).
+ * Vorschau-Ausschnitt eines Seitentreffers ohne Markdown-Zeichen und ohne den Titel.
+ * @param {string} title
  * @param {string} snippet
  * @returns {string}
  */
-export function searchPreview(snippet) {
-    let deferred2_0;
-    let deferred2_1;
+export function searchPreview(title, snippet) {
+    let deferred3_0;
+    let deferred3_1;
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(snippet, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const ptr0 = passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
         const len0 = WASM_VECTOR_LEN;
-        wasm.searchPreview(retptr, ptr0, len0);
+        const ptr1 = passStringToWasm0(snippet, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.searchPreview(retptr, ptr0, len0, ptr1, len1);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        deferred2_0 = r0;
-        deferred2_1 = r1;
+        deferred3_0 = r0;
+        deferred3_1 = r1;
         return getStringFromWasm0(r0, r1);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+        wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
     }
 }
 
@@ -8715,7 +8741,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7480(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7508(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8753,7 +8779,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7480(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7508(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8842,8 +8868,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 234, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7423);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 235, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7452);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8870,14 +8896,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_7480(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_7480(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_7508(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_7508(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_7423(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_7452(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_7423(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_7452(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

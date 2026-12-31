@@ -87,6 +87,26 @@ fn schliessen_zeigt_den_nachbarn() {
     assert_eq!(n.current(), HOME);
 }
 
+/// „Zurück“ führte im Tab „a“ zu „x“, das zugleich einen eigenen Tab hat.
+#[test]
+fn schliessen_eines_verdeckten_tabs_laesst_die_offene_seite_stehen() {
+    let mut n = TabNav::default();
+    n.open("x");
+    n.open("a");
+    n.open_new_tab("x");
+    n.open_tab("a");
+    n.step(false, ALL);
+    assert_eq!((n.tabs(), n.active_tab()), (&names(&["a", "x"])[..], Some("x")));
+    let mut other_device = n.clone();
+    n.close("a");
+    assert_eq!((n.tabs(), n.current(), back(&n)), (&names(&["x"])[..], "x", vec![HOME]));
+    // Dasselbe, wenn ein anderes Gerät den Tab schließt; sind beide weg, bleibt die Startseite.
+    other_device.set_tabs(names(&["x"]));
+    assert_eq!(other_device.current(), "x");
+    other_device.set_tabs(Vec::new());
+    assert_eq!(other_device.current(), HOME);
+}
+
 #[test]
 fn geloeschtes_wird_uebersprungen_und_geschlossen() {
     let mut n = TabNav::default();

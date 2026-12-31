@@ -68,12 +68,12 @@ export async function handlePageClick(t, e) {
 		S.pendingNewPage = null;
 		closeOverlay();
 		if (p && tpl) {
-			const id = U.uid();
-			await STATE.dispatch("pageCreate", {
-				id, title: tpl.title, parentId: p.parentId || null, content: tpl.content || "",
-				icon: tpl.icon || null, tags: tpl.tags || [], workspaceId: p.wsId || S.currentWorkspaceId,
-				kind: tpl.kind || "notion",
-			});
+			// Wie „Duplizieren“ (samt Heftinhalt und Übersicht), aber ohne Unterseiten und „(Kopie)“.
+			const plan = STATE.duplicatePagePlan(tpl.id, p.parentId, p.wsId || S.currentWorkspaceId, U.uid);
+			const id = plan.id;
+			const events = plan.events.filter(([, payload]) => payload.id === id || payload.pageId === id);
+			Object.assign(events[0][1], { title: tpl.title, parentId: p.parentId || null });
+			await STATE.dispatchMany(events);
 			openPage(id, p.newTab ? { newTab: true } : undefined);
 		}
 		return true;
@@ -101,13 +101,15 @@ export async function handlePageClick(t, e) {
 	// ⋯-Menü je Seite (wie in Notion): öffnen/schließen, Duplizieren, Löschen (→ Papierkorb)
 	if (t.dataset.pagemenu) {
 		const id = t.dataset.pagemenu;
-		S.pageMenuOpenId = S.pageMenuOpenId === id ? null : id;
+		const row = t.closest("#tree [data-key]")?.dataset.key || null;
+		S.pageMenuOpenId = S.pageMenuOpenId === id && S.pageRowKey === row ? null : id;
+		S.pageRowKey = row;
 		renderSidebar();
 		if (S.view === "library") renderMain();
 		// Menü fest (fixed) über dem Button positionieren, damit es nicht vom
 		// Scroll-Container der Seitenleiste (#tree, overflow:auto) abgeschnitten wird.
 		if (S.pageMenuOpenId) POPOVERS.position(
-			document.querySelector('[data-pagemenu="' + id + '"]'),
+			row ? document.querySelector('#tree [data-key="' + CSS.escape(row) + '"] [data-pagemenu]') : document.querySelector('[data-pagemenu="' + id + '"]'),
 			// :not(.top-menu): nie versehentlich das Topbar-⋯-Menü greifen
 			document.querySelector(".page-menu:not(.top-menu)"), { align: "end", gap: 2 });
 		return true;
@@ -181,6 +183,7 @@ export async function handlePageClick(t, e) {
 			return true;
 		}
 		S.renamingPageId = id;
+		S.pageRowKey = t.closest("#tree [data-key]")?.dataset.key || null;
 		renderSidebar();
 		const inp = document.querySelector('[data-renamename="' + CSS.escape(id) + '"]');
 		if (inp) focusRenameInput(inp);

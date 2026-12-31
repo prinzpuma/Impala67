@@ -148,11 +148,15 @@ impl TabNav {
         }
     }
 
-    /// Verlauf eines geschlossenen Tabs. Zeigte er gerade eine Ansicht ohne Tab, bleibt sie samt Weg dorthin stehen.
+    /// Verlauf eines geschlossenen Tabs. Zeigte er gerade eine Ansicht ohne Tab, bleibt sie samt Weg dorthin stehen;
+    /// führte „Zurück“ in ihm zur Seite eines anderen Tabs, gilt ab jetzt dessen Verlauf.
     fn forget(&mut self, tab: &str) {
         if self.slot.as_deref() == Some(tab) {
-            self.outside = if self.active_tab().is_some() { History::default() } else { self.history().so_far() };
-            self.slot = None;
+            match self.active_tab().map(str::to_owned) {
+                Some(shown) if shown != tab && self.has(&shown) => self.open_tab(&shown),
+                Some(_) => (self.outside, self.slot) = (History::default(), None),
+                None => (self.outside, self.slot) = (self.history().so_far(), None),
+            }
         }
         self.histories.remove(tab);
     }
@@ -332,10 +336,10 @@ impl TabNav {
 
     /// Die Tab-Liste hat sich außerhalb geändert.
     pub fn set_tabs(&mut self, tabs: Vec<String>) {
-        for gone in self.tabs.clone().iter().filter(|t| !tabs.contains(t)) {
-            self.forget(gone);
+        let before = std::mem::replace(&mut self.tabs, tabs);
+        for gone in before.iter().filter(|t| !self.tabs.contains(t)).cloned().collect::<Vec<_>>() {
+            self.forget(&gone);
         }
-        self.tabs = tabs;
     }
 
     /// Tabs übernehmen, die ein anderes Gerät gespeichert hat. Was hier gerade offen ist, bleibt offen, ebenso ein

@@ -64,6 +64,13 @@ export function createHeftPaint(st, fx) {
 				const probe = line ? line + " " + word : word;
 				if (line && x.measureText(probe).width > maxW) { lines.push(line); line = word; }
 				else line = probe;
+				// Eine lange Adresse ohne Leerzeichen liefe sonst über den Rand.
+				while (line.length > 1 && x.measureText(line).width > maxW) {
+					let n = line.length - 1;
+					while (n > 1 && x.measureText(line.slice(0, n)).width > maxW) n--;
+					lines.push(line.slice(0, n));
+					line = line.slice(n);
+				}
 			}
 			lines.push(line);
 		}

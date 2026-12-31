@@ -143,7 +143,7 @@ export const TELE = (() => {
 				suspended: !!c.suspended, leech: !!c.leech,
 			})),
 		};
-		U.download(`impala67-lerndaten-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(dump, null, 2));
+		U.download(`impala67-lerndaten-${U.dayKey()}.json`, JSON.stringify(dump, null, 2));
 		U.toast("Lerndaten exportiert.", "success");
 	}
 

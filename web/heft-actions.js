@@ -65,8 +65,17 @@ export function createHeftActions(st, fx) {
 			if (Date.now() - openedAt < 350) return;
 			closeTextEditor(true);
 		});
-		ta.focus();
+		ta.focus({ preventScroll: true });
+		// Liegt das Feld außerhalb des Bilds, fährt die Ansicht hin.
+		const vp = fx.viewport(), left = slot.offsetLeft + ta.offsetLeft, top = slot.offsetTop + ta.offsetTop;
+		if (!vp) return;
+		const vw = vp.width / fx.view.k, vh = vp.height / fx.view.k;
+		const seenX = left >= fx.view.x && left + 60 <= fx.view.x + vw, seenY = top >= fx.view.y && top + 60 <= fx.view.y + vh;
+		if (!seenX || !seenY) fx.animateTo(seenX ? fx.view.x : left - vw * 0.1, seenY ? fx.view.y : top - vh * 0.3, fx.view.k, 250);
 	}
+	const textEditorOpen = () => !!inlineEd;
+	// Lasso, Laser und Radierer greifen keine Bilder und Textfelder: Neues wäre ausgewählt, aber nicht zu bewegen.
+	function toPickTool() { if (["lasso", "laser", "eraser"].includes(st.tool)) { st.tool = "pen"; st.lassoSel = null; } }
 	function closeTextEditor(commit) {
 		if (!inlineEd) return;
 		const { ta, pageId, txt, x: px, y: py } = inlineEd;
@@ -93,6 +102,7 @@ export function createHeftActions(st, fx) {
 			const t = { id: U.uid(), text: body, x: px, y: py, w: Math.max(240, Math.min(420, PAGE_W - px - 40)), h: 60, size: 30, color: st.color };
 			fx.textsOf(pg).push(t);
 			fx.recordEdit(pi, {}, { texts: [t] });
+			toPickTool();
 			st.sel = { pageIdx: pi, txtId: t.id, tapAt: 0 };
 			fx.scheduleSave(pageId);
 		}
@@ -241,6 +251,7 @@ export function createHeftActions(st, fx) {
 			persistDoc: fx.persistDoc,
 			rebuildScroll: fx.rebuildScroll,
 			go,
+			recordOps: fx.recordOps,
 			blobRef,
 			newPage,
 			pdfs: PDFS,
@@ -267,8 +278,9 @@ export function createHeftActions(st, fx) {
 			blobRef,
 			recordEdit: fx.recordEdit,
 			onInserted: ({ img, pageIdx }) => {
+				toPickTool();
 				st.sel = { pageIdx, imgId: img.id };
-				fx.refresh(pageIdx);
+				fx.refresh(pageIdx); fx.updateChrome();
 			},
 			toast: U.toast
 		});
@@ -514,5 +526,5 @@ export function createHeftActions(st, fx) {
 		st.insertPos = prevPos;
 	}
 
-	return { openTextEditor, closeTextEditor, go, importFilesIntoHeft, openImportDialog, pdfBlob, exportPdf, onHostClick, onKey, onHostPointerDown, resetActions, onHostPointerUp, addPageAtEnd };
+	return { openTextEditor, closeTextEditor, textEditorOpen, go, importFilesIntoHeft, openImportDialog, pdfBlob, exportPdf, onHostClick, onKey, onHostPointerDown, resetActions, onHostPointerUp, addPageAtEnd };
 }

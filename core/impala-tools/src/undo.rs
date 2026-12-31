@@ -6,6 +6,7 @@ use impala_heft::HeftDoc;
 use impala_heft::diff::Shadow;
 use impala_heft::diff_document;
 use impala_model::Model;
+use impala_model::tree::deck_in_tree;
 use serde_json::{Value, json};
 
 use crate::{Host, Tools, fail, ser, str_of, truthy_at};
@@ -82,7 +83,8 @@ impl Snapshot {
                     need_folders = true;
                 }
             }
-            if kind == Some("heft.append")
+            // `page.append` schreibt in ein Heft ebenso ein Textfeld.
+            if matches!(kind, Some("heft.append" | "page.append"))
                 && let Some(id) = tools.page_id(&str_of(&op["title"]))
                 && !hefte.iter().any(|(h, _)| *h == id)
             {
@@ -191,8 +193,16 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             } else {
                 (now_of(host.model(), key, &id), after)
             };
+            // Ein neu angelegtes Heft, in das seither geschrieben wurde: Den Strichen sieht man es an der Seite nicht
+            // an, und `pageDelete` nähme sie endgültig mit.
+            let written = key == "pages"
+                && x.get("before").is_none_or(Value::is_null)
+                && now.get("updated") != after.get("updated")
+                && host.model().state().hefte.get(&id).is_some_and(|d| {
+                    d.pages.iter().any(|p| !(p.strokes.is_empty() && p.images.is_empty() && p.texts.is_empty()))
+                });
             let (now, after) = if key == "heftDocs" { (now, after) } else { (settled(&now), settled(&after)) };
-            if now != after {
+            if now != after || written {
                 return fail(
                     "Die betroffenen Daten wurden nach der KI-Aktion erneut geändert. Mache zuerst spätere Änderungen rückgängig.",
                 );
@@ -272,9 +282,16 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             host.dispatch("gnFolderDelete", json!({ "id": id }))?;
         }
     }
-    for x in list(set, "decks") {
-        let id = str_of(&x["id"]);
-        if before_of(x).is_none() && host.model().state().decks.contains_key(&id) {
+    // `deckDelete` nimmt Unterstapel und Karten endgültig mit. Neu angelegte Stapel deshalb von unten nach oben
+    // und nur leere: „Mathe“ gab es vorher vielleicht bloß als Oberstapel von „Mathe::Analysis“.
+    let mut added: Vec<String> =
+        list(set, "decks").iter().filter(|x| before_of(x).is_none()).map(|x| str_of(&x["id"])).collect();
+    added.sort_by_key(|id| std::cmp::Reverse(id.matches("::").count()));
+    for id in added {
+        let state = host.model().state();
+        let used = state.decks.keys().any(|d| *d != id && deck_in_tree(d, &id))
+            || state.cards.values().any(|c| deck_in_tree(c.deck_name(), &id));
+        if state.decks.contains_key(&id) && !used {
             host.dispatch("deckDelete", json!({ "name": id }))?;
         }
     }

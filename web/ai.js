@@ -22,8 +22,8 @@ export const AI = (() => {
 	const PATH_LIMITS = Object.assign(Object.create(null), { models: LIMIT.modelsMs, embeddings: LIMIT.embedMs });
 	const PROFILER_ERRORS = new Set(["Embedding-Netzwerkfehler", "Embedding-Fehler", "Lokaler-Embedding-Fehler"]);
 	const CHAT_CONFIG = {
-		side: { listKey: "sideChat", idKey: "sideChatId", renderEvent: "ui:render-chat" },
-		main: { listKey: "chat", idKey: "currentChatId", renderEvent: "ui:render-main-chat-log" },
+		side: { listKey: "sideChat", idKey: "sideChatId" },
+		main: { listKey: "chat", idKey: "currentChatId" },
 	};
 	const DRAFT_KEYS = Object.assign(Object.create(null), { draft: "aiDraft", thinking: "aiThinkingDraft" });
 	const ITEM_HANDLERS = Object.assign(Object.create(null), {
@@ -504,7 +504,9 @@ export const AI = (() => {
 		const renderNow = () => {
 			cancelRender();
 			lastRender = performance.now();
-			if (S[chatCfg.idKey] === runId) BUS.emit(chatCfg.renderEvent);
+			// In der Fläche, die den Chat gerade zeigt (Panel-Chat als Tab geöffnet).
+			if (S.sideChatId === runId) BUS.emit("ui:render-chat");
+			if (S.currentChatId === runId) BUS.emit("ui:render-main-chat-log");
 		};
 		const scheduleRender = () => {
 			if (renderTimer || renderRaf) return;

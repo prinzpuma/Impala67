@@ -69,6 +69,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF öffnet in anderer App | 🟡 PDF öffnet in der Vorschau |
 | Heft-Block mit Vorschaubild | 🟡 | 🟡 |
 | Blockauswahl- und Toggle-Tasten | ❌ | ✅ |
+| Formatiert einfügen: Überschriften, Listen, Tabellen, Code, Links und Formeln aus Webseiten, KI-Chats und Word | ❌ | ❌ |
 | PDF aus der Zwischenablage mit Zielwahl | ❌ | prüfen |
 | Markdown-ZIP mit Medien und Heften | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 

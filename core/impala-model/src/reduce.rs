@@ -105,6 +105,18 @@ pub fn merge_settings_patch(current: &crate::types::Settings, patch: &Object) ->
 }
 
 impl State {
+    /// Zurückgeholte Seite an die Wurzel hängen, wenn ihre Elternseite im Archiv (`trash_too`: oder im Papierkorb)
+    /// liegt: Dort wäre sie weder im Seitenbaum noch im Archiv zu sehen.
+    fn leave_archived_parent(&mut self, id: &str, trash_too: bool) {
+        let Some(pg) = self.pages.get(id).filter(|p| !p.is_archived()) else { return };
+        let hidden = |p: &Page| p.is_archived() || (trash_too && p.is_trashed());
+        if pg.parent().and_then(|p| self.pages.get(p)).is_some_and(hidden)
+            && let Some(pg) = self.pages.get_mut(id)
+        {
+            pg.set("parentId", Value::Null);
+        }
+    }
+
     /// Wendet ein Event an wie beim Start (Replay). Siehe [`State::apply_live`].
     pub fn apply(&mut self, ev: &LogEvent) -> Effects {
         self.apply_event(ev, Event::parse(&ev.kind, &ev.payload), None)
@@ -238,6 +250,7 @@ impl State {
                         pg.remove("trashedAt");
                     }
                 }
+                self.leave_archived_parent(id, false);
             }
             Event::PageArchive { id: Some(root) } => {
                 let ids = self.page_subtree(root);
@@ -262,13 +275,7 @@ impl State {
                         pg.remove("archivedRoot");
                     }
                 }
-                let parent = self.pages.get(root).and_then(|p| p.parent()).map(str::to_owned);
-                if let Some(parent) = parent
-                    && self.pages.get(&parent).is_some_and(|p| p.is_archived() || p.is_trashed())
-                    && let Some(pg) = self.pages.get_mut(root)
-                {
-                    pg.set("parentId", Value::Null);
-                }
+                self.leave_archived_parent(root, true);
             }
             Event::LearningSessionUpsert(p) => {
                 let current = self.learning_sessions.get(&p.id);

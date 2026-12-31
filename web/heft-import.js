@@ -190,6 +190,7 @@ export async function importFilesIntoHeft(targetId, files, position, onStatus, {
 	persistDoc,
 	rebuildScroll,
 	go,
+	recordOps,
 	blobRef,
 	newPage,
 	pdfs = PDFS,
@@ -228,6 +229,14 @@ export async function importFilesIntoHeft(targetId, files, position, onStatus, {
 	// Neues Heft (nur eine leere Seite): die Vorlagen ersetzen diese Seite statt sie stehen zu lassen.
 	const replaceBlank = fresh.pages.length && targetDoc.pages.length === 1 && isBlankPage(targetDoc.pages[0]);
 	if (replaceBlank) at = 0;
+	// Rückgängig nimmt den Import zurück, nicht den letzten Strich davor.
+	if (recordOps && fresh.pages.length && targetId === activeOf(getActivePid) && activeOf(getActiveDoc) === targetDoc) {
+		const blank = replaceBlank ? targetDoc.pages[0] : null;
+		recordOps(blank ? [blank] : [], [
+			...fresh.pages.map((pg, k) => ({ t: "pg+", at: at + k, page: { id: pg.id } })),
+			...(blank ? [{ t: "pg-", p: blank.id }] : []),
+		]);
+	}
 	targetDoc.pages.splice(at, replaceBlank ? 1 : 0, ...fresh.pages);
 	at += fresh.pages.length;
 	if (persistDoc) await persistDoc(targetId, targetDoc);

@@ -112,11 +112,18 @@ function showPage(pageId) {
 	}
 	if (String(pageId).startsWith("chat:")) {
 		const chatId = pageId.slice(5);
+		// Nach dem Leeren des Eingabefelds ist auch das Bearbeiten vorbei: Der Klick auf den Chat zeigt alles.
+		const inp = U.el("mainChatInput");
+		const emptied = inp && !inp.value.trim() && S.pendingAttachmentTarget !== "full";
+		if (S.currentChatId !== chatId || emptied) BUS.emit("chat:leave", false);
+		// Beim Bearbeiten bleibt die gekürzte Liste, sonst hinge „Senden“ die Nachricht unten an.
+		if (S.currentChatId !== chatId || !CHATS.editing.has(S.chat)) {
+			S.chat = (S.aiBusy && S.aiActiveChatId === chatId && S.aiActiveList) || CHATS.messages(chatId);
+		}
 		S.currentChatId = chatId;
-		S.chat = CHATS.messages(chatId);
 		S.view = "chat";
 		S.sidebarMode = "chats";
-		if (S.sideChatId === chatId) { S.sideChat = []; S.sideChatId = null; }
+		if (S.sideChatId === chatId) { BUS.emit("chat:leave", true); S.sideChat = []; S.sideChatId = null; }
 		return;
 	}
 	const pg = S.pages[pageId];
@@ -179,6 +186,7 @@ export async function closeTab(pageId) {
 				: "Diese Frage wurde noch nicht beantwortet — Chat trotzdem schließen?";
 			if (!(await U.confirm(msg, { title: "Chat schließen", ok: "Schließen", danger: true }))) return;
 		}
+		if (isActiveChat) BUS.emit("chat:leave", false);
 	}
 	const shown = S.activeTabId === pageId;
 	STATE.tabNav("close", pageId); // den Nachbarn zeigt „tabs:show“

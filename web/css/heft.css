@@ -15,8 +15,10 @@
 .heft-loading { flex: 1; display: grid; place-items: center; color: var(--text2); font-size: var(--text-sm); font-weight: 600 }
 /* Kein natives Scrollen: die Ansicht ist EIN transform auf .heft-pages, das heft.js aus view = { x, y, k }
    setzt. Padding, Zentrierung und Größe kommen ebenfalls aus JS, damit CSS und Rechnung übereinstimmen. */
-.heft-scroll { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: block; position: relative; padding: 0; touch-action: none; overscroll-behavior: contain; contain: layout paint }
+.heft-scroll { flex: 1; min-height: 0; width: 100%; overflow: hidden; overflow: clip; display: block; position: relative; padding: 0; touch-action: none; overscroll-behavior: contain; contain: layout paint }
 .heft-pages { --heft-page-w: 1px; width: max-content; display: grid; grid-auto-flow: row; justify-items: center; align-content: start; gap: var(--space-6); isolation: isolate; transform-origin: 0 0 }
+/* Beim Schreiben über Detail- und Nass-Ebene heben: Sie verdeckten das Textfeld samt getipptem Text. */
+.heft-pages:has(.heft-text-editor) { position: relative; z-index: 4 }
 .heft-page-slot { position: relative; box-sizing: content-box; width: var(--heft-page-w); height: calc(var(--heft-page-w) * var(--heft-ratio, 1.414)) }
 /* Handballen: Im Heft wird nichts markiert – Texteingaben (Notizfeld, Umbenennen) ausgenommen */
 .heft-scroll, .heft-chrome, .heft-page-label { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }

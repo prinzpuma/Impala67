@@ -84,14 +84,6 @@ impl HttpClient for JsHttp {
     ) -> Result<Response, NetError> {
         let res = call(&self.0, "open", &[request_js(req).into()]).await.map_err(net_error)?;
         let head = response_of(&res, Vec::new());
-        if !head.is_success() {
-            // Fehlertext am Stück (für die Meldung an den Nutzer).
-            let mut body = Vec::new();
-            while let Some(chunk) = read_chunk(&res).await? {
-                body.extend(chunk);
-            }
-            return Ok(Response { body, ..head });
-        }
         while let Some(chunk) = read_chunk(&res).await? {
             if !on_chunk(&chunk) {
                 let _ = call_sync(&res, "cancel", &[]);

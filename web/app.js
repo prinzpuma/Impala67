@@ -156,7 +156,7 @@ const PRE_DATA_ACTIONS = indexActions({
 	collapse: async (t) => {
 		const key = t.dataset.collapse;
 		await COLLAPSE.toggle(key);
-		if (S.view === "library") RENDER.renderMain();
+		if (S.view === "library") RENDER.render();
 		else if (S.view === "anki" && key.startsWith("deck:")) RENDER.render();
 		else RENDER.renderSidebar();
 	},
@@ -197,6 +197,7 @@ const POST_DATA_ACTIONS = indexActions({
 	newchat: () => startNewChat(),
 	sidechat: (t) => {
 		CHAT_FULLSCREEN.saveSideChat();
+		CHAT_FULLSCREEN.leaveChat(true);
 		const s = CHATS.get(t.dataset.sidechat);
 		S.chatHistOpen = false;
 		S.sideChat = CHATS.messages(s?.id);
@@ -494,7 +495,7 @@ function wireEvents() {
 		e.preventDefault();
 		const type = def[1];
 		const id = type === "full" ? S.currentChatId : S.sideChatId;
-		if (S.aiBusy && S.aiActiveChatType === type && S.aiActiveChatId === id) { AI.abortActive(); return; }
+		if (S.aiBusy && id && S.aiActiveChatId === id) { AI.abortActive(); return; }
 		if (S.aiBusy) { U.toast("Eine KI-Antwort läuft bereits im Hintergrund.", "error"); return; }
 		const inp = $(def[0]);
 		const text = inp.value.trim();
@@ -503,9 +504,11 @@ function wireEvents() {
 		await CHAT_FULLSCREEN.sendChatMessage(text, type);
 	});
 
-	// Enter sendet, Shift+Enter = Zeilenumbruch
+	// Enter sendet, Shift+Enter = Zeilenumbruch, Esc bricht das Bearbeiten einer Nachricht ab
 	document.addEventListener("keydown", (e) => {
-		if (e.key !== "Enter" || e.isComposing) return;
+		if (e.isComposing) return;
+		if (e.key === "Escape" && CHAT_FORM_BY_INPUT[e.target.id]) CHAT_FULLSCREEN.cancelEdit(e.target.id === "chatInput");
+		if (e.key !== "Enter") return;
 		const id = e.target.id;
 		if (id === "pageTitle") {
 			e.preventDefault();

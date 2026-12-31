@@ -9,8 +9,9 @@ import { DB } from "./db.js";
 import { HEFT } from "./heft.js";
 import { PDFS } from "./pdfs.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
-import { LISTY, mimeFromName } from "./editor-markdown.js";
-import { inlineHtml, splitFieldAtCaret, hydrateKatex, hydrateInlineMath, caretInfo, FIELD_SEL } from "./editor-inline.js";
+import { LISTY, TEXTY, mimeFromName } from "./editor-markdown.js";
+import { inlineHtml, splitFieldAtCaret, hydrateKatex, hydrateInlineMath, caretInfo, setCaret, caretAfterInline, visibleOffset, FIELD_SEL } from "./editor-inline.js";
+import { htmlToMarkdown } from "./html-markdown.js";
 import { codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } from "./editor-html.js";
 
 const LEGACY_BLOB_RE = /^blob:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
@@ -239,6 +240,17 @@ export function createEditorMedia(ctx) {
 		}
 	}
 
+	// Formatierten Text ohne Absätze in die Zeile einfügen.
+	function pasteInline(field, block, md) {
+		const { vor, nach } = splitFieldAtCaret(field, block.text);
+		const next = vor + md + nach;
+		mutate(() => { block.text = next; });
+		field.innerHTML = inlineHtml(next);
+		hydrateInlineMath(field);
+		setCaret(field, ...visibleOffset(next, vor.length + md.length));
+		caretAfterInline(field);
+	}
+
 	async function handlePaste(e) {
 		const field = e.target.closest?.(FIELD_SEL);
 		// Alle eingefügten Dateien der Reihe nach (vorher nur die erste).
@@ -250,29 +262,39 @@ export function createEditorMedia(ctx) {
 		}
 		if (!field) return;
 		e.preventDefault();
-		const text = e.clipboardData.getData("text/plain") || "";
+		const plain = e.clipboardData.getData("text/plain") || "";
+		// Nur in Textblöcken: Code, Tabellenzellen und Titel bekommen Klartext.
+		const rich = field.dataset.btext ? htmlToMarkdown(e.clipboardData.getData("text/html")) : "";
+		const text = rich || plain;
 		if (!text) return;
-		if (field.dataset.btext && PASTE_MD_RE.test(text) && text.includes("\n")) {
-			const c = findContext(field.dataset.btext);
-			if (c) {
-				const pasted = parse(text);
-				const teile = splitFieldAtCaret(field, c.block.text);
-				const last = pasted[pasted.length - 1];
-				if (teile.nach) {
-					pasted.push(LISTY[c.block.type]
-						? { id: uid(), type: c.block.type, indent: c.block.indent || 0, text: teile.nach, ...(c.block.type === "todo" ? { checked: false } : {}) }
-						: { id: uid(), type: "p", text: teile.nach });
-				}
-				field.innerHTML = inlineHtml(teile.vor);
-				hydrateInlineMath(field);
-				mutate(() => {
-					c.block.text = teile.vor;
-					c.list.splice(c.index + 1, 0, ...pasted);
-					if (!teile.vor.trim() && c.block.type === "p") c.list.splice(c.index, 1);
-				});
-				if (last) focusBlock(last.id, null);
+		const c = field.dataset.btext && findContext(field.dataset.btext);
+		if (c && rich) {
+			// Eine einzelne Überschrift oder ein Listenpunkt mitten im Satz bleibt Text in der Zeile.
+			const [only, more] = parse(rich);
+			if (!more && !rich.includes("\n") && TEXTY[only?.type] && (only.type === "p" || String(c.block.text || "").trim())) {
+				pasteInline(field, c.block, only.text);
 				return;
 			}
+		}
+		if (c && (rich || (PASTE_MD_RE.test(text) && text.includes("\n")))) {
+			const pasted = parse(text);
+			const teile = splitFieldAtCaret(field, c.block.text);
+			const last = pasted[pasted.length - 1];
+			if (teile.nach) {
+				pasted.push(LISTY[c.block.type]
+					? { id: uid(), type: c.block.type, indent: c.block.indent || 0, text: teile.nach, ...(c.block.type === "todo" ? { checked: false } : {}) }
+					: { id: uid(), type: "p", text: teile.nach });
+			}
+			field.innerHTML = inlineHtml(teile.vor);
+			hydrateInlineMath(field);
+			mutate(() => {
+				c.block.text = teile.vor;
+				c.list.splice(c.index + 1, 0, ...pasted);
+				// Ein leerer Absatz macht dem Eingefügten Platz, ein leerer Listenpunkt nur einer Liste.
+				if (!teile.vor.trim() && (c.block.type === "p" || (LISTY[c.block.type] && LISTY[pasted[0]?.type]))) c.list.splice(c.index, 1);
+			});
+			if (last) focusBlock(last.id, null);
+			return;
 		}
 		// Einfügen ist ein eigener Schritt, nicht Teil des Tippens davor oder danach. Gemeldet wird es
 		// im input-Handler; insertText hält den Caret korrekt.

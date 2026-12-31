@@ -320,6 +320,10 @@ export function visibleLength(node) {
 	return n;
 }
 
+// Zahl der Chips (Formeln) in node. Direkt vor und direkt hinter einem Chip ist der Offset gleich; erst mit
+// ihr ist die Stelle eindeutig (setCaret).
+export const chipCount = (node) => node?.querySelectorAll?.('[contenteditable="false"]').length || 0;
+
 // Liegt vor (dir < 0) bzw. hinter (dir > 0) dem Caret im Feld ein nicht editierbarer Chip
 // (Formel) oder ein Zeilenumbruch? caretInfo().offset zählt ihn nicht mit – „Offset 0“ heißt dann nicht Blockanfang.
 export function chipBeside(field, dir) {
@@ -347,11 +351,13 @@ export function caretInfo(hostEl) {
 	const range = sel.getRangeAt(0).cloneRange();
 	range.selectNodeContents(field);
 	range.setEnd(sel.anchorNode, sel.anchorOffset);
+	const before = range.cloneContents();
 	return {
 		bid: field.dataset.btext || field.dataset.bsummary || field.dataset.bcode || (field.dataset.bcell || "").split(":")[0],
 		cell: field.dataset.bcell || null,
 		kind: field.dataset.bsummary ? "summary" : field.dataset.bcode ? "code" : field.dataset.bcell ? "cell" : "text",
-		offset: visibleLength(range.cloneContents()),
+		offset: visibleLength(before),
+		chips: chipCount(before),
 	};
 }
 
@@ -459,22 +465,33 @@ export function caretAfterInline(field) {
 		if (!INLINE_TAGS.has(p.tagName) || p.lastChild !== el || p.getAttribute("contenteditable") === "false") break;
 		outer = p;
 	}
-	if (!outer) return;
-	let next = outer.nextSibling;
+	if (outer) caretBehind(outer);
+}
+
+function caretBehind(el) {
+	const sel = window.getSelection();
+	let next = el.nextSibling;
 	if (!next || next.nodeType !== 3) {
 		next = document.createTextNode(String.fromCharCode(8203));
-		outer.after(next);
+		el.after(next);
 		sel.collapse(next, 1);
 	} else sel.collapse(next, 0);
 }
 
+// Rücktaste: Sonst löschte der erste Druck nur das Trägerzeichen aus caretBehind, und sichtbar geschah nichts.
+export function skipCaretCarrier() {
+	const sel = window.getSelection();
+	const n = sel?.isCollapsed && sel.anchorOffset === 1 ? sel.anchorNode : null;
+	if (n?.nodeType === 3 && n.nodeValue.charCodeAt(0) === 8203) sel.collapse(n, 0);
+}
+
 // Caret an Zeichen-Offset in einem contenteditable-Feld setzen.
-// Markdown-Position im Text → sichtbare Caret-Position für setCaret. Formatzeichen (**, `, Links)
+// Markdown-Position im Text → [sichtbare Caret-Position, Formeln davor] für setCaret. Formatzeichen (**, `, Links)
 // zählen sichtbar nicht mit; vorher landete der Caret nach „/befehl“ oder einem Link hinter
 // fettem Text zu weit rechts. Ein Platzhalterzeichen markiert die Stelle im gerenderten Text.
 const CARET_MARK = "\uE000";
 export function visibleOffset(text, md) {
-	if (md == null || typeof document === "undefined") return md;
+	if (md == null || typeof document === "undefined") return [md, 0];
 	const probe = document.createElement("div");
 	probe.innerHTML = inlineHtml(text.slice(0, md) + CARET_MARK + text.slice(md));
 	const walk = document.createTreeWalker(probe, NodeFilter.SHOW_TEXT);
@@ -482,13 +499,20 @@ export function visibleOffset(text, md) {
 	for (let n = walk.nextNode(); n; n = walk.nextNode()) {
 		if (n.parentElement?.closest('[contenteditable="false"]')) continue;
 		const k = n.nodeValue.indexOf(CARET_MARK);
-		if (k >= 0) return pos + k;
+		if (k >= 0) {
+			const before = document.createRange();
+			before.selectNodeContents(probe);
+			before.setEnd(n, k);
+			return [pos + k, chipCount(before.cloneContents())];
+		}
 		pos += n.nodeValue.length;
 	}
-	return md;
+	return [md, 0];
 }
 
-export function setCaret(field, offset) {
+// `chips`: so viele Formeln stehen vor der Stelle. Ohne die Angabe landete der Caret nach „$x^2$“ davor, und
+// der weitere Text stand vor der Formel.
+export function setCaret(field, offset, chips = 0) {
 	if (!field) return;
 	// Der Browser darf beim Fokus nie irgendeinen Vorfahren scrollen. Ein
 	// scrollIntoView() ist hier absichtlich verboten: selbst mit „nearest“ kann
@@ -498,7 +522,7 @@ export function setCaret(field, offset) {
 	if (typeof window === "undefined" || typeof document === "undefined") return;
 	const sel = window.getSelection();
 	if (!sel) return;
-	if (offset == null) offset = Infinity;
+	if (offset == null) { offset = Infinity; chips = chipCount(field); }
 	let remaining = offset, gesetzt = false;
 	const nodeFilter = typeof NodeFilter !== "undefined" ? NodeFilter : { SHOW_TEXT: 4, FILTER_REJECT: 2, FILTER_ACCEPT: 1 };
 	const walker = document.createTreeWalker(field, nodeFilter.SHOW_TEXT, {
@@ -523,5 +547,7 @@ export function setCaret(field, offset) {
 		if (last) sel.collapse(last, last.nodeValue.length);
 		else sel.collapse(field, field.childNodes.length);
 	}
+	const chip = chips && field.querySelectorAll('[contenteditable="false"]')[chips - 1];
+	if (chip && sel.anchorNode && chip.compareDocumentPosition(sel.anchorNode) & Node.DOCUMENT_POSITION_PRECEDING) caretBehind(chip);
 	keepCaretVisible(field);
 }

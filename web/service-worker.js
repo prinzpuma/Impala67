@@ -132,6 +132,7 @@ const APP_FILES = [
 	"./editor-keys.js",
 	"./editor-markdown.js",
 	"./editor-media.js",
+	"./html-markdown.js",
 	"./editor-menus.js",
 	"./editor-outline.js",
 	"./editor-selbar.js",

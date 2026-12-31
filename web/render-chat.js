@@ -75,12 +75,9 @@ function msgHtml(m, locked, flow) {
 
 function chatLiveParts(historyList) {
 	if (!S.aiBusy) return { think: "", rest: "" };
-	// Maßgeblich ist der CHAT-TYP, nicht die Identität des Arrays: lädt man während einer
-	// laufenden Antwort einen anderen Chat, ist S.sideChat ein NEUES Array — die
-	// „Denkt nach“-Box verschwand dadurch mitten im Denken, obwohl die KI weiterlief.
-	const type = historyList === S.chat ? "full" : "side";
-	if ((S.aiActiveChatType || "side") !== type) return { think: "", rest: "" };
-	const id = type === "full" ? S.currentChatId : S.sideChatId;
+	// Maßgeblich ist die Chat-ID, nicht das Array (ein Chatwechsel lädt ein neues) und nicht die Fläche (ein
+	// laufender Panel-Chat lässt sich als Tab öffnen).
+	const id = historyList === S.chat ? S.currentChatId : S.sideChatId;
 	if (S.aiActiveChatId !== id) return { think: "", rest: "" };
 	const activeList = historyList;
 	// Offene ask_choice-Karte IST der Wartezustand — keine zweite busy-Zeile. Nur die LETZTE
@@ -347,7 +344,7 @@ function contextChipHtml() {
 		: info && info.sent < info.total
 			? "Seitenkontext · Anfang mitgesendet (" + k(info.sent) + " von " + k(info.total) + " Zeichen) — Rest auf Nachfrage"
 			: "Seitenkontext · wird mitgesendet";
-	return `<span class="chip-ico">${icon(isHeft ? "notebook" : "file")}</span><span class="chip-body"><b>${esc(title)}</b><small>${esc(meta)}</small></span><button class="chip-x" data-removecontext="1" title="Seitenkontext entfernen">✕</button>`;
+	return `<span class="chip-ico">${icon(isHeft ? "notebook" : "file")}</span><span class="chip-body"><b>${esc(title)}</b><small>${esc(meta)}</small></span><button type="button" class="chip-x" data-removecontext="1" title="Seitenkontext entfernen">✕</button>`;
 }
 
 function renderSideContextChip() {
@@ -389,6 +386,7 @@ function renderChat() {
 	renderChatHistMenu();
 	const log = $("chatLog");
 	if (log) renderChatLog(log, S.sideChat);
+	BUS.emit("chat:submit-buttons");
 }
 
 // Ganze Chat-Ansicht statt nur des Logs behalten: Header, Composer, Entwurf und
@@ -438,6 +436,7 @@ function renderFullChat(main) {
 		if (h1 && h1.textContent !== wantTitle) h1.textContent = wantTitle;
 		renderMainChatLog();
 		renderPendingChip("full");
+		BUS.emit("chat:submit-buttons"); // ein geparkter Chat zeigte sonst weiter ⏹
 		return;
 	}
 	main.innerHTML =
@@ -456,6 +455,7 @@ function renderFullChat(main) {
 	renderMainChatLog();
 	renderPendingChip("full");
 	BUS.emit("ui:render-status-dot");
+	BUS.emit("chat:submit-buttons");
 }
 
 function renderMainChatLog() {
@@ -581,7 +581,7 @@ function renderPendingChip(type) {
 	if (S.pendingAttachmentTarget === type) {
 		// EIN Markup für alle Anhang-Arten (Bild/Text/PDF): Icon · Titel · Meta · ✕
 		const att = (ico, name, meta, btnAttr) =>
-			`<span class="chip-ico">${ico}</span><span class="chip-body"><b>${esc(name)}</b><small>${esc(meta)}</small></span><button class="chip-x" ${btnAttr} title="Anhang entfernen">✕</button>`;
+			`<span class="chip-ico">${ico}</span><span class="chip-body"><b>${esc(name)}</b><small>${esc(meta)}</small></span><button type="button" class="chip-x" ${btnAttr} title="Anhang entfernen">✕</button>`;
 		if (S.pendingImage) html = att(`<img src="${S.pendingImage}" alt="">`, "Bild", "wird mitgesendet", 'data-removeattachment="1"');
 		else if (S.pendingTextFile) html = att(icon("file"), S.pendingTextFile.name, S.pendingTextFile.size + " Zeichen · wird als Datei angehängt", 'id="btnRemoveTextFile"');
 		else if (S.pendingPdf) html = att(icon("file"), S.pendingPdf.name, (S.pendingPdf.pages || "?") + " Seiten · wird als PDF-Kontext angehängt", 'id="btnRemovePdf"');

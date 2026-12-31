@@ -1,7 +1,7 @@
 //! Lückentext-Karten (Cloze) wie in der PWA (`web/extras.js`): `{{c1::Antwort::Hinweis}}`; je
 //! Lücken-Nummer eine eigene Karte. Aus `==Markierungen==` einer Seite werden Lücken.
 
-use impala_model::command::{NewClozeCard, has_cloze_card};
+use impala_model::command::{NewClozeCard, new_cloze_sources};
 use impala_srs::cloze;
 
 use crate::{CoreError, ImpalaCore, Inner};
@@ -84,13 +84,9 @@ impl ImpalaCore {
     pub fn cards_from_highlights(&self, page_id: String, deck: Option<String>) -> Result<u32, CoreError> {
         let deck = deck.filter(|d| !d.trim().is_empty());
         let mut inner = self.lock();
-        let content = inner.model.state().pages.get(&page_id).map(|p| p.content().to_owned()).unwrap_or_default();
-        let sources = cloze::cloze_sources_from_content(&content);
         let mut n = 0;
-        for src in sources {
-            if !has_cloze_card(inner.model.state(), &src) {
-                n += inner.create_cloze(&src, deck.as_deref(), Some(&page_id))?;
-            }
+        for src in new_cloze_sources(inner.model.state(), &page_id) {
+            n += inner.create_cloze(&src, deck.as_deref(), Some(&page_id))?;
         }
         Ok(n)
     }
@@ -108,6 +104,14 @@ mod tests {
         assert_eq!(core.cards_from_highlights(p, None).unwrap(), 0);
         let cards = core.cards_in_deck("Erdkunde".into());
         assert_eq!(cards[0].front, "**[…]** ist schön");
+        // Fett am Zeilenanfang bleibt; dieselbe Zeile zweimal gibt eine Karte.
+        let p = core.create_page("M".into(), "**Merke:** ==x==\n- **Merke:** ==x==".into(), None, None).unwrap();
+        assert_eq!(core.cards_from_highlights(p.clone(), Some("M".into())).unwrap(), 1);
+        assert_eq!(core.cards_in_deck("M".into())[0].front, "**Merke:** **[…]**");
+        // Karten früherer Versionen ohne das vordere „**“ entstehen nicht doppelt.
+        let old = core.create_page("Alt".into(), "**Alt:** ==y==".into(), None, None).unwrap();
+        core.create_cloze_cards("Alt:** {{c1::y}}".into(), None, None).unwrap();
+        assert_eq!(core.cards_from_highlights(old, None).unwrap(), 0);
         assert_eq!(core.create_cloze_cards("{{c1::a}} {{c2::b}}".into(), None, None).unwrap(), 2);
     }
 

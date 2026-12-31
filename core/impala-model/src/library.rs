@@ -250,7 +250,9 @@ pub fn notion_tree(state: &State, smart: Option<&str>, tag: Option<&str>, query:
                 Vec::new()
             };
             let has_kids = !kids.is_empty();
-            let collapsed = has_kids && is_tree_collapsed(state, p.id());
+            // Suche und Filter klappen auf: Sonst stünde nur die Oberseite da, der Treffer aber nicht.
+            let searching = smart.is_some() || tag.is_some() || !q_lower.is_empty();
+            let collapsed = has_kids && !searching && is_tree_collapsed(state, p.id());
             rows.push(LibraryTreeRow { id: p.id().to_owned(), depth, has_kids, collapsed });
             if !collapsed {
                 build_branch(state, children, &kids, ws_id, depth + 1, smart, tag, q_lower, memo, visiting, rows);
@@ -385,7 +387,7 @@ pub fn archive_tree(state: &State, type_filter: &str, query: &str) -> ArchiveTre
                 Vec::new()
             };
             let has_kids = !kids.is_empty();
-            let collapsed = has_kids && is_tree_collapsed(state, p.id());
+            let collapsed = has_kids && query.is_empty() && type_filter == "all" && is_tree_collapsed(state, p.id());
             rows.push(LibraryTreeRow { id: p.id().to_owned(), depth, has_kids, collapsed });
             if !collapsed {
                 build_arch_branch(state, kids, depth + 1, type_filter, query, memo, visiting, rows);

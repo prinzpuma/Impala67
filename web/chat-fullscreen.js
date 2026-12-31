@@ -1,6 +1,7 @@
 "use strict";
 
 import { S, STATE } from "./state.js";
+import { BUS } from "./event-bus.js";
 import { CHATS } from "./chats.js";
 import { AI } from "./ai.js";
 import { U } from "./util.js";
@@ -49,8 +50,8 @@ function saveMessage(isSide, list, id, msg) {
 	full[at] = msg;
 	saveChat(isSide, full, id);
 }
-const isActiveRun = (isSide, id = currentId(isSide)) => S.aiBusy
-	&& S.aiActiveChatType === (isSide ? "side" : "full") && S.aiActiveChatId === id;
+// Nur der Chat zählt, nicht die Fläche: Ein laufender Panel-Chat kann inzwischen als Tab offen sein.
+const isActiveRun = (isSide, id = currentId(isSide)) => S.aiBusy && !!id && S.aiActiveChatId === id;
 
 // Nachricht per mid finden — egal in welcher Fläche sie liegt.
 function find(mid) {
@@ -97,12 +98,34 @@ STATE.onRemoteApplied((types) => {
 
 // Zum Bearbeiten gekürzte Listen: Erst das Absenden macht die Kürzung gültig. Vorher schrieb schon das Wechseln
 // des Chats den gekürzten Stand fest, und alles nach der bearbeiteten Nachricht war weg.
-const editing = new WeakSet();
+const { editing } = CHATS;
 // Beim Umformulieren fehlt die alte Antwort in der Liste, bis die neue da ist: Auch das ist kein Stand zum Speichern.
 let refining = null;
 const savable = (list) => list !== refining && !editing.has(list);
 export function saveCurrentChat() { if (savable(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
 export function saveSideChat() { if (savable(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
+
+// Der Chat einer Fläche wird verlassen: Sein Anhang geht nicht mit in den nächsten, und ein begonnenes Bearbeiten
+// ist abgebrochen – der volle Verlauf steht wieder da, und der alte Text hängt sich nirgends unten an.
+export function leaveChat(isSide) {
+	if (S.pendingAttachmentTarget === (isSide ? "side" : "full")) handleRemoveAttachment();
+	if (!editing.has(listOf(isSide))) return;
+	const full = CHATS.messages(currentId(isSide));
+	if (isSide) S.sideChat = full; else S.chat = full;
+	const inp = U.el(isSide ? "chatInput" : "mainChatInput");
+	if (!inp) return;
+	inp.value = "";
+	inp.dispatchEvent(new Event("input", { bubbles: true }));
+}
+BUS.on("chat:leave", leaveChat);
+
+/** Esc im Eingabefeld: Bearbeiten abbrechen. */
+export function cancelEdit(isSide) {
+	if (!editing.has(listOf(isSide))) return false;
+	leaveChat(isSide);
+	RENDER.render();
+	return true;
+}
 
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
@@ -117,6 +140,8 @@ function updateSubmitButtons() {
 		btn.classList.toggle("busy", busy);
 	}
 }
+
+BUS.on("chat:submit-buttons", updateSubmitButtons);
 
 function setBusy(isSide, busy, id = currentId(isSide)) {
 	S.aiBusy = busy;
@@ -197,7 +222,7 @@ export async function sendChatMessage(text, type) {
 			: "Beschreibe das angehängte Bild.";
 		const answer = await AI.agent(text || fallback, kind, (tool) => {
 			S.aiStatus = tool + "…";
-			schedulePaint(isSide);
+			schedulePaint(S.sideChatId === runId);
 		}, { id: runId, target });
 		// Nur Antworten auf eine Spracheingabe vorlesen — getippte Chats bleiben still.
 		if (VOICE.consumeReply()) VOICE.speak(answer);
@@ -210,7 +235,7 @@ export async function sendChatMessage(text, type) {
 		} else {
 			// Scheitert eine Anfrage MIT Bild, liegt es meist am nicht vision-fähigen Modell.
 			const hint = img ? "\n\nHinweis: Die Nachricht enthielt ein Bild. Das gewählte Modell scheint keine Bilder zu unterstützen. Wähle ein Vision-Modell oder sende die Frage ohne Bild erneut." : "";
-			target.push({ mid: U.uid(), role: "assistant", content: "**Fehler:** " + (err?.message || err) + hint, reasoning: err?.reasoning || null, reasoningExpanded: false });
+			target.push({ mid: U.uid(), role: "assistant", content: (err?.draft ? err.draft + "\n\n" : "") + "**Fehler:** " + (err?.message || err) + hint, reasoning: err?.reasoning || null, reasoningExpanded: false });
 		}
 	} finally {
 		// Immer freigeben: Wirft schon die Fehlerbehandlung, blieb der Chat sonst auf
@@ -317,6 +342,7 @@ export function handleAnswerQuestion(t) {
 	hit.msg.answer = options[idx];
 	paint(hit.isSide);
 	if (!AI.resolveChoice(hit.msg.mid, options[idx])) {
+		saveMessage(hit.isSide, hit.list, currentId(hit.isSide), hit.msg);
 		U.toast("Antwort notiert — der vorherige KI-Lauf ist nicht mehr aktiv.", "error");
 	}
 }
@@ -473,6 +499,7 @@ function setAttachment(slot, value, target) {
 
 // Bearbeiten nimmt die Nachricht samt Anhang zurück; ohne ihn ginge die neue Fassung ohne Bild bzw. Datei raus.
 function restoreAttachment(msg, target) {
+	handleRemoveAttachment(); // ein Anhang aus einer zuvor bearbeiteten Nachricht gehört nicht hierher
 	const file = (f) => ({ ...f, size: f.size ?? f.content.length });
 	if (msg.image) setAttachment("pendingImage", msg.image, target);
 	else if (msg.textFile?.content) setAttachment("pendingTextFile", file(msg.textFile), target);
@@ -580,6 +607,8 @@ export const CHAT_FULLSCREEN = {
 	handleRefineSelect,
 	handleAttachMenuToggle,
 	handleRemoveAttachment,
+	leaveChat,
+	cancelEdit,
 	handleRemoveImage,
 	handleRemoveTextFile,
 	handleRemovePdf,

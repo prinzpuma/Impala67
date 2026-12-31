@@ -649,7 +649,7 @@ if (typeof document !== "undefined") {
 		if (d.zsnew) return openOnboarding({ onOpen: (id) => open(id, null) });
 		if (d.zsimport) return importBackup();
 		if (d.zsexport) {
-			const day = new Date().toISOString().slice(0, 10);
+			const day = U.dayKey();
 			downloadJson(`impala67-zeitstrahlen-${day}.json`, ZS_STORE.exportJson());
 			U.toast?.("Backup als JSON gespeichert.", "success");
 			return;

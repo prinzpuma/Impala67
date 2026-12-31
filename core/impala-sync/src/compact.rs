@@ -5,6 +5,10 @@
 //! 1. Patches (`pageUpdate`, `cardUpdate`, `settingsSet`) fallen weg, wenn neuere Patches
 //!    desselben Ziels alle ihre Felder überschreiben. Die jüngsten
 //!    [`KEEP_CONTENT_VERSIONS`] Inhalts-Stände je Seite bleiben immer (Seitenverlauf).
+//!    Ebenso Patches, die den Ort setzen ([`Target::places`]): Löschen, Verschieben und Umbenennen ganzer
+//!    Stapel oder Seitenbäume trifft, was gerade darin liegt. (Abweichung vom JS: Eine Karte kam aus
+//!    Stapel A nach B, A wurde gelöscht, die Karte später nach C verschoben. Ohne „nach B“ löschte das
+//!    nächste Abspielen sie mit A.)
 //! 2. Updates von Seiten/Karten fallen weg, wenn diese danach gelöscht wurden.
 //! 3. UI-Zustand: vom Tab-Snapshot nur der jüngste, vom Seitenbaum der jüngste je Schlüssel.
 //! 4. Chats/Tagesartikel sind Last-write-wins-Schnappschüsse: nur der Gewinner je Eintrag;
@@ -231,6 +235,17 @@ enum Target<'a> {
     Settings,
 }
 
+impl Target<'_> {
+    /// Setzt dieses Feld, wo der Eintrag liegt?
+    fn places(self, key: &str) -> bool {
+        match self {
+            Target::Page(_) => matches!(key, "parentId" | "workspaceId" | "trashed" | "archived"),
+            Target::Card(_) => key == "deck",
+            Target::Settings => false,
+        }
+    }
+}
+
 /// Behaltene Inhalts-Stände einer Seite, vom jüngsten rückwärts. Hängt nur an den Zeiten der Events,
 /// nicht an der Uhr: Alle Geräte behalten dieselben, auch bei wiederholtem Lauf.
 #[derive(Default)]
@@ -286,7 +301,7 @@ impl<'a> Patches<'a> {
         let protected = match (target, content_at) {
             (Target::Page(id), Some(t)) => self.history.entry(id).or_default().keeps(t),
             _ => false,
-        };
+        } || keys.iter().any(|k| target.places(k));
         if !protected && !keys.is_empty() && keys.iter().all(|k| seen.contains(k.as_str())) {
             return false;
         }

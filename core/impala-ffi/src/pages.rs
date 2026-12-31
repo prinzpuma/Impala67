@@ -53,7 +53,7 @@ impl ImpalaCore {
         workspace: Option<String>,
     ) -> Result<String, CoreError> {
         let mut inner = self.lock();
-        let (root, payloads) = impala_model::duplicate::duplicate_page(
+        let (root, events) = impala_model::duplicate::duplicate_page(
             inner.model.state(),
             &id,
             new_parent.as_deref().filter(|p| !p.is_empty()),
@@ -61,7 +61,7 @@ impl ImpalaCore {
             &mut || uuid::Uuid::new_v4().to_string(),
         )
         .ok_or_else(|| not_found("page", &id))?;
-        inner.run_events(payloads.into_iter().map(|p| ("pageCreate", p)))?;
+        inner.run_events(events)?;
         Ok(root)
     }
 

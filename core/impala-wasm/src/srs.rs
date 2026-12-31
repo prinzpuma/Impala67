@@ -4,6 +4,7 @@ use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
 use crate::js::to_js;
+use crate::model::ModelCore;
 
 /// Gefundene Lücken-Nummern aufsteigend ohne Doppelte.
 #[wasm_bindgen(js_name = clozeIndexes)]
@@ -51,8 +52,11 @@ pub fn cloze_recall(front: &str) -> JsValue {
     }
 }
 
-/// Findet alle Zeilen eines Seiteninhalts, die als Lückentext taugen.
-#[wasm_bindgen(js_name = clozeSourcesFromContent)]
-pub fn cloze_sources_from_content(content: &str) -> Vec<String> {
-    impala_srs::cloze::cloze_sources_from_content(content)
+#[wasm_bindgen]
+impl ModelCore {
+    /// Zeilen einer Seite mit Markierungen oder Lücken, aus denen es noch keine Karte gibt.
+    #[wasm_bindgen(js_name = newClozeSources)]
+    pub fn new_cloze_sources(&self, page_id: &str) -> Vec<String> {
+        impala_model::command::new_cloze_sources(self.m.state(), page_id)
+    }
 }

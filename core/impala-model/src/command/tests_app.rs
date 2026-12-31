@@ -70,7 +70,11 @@ fn seiten_karten_und_tagesseiten_anlegen() {
     assert!(
         cloze_text.ends_with(r#","pageId":null,"deck":"Bio","type":"cloze","cloze":{"src":"{{c1::a}} b","index":1}}"#)
     );
-    assert!(!has_cloze_card(&st, "{{c1::a}} b"));
+
+    let mut archived = st.clone();
+    archived.apply(&crate::LogEvent::new("e", "2026-01-01T00:00:00.000Z", "deckArchive", json!({ "name": "Alt" })));
+    let create = |name: &str| DeckCommand::Create { name: s(name) }.event(&archived);
+    assert!(matches!(create("Alt"), Err(Rule::Invalid(_))) && create("Alt::Neu").is_err() && create("Frisch").is_ok());
 
     let ensure = |name: &str| t(&DeckCommand::Ensure { name: s(name) });
     assert_eq!(ensure("Bio"), Ok(None));

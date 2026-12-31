@@ -1,7 +1,7 @@
 //! Befehlspalette (Strg+K) für native Apps (iOS, Android), Logik aus `impala-search::palette`.
 
 use impala_model::types::{Page, State};
-use impala_search::{ChatSearchDoc, filter_actions, format_page_path, highlight_ranges_utf16, preview, search_chats};
+use impala_search::{ChatSearchDoc, filter_actions, format_page_path, highlight_ranges_utf16, page_preview, preview, search_chats};
 use serde_json::Value;
 
 use crate::chats::ChatInfo;
@@ -107,7 +107,7 @@ impl ImpalaCore {
                 Some(PalettePageHit {
                     summary: summary(pg),
                     archived: state.is_page_archived(&h.id),
-                    snippet: preview(&h.snippet),
+                    snippet: page_preview(pg.title(), &h.snippet),
                     path: path_of(state, pg),
                     terms: h.terms.unwrap_or_default(),
                 })

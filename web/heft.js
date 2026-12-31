@@ -135,7 +135,7 @@ export const HEFT = (() => {
 	const input = createHeftInput(st, {
 		vp, imagesOf, textsOf: fx.textsOf, hitText: fx.hitText, redrawPage: fx.redrawPage,
 		updateChrome: fx.updateChrome, dropLasso: fx.dropLasso, recordEdit, refresh: fx.refresh,
-		openTextEditor: fx.openTextEditor, setWriting: fx.setWriting, drawStroke,
+		openTextEditor: fx.openTextEditor, textEditorOpen: fx.textEditorOpen, closeTextEditor: fx.closeTextEditor, setWriting: fx.setWriting, drawStroke,
 		scheduleSave: fx.scheduleSave, renderThumb: fx.renderThumb,
 	});
 	const { onDown, onMove, onUp } = input;
@@ -278,7 +278,7 @@ export const HEFT = (() => {
 			scroll.addEventListener(SCROLL_EVENTS[i][0], SCROLL_EVENTS[i][1], SCROLL_EVENTS[i][2]);
 		}
 		scroll.style.touchAction = "none";
-		scroll.style.overflow = "hidden";
+		scroll.style.overflow = "clip"; // „hidden“ ließe der Browser beim Tippen scrollen, die Ansicht rechnet nur mit transform
 	}
 
 	function bindPullToAdd() {
@@ -410,6 +410,7 @@ export const HEFT = (() => {
 		fx.resetActions();
 		// Offener Text-Editor muss vor dem Flush schließen, damit nichts ins nächste Heft committet.
 		fx.closeTextEditor(true);
+		fx.cancelDrawing(); // halbe Radier- oder Lasso-Geste zurücknehmen statt ohne Rückgängig-Schritt stehen zu lassen
 		fx.flushSave(discardPending);
 
 		if (st.host) {

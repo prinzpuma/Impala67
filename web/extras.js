@@ -99,26 +99,22 @@ export const EXTRAS = (() => {
 	const clozeIndexes = (text) => CORE.clozeIndexes(String(text || ""));
 	const clozeFront = (text, idx) => CORE.clozeFront(String(text || ""), idx);
 	const clozeBack = (text, idx) => CORE.clozeBack(String(text || ""), idx);
+	// `extra`: Zusatz unter der Antwort (zweites Feld einer Anki-Notiz)
+	const clozeEvents = (text, deck, pageId, extra = "") => [...clozeIndexes(text)].map((i) => ["cardCreate", {
+		id: U.uid(), front: clozeFront(text, i), back: clozeBack(text, i) + (extra ? "\n\n" + extra : ""),
+		pageId: pageId || null, deck: deck || undefined,
+		type: "cloze", cloze: { src: text, index: i },
+	}]);
 	async function createClozeCards(text, deck, pageId) {
-		const idxs = clozeIndexes(text);
-		await STATE.dispatchMany([...idxs].map((i) => ["cardCreate", {
-			id: U.uid(), front: clozeFront(text, i), back: clozeBack(text, i),
-			pageId: pageId || null, deck: deck || undefined,
-			type: "cloze", cloze: { src: text, index: i },
-		}]));
-		return idxs.length;
+		const events = clozeEvents(text, deck, pageId);
+		await STATE.dispatchMany(events);
+		return events.length;
 	}
 
 	// ---- Karten aus ==Markierungen== und Cloze-Lücken einer Seite ----
 	async function cardsFromHighlights(pageId) {
-		const pg = S.pages[pageId];
-		if (!pg) return 0;
 		let n = 0;
-		const sources = CORE.clozeSourcesFromContent(pg.content || "");
-		const known = new Set(Object.values(S.cards).map((c) => c?.cloze?.src));
-		for (const src of new Set(sources)) {
-			if (!known.has(src)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
-		}
+		for (const src of STATE.newClozeSources(pageId)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
 		U.toast(n ? n + " Karteikarte(n) erstellt." : "Keine neuen Markierungen — für alle gibt es schon Karten.", n ? "success" : "info");
 		return n;
 	}
@@ -211,7 +207,9 @@ export const EXTRAS = (() => {
 		let pos = 1;
 		for (const c of activeCards) {
 			id += 1;
-			stmtN.run([id, U.uid().slice(0, 10), mid, nowSec, -1, "", (c.front || "") + "\x1f" + (c.back || ""), (c.front || "").slice(0, 80), 0, 0, ""]);
+			// Die Karten-ID als Kennung: Anki aktualisiert beim nächsten Import, statt alles doppelt anzulegen.
+			const field = (text) => CORE.cardAnkiField(String(text || ""));
+			stmtN.run([id, c.id, mid, nowSec, -1, "", field(c.front) + "\x1f" + field(c.back), (c.front || "").slice(0, 80), 0, 0, ""]);
 			const isNew = c.srs.state === "new";
 			const dueDays = Math.max(0, Math.round((new Date(c.srs.due) - crt * 1000) / 864e5));
 			stmtC.run([id, id, deckIds[c.deck || "Standard"] || 1, 0, nowSec, -1,
@@ -279,25 +277,32 @@ export const EXTRAS = (() => {
 			const d = JSON.parse(db.exec("SELECT decks FROM col")[0].values[0][0]);
 			Object.values(d).forEach((x) => { deckMap[x.id] = String(x.name || "Import").replace(/\//g, "::"); });
 		} catch (e) { console.warn("Stapel-Namen nicht lesbar:", e); }
-		// Cloze-Notizen haben mehrere Karten je Notiz — ord 0 reicht für den Text
-		const res = db.exec("SELECT n.flds, c.did FROM notes n JOIN cards c ON c.nid = n.id AND c.ord = 0");
+		// Je Notiz ein Eintrag mit dem Stapel ihrer ersten Karte. Lückentexte beginnen nicht immer mit c1 (ord 0).
+		const res = db.exec("SELECT n.flds, c.did, MIN(c.ord) FROM notes n JOIN cards c ON c.nid = n.id GROUP BY n.id");
 		const events = [];
+		// Ein zweiter Import derselben Datei legt nichts doppelt an.
+		const known = new Set(STATE.activeCards().map((c) => cardKey(c)));
+		let skipped = 0;
 		for (const rowv of ((res[0] && res[0].values) || [])) {
 			// "\x1f" (Unit Separator) trennt Anki-Felder — bewusst als Escape-Sequenz,
 			// damit das unsichtbare Steuerzeichen beim Kopieren nicht verloren geht.
 			const flds = String(rowv[0]).split("\x1f");
 			const front = stripHtml(flds[0]);
 			if (!front) continue;
-			events.push(["cardCreate", {
-				id: U.uid(), front,
-				back: stripHtml(flds.slice(1).join("\n\n")),
-				deck: deckMap[rowv[1]] || "Import",
-			}]);
+			const back = stripHtml(flds.slice(1).join("\n\n"));
+			const deck = deckMap[rowv[1]] || "Import";
+			const cloze = clozeEvents(front, deck, null, back);
+			for (const ev of cloze.length ? cloze : [["cardCreate", { id: U.uid(), front, back, deck }]]) {
+				const key = cardKey(ev[1]);
+				if (known.has(key)) { skipped++; continue; }
+				known.add(key);
+				events.push(ev);
+			}
 		}
 		db.close();
 		await STATE.dispatchMany(events);
 		const n = events.length;
-		U.toast(n + " Karten importiert (Bilder/Audio werden nicht übernommen).", "success");
+		U.toast(n + " Karten importiert" + (skipped ? ", " + skipped + " schon vorhanden" : "") + " (Bilder/Audio werden nicht übernommen).", "success");
 	}
 
 	// ---- Stapel-Optionen-Dialog: Tageslimits + Leech-Verhalten (settingsSet-Event) ----

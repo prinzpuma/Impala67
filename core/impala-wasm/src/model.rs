@@ -835,8 +835,8 @@ impl ModelCore {
         ids_of(self.m.state().child_pages_of(id.as_deref()))
     }
 
-    /// Seite samt Unterseiten duplizieren (`impala_model::duplicate`): `{ id, payloads }` mit den
-    /// `pageCreate`-Payloads (Eltern zuerst) oder `null`. `new_id` liefert neue Seiten-IDs (`U.uid`).
+    /// Seite samt Unterseiten duplizieren (`impala_model::duplicate`): `{ id, events }` mit
+    /// `[Art, Inhalt]` je Event (Eltern zuerst) oder `null`. `new_id` liefert neue Seiten-IDs (`U.uid`).
     #[wasm_bindgen(js_name = duplicatePagePlan)]
     pub fn duplicate_page_plan(
         &self,
@@ -853,7 +853,7 @@ impl ModelCore {
             workspace.as_deref(),
             &mut next,
         );
-        text(&plan.map(|(root, payloads)| json!({ "id": root, "payloads": payloads })))
+        text(&plan.map(|(root, events)| json!({ "id": root, "events": events })))
     }
 
     /// Was [`ModelCore::markdown_export`] vorab braucht: `{ files, hefte }` (IDs der Dateien bzw. der Hefte,

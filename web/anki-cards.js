@@ -123,7 +123,7 @@ export function neighbourCard(dir) {
 export function readCardEditorDeck() {
 	const sel = U.el("cardDeck");
 	let deck = sel ? String(sel.value || "").trim() : "";
-	if (deck === "__new__") deck = U.el("cardDeckNew")?.value.trim() || "";
+	if (deck === "__new__") return (U.el("cardDeckNew")?.value || "").split("::").map((part) => part.trim()).join("::"); // leer: Der Aufrufer fragt nach
 	return deck || S.ankiDeck || "Standard";
 }
 
